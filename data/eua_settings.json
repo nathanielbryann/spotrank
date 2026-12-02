@@ -1,5 +1,5 @@
 {
-  "publish_eex": false,
+  "publish_eex": true,
   "cutover": "2026-11-13",
   "note": "publish_eex: keep false until EEX AG (datasource@eex-group.com) has cleared publishing its auction prices. While false, the daily job checks and reports the EEX auction series but stores and shows nothing from it. cutover: the first day of automatic auction prices; days before it keep the manual EUA spot history."
 }
