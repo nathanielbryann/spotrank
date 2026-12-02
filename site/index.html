@@ -369,6 +369,15 @@ table.lb tr.mine td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
   padding: 8px 14px; border-radius: 999px; cursor: pointer; }
 .md-tabs button[aria-selected="true"] { background: var(--ink); color: var(--surface); border-color: var(--ink); }
 .btn.dl { font-size: 13px; padding: 6px 12px; min-height: 0; }
+.rc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 20px; }
+.rc-grid .ph-h3 { margin-top: 4px; }
+.rc-grid td { white-space: nowrap; }
+.rc-grid td.zs { white-space: normal; color: var(--ink-2); }
+.rc-grid .zc { white-space: nowrap; }
+.rc-grid tr.rc-new td { background: var(--surface-2); }
+.tag-new { font-size: 10.5px; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: .04em; margin-left: 6px; }
+#rc-more { margin-top: 12px; }
+@media (max-width: 640px) { .rc-grid { grid-template-columns: 1fr; } }
 .pmo-act { display: flex; gap: 8px; align-items: center; }
 .fu-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 20px; margin-top: 18px; }
 @media (max-width: 900px) { .fu-grid { grid-template-columns: minmax(0, 1fr); } }
@@ -683,6 +692,7 @@ table.fc-clues small { color: var(--muted); font-family: var(--f-body); font-siz
         <button type="button" role="tab" data-tab="mo">Merit order</button>
         <button type="button" role="tab" data-tab="fuel">Fuel &amp; CO2</button>
         <button type="button" role="tab" data-tab="borders">Borders</button>
+        <button type="button" role="tab" data-tab="records">Records</button>
       </div>
     </section>
 
@@ -812,6 +822,30 @@ table.fc-clues small { color: var(--muted); font-family: var(--f-body); font-siz
         </div>
         <div class="tbl-scroll" id="bd-table"></div>
         <p class="map-note" id="bd-note" style="max-width:none;margin-left:0"></p>
+      </section>
+    </div>
+
+    <div class="md-tab" id="tab-records" role="tabpanel" hidden>
+      <section class="panel" aria-labelledby="rc-h">
+        <div class="lb-head">
+          <div>
+            <h2 id="rc-h" style="margin-bottom:4px">Records</h2>
+            <p class="ph-sub">The highest and lowest daily average prices, for one zone or all of them. Records use the whole history, not the period above.</p>
+          </div>
+          <div class="gm-ctrl">
+            <label class="mo-pick">Zone <select id="rc-zone" aria-label="Zone"></select></label>
+            <label class="mo-pick">Year <select id="rc-year" aria-label="Year"></select></label>
+            <label class="mo-pick">Month <select id="rc-month" aria-label="Month"></select></label>
+            <button class="btn dl" type="button" data-dl="records">Download CSV</button>
+          </div>
+        </div>
+        <p class="mo-sum" id="rc-sum"></p>
+        <div class="rc-grid">
+          <div><h3 class="ph-h3">Highest</h3><div class="tbl-scroll" id="rc-high"></div></div>
+          <div><h3 class="ph-h3">Lowest</h3><div class="tbl-scroll" id="rc-low"></div></div>
+        </div>
+        <button class="btn" type="button" id="rc-more">Show top 50</button>
+        <p class="map-note" id="rc-note" style="max-width:none;margin-left:0"></p>
       </section>
     </div>
   </div>
@@ -2485,7 +2519,7 @@ function renderPrices() {
   const days = daysBetween(PH.from, PH.to) + 1;
   $('#ph-period').innerHTML = 'Period: <b>' + esc(fmtShortDay(PH.from)) + ' – ' + esc(fmtShortDay(PH.to)) + '</b> · ' + days + ' day' + (days === 1 ? '' : 's');
   document.querySelectorAll('.md-tabs [data-tab]').forEach(t => t.setAttribute('aria-selected', String(t.dataset.tab === MD.tab)));
-  for (const t of ['prices', 'gen', 'mo', 'fuel', 'borders']) $('#tab-' + t).hidden = t !== MD.tab;
+  for (const t of ['prices', 'gen', 'mo', 'fuel', 'borders', 'records']) $('#tab-' + t).hidden = t !== MD.tab;
   renderPhOverview();
   if (MD.tab === 'prices') {
     $('#ph-legend').innerHTML = PH.sel.length ? PH.sel.map(({z, slot}) => {
@@ -2497,6 +2531,7 @@ function renderPrices() {
   } else if (MD.tab === 'gen') renderGenTab();
   else if (MD.tab === 'mo') renderPMO();
   else if (MD.tab === 'fuel') renderFuel();
+  else if (MD.tab === 'records') renderRecords();
   else renderBorders();
 }
 function renderPhChart() {
@@ -3167,7 +3202,7 @@ const IT_BORDERS = [['IT','IT-CNOR'],['IT-CNOR','IT-CSUD'],['IT-CSUD','IT-SUD'],
 
 /* ---------- Market data page: tabs, downloads and the extra views ---------- */
 const MD = {tab: lsGet('md-tab', 'prices')};
-if (!['prices', 'gen', 'mo', 'fuel', 'borders'].includes(MD.tab)) MD.tab = 'prices';
+if (!['prices', 'gen', 'mo', 'fuel', 'borders', 'records'].includes(MD.tab)) MD.tab = 'prices';
 function setTab(t) { MD.tab = t; lsSet('md-tab', t); renderPrices(); }
 function renderGenTab() { renderGenMix(); renderCapacity(); }
 
@@ -3341,6 +3376,66 @@ function renderBorders() {
   DL.borders = {name: 'spotrank-borders-' + from + '-' + to, header: ['border', 'days', 'days_split', 'share_split', 'average_gap_eur_mwh', 'dearer_side', 'dearer_share_of_split_days', 'largest_gap_eur_mwh', 'largest_gap_date'],
     rows: rows.map(r => [r.a + '-' + r.b, r.n, r.split, R2(r.split / r.n), R2(r.meanAbs), r.aD === r.bD ? '' : r.aD > r.bD ? r.a : r.b, r.split ? R2(Math.max(r.aD, r.bD) / r.split) : null, r.max ? R2(Math.abs(r.max.g)) : null, r.max ? r.max.d : ''])};
   $('#bd-note').textContent = 'Daily baseload prices, so a day counts as split when the daily averages differ by €1 or more; single hours can split even on days that look coupled. Click a row to show that border. Neighbours: borders with a direct interconnector between bidding zones in the game.';
+}
+
+/* ---------- Records: highest and lowest daily averages ---------- */
+const RC = {zone: lsGet('rc-zone', 'ALL'), year: lsGet('rc-year', 'all'), month: lsGet('rc-month', 'all'), more: false};
+const MONTHS_FULL = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+let RC_HAS = null;   // the zones with at least one price, worked out once per data set
+function rcDay(d) { return WDAYS[parseISO(d).getDay()] + ' ' + fmtShortDay(d); }
+function renderRecords() {
+  const M = MX(), zones = M.zones, last = M.days[M.days.length - 1][0];
+  if (!RC_HAS || RC_HAS.m !== M) RC_HAS = {m: M, z: zones.filter((z, i) => M.days.some(([, v]) => v[i] !== null && v[i] !== undefined))};
+  const live = RC_HAS.z;
+  const zs = $('#rc-zone'), ys = $('#rc-year'), ms = $('#rc-month');
+  if (zs.dataset.n !== String(live.length)) {
+    zs.dataset.n = live.length;
+    zs.innerHTML = '<option value="ALL">All zones</option>' + live.slice().sort().map(z => '<option value="' + esc(z) + '">' + esc(z) + ' · ' + esc(zm(z).c + (z.indexOf('IT') === 0 && zm(z).a ? ', ' + zm(z).a : '')) + '</option>').join('');
+  }
+  if (RC.zone !== 'ALL' && !live.includes(RC.zone) && EXTRA_STATE === 'done') RC.zone = 'ALL';
+  zs.value = live.includes(RC.zone) ? RC.zone : 'ALL';
+  const y0 = +M.days[0][0].slice(0, 4), y1 = +last.slice(0, 4), years = [];
+  for (let y = y1; y >= y0; y--) years.push(String(y));
+  if (ys.dataset.n !== years.join()) { ys.dataset.n = years.join(); ys.innerHTML = '<option value="all">All years</option>' + years.map(y => '<option>' + y + '</option>').join(''); }
+  if (RC.year !== 'all' && !years.includes(RC.year)) RC.year = 'all';
+  ys.value = RC.year;
+  if (!ms.options.length) ms.innerHTML = '<option value="all">All months</option>' + MONTHS_FULL.map((m, i) => '<option value="' + String(i + 1).padStart(2, '0') + '">' + m + '</option>').join('');
+  ms.value = RC.month;
+
+  const zone = zs.value, all = zone === 'ALL', zi = all ? -1 : zones.indexOf(zone);
+  const keep = d => (RC.year === 'all' || d.slice(0, 4) === RC.year) && (RC.month === 'all' || d.slice(5, 7) === RC.month);
+  const rows = [];   // {d, v, zs}: with All zones, zones with the same price on the same day share one row
+  let n = 0;
+  for (const [d, vals] of M.days) {
+    if (!keep(d)) continue;
+    if (!all) { const v = vals[zi]; if (v !== null && v !== undefined) { rows.push({d, v, zs: [zone]}); n++; } continue; }
+    const by = new Map();
+    zones.forEach((z, i) => { const v = vals[i]; if (v === null || v === undefined) return; n++; const k = Math.round(v * 100); if (!by.has(k)) by.set(k, {d, v, zs: []}); by.get(k).zs.push(z); });
+    for (const r of by.values()) rows.push(r);
+  }
+  const span = (RC.month === 'all' ? '' : MONTHS_FULL[+RC.month - 1] + ' ') + (RC.year === 'all' ? (RC.month === 'all' ? 'all years' : 'in every year') : RC.year);
+  const who = all ? 'All zones' : zone + ' · ' + zm(zone).c + (zone.indexOf('IT') === 0 && zm(zone).a ? ', ' + zm(zone).a : '');
+  if (!rows.length) {
+    $('#rc-sum').innerHTML = '<b>' + esc(who) + '</b>, ' + esc(span) + ': no prices for this choice.';
+    $('#rc-high').innerHTML = $('#rc-low').innerHTML = ''; $('#rc-more').hidden = true; DL.records = null; return;
+  }
+  const hi = rows.slice().sort((a, b) => b.v - a.v || (a.d < b.d ? 1 : -1)), lo = rows.slice().sort((a, b) => a.v - b.v || (a.d < b.d ? 1 : -1));
+  const top = RC.more ? 50 : 10;
+  const zcell = r => { const shown = r.zs.slice(0, 3).map(z => '<span class="zc">' + esc(z) + '</span>').join(', ') + (r.zs.length > 3 ? ' <span class="zc">+' + (r.zs.length - 3) + '</span>' : '');
+    return '<td class="zs" title="' + esc(r.zs.map(z => z + ' · ' + zm(z).c + (zm(z).a ? ', ' + zm(z).a : '')).join('\n')) + '">' + shown + '</td>'; };
+  const table = list => '<table><thead><tr><th class="num">#</th><th>Day</th>' + (all ? '<th>Zones</th>' : '') + '<th class="num">€/MWh</th></tr></thead><tbody>' +
+    list.slice(0, top).map((r, k) => { const recent = daysBetween(r.d, last) < 30;
+      return '<tr' + (recent ? ' class="rc-new"' : '') + '><td class="num">' + (k + 1) + '</td><td>' + esc(rcDay(r.d)) + (recent ? '<span class="tag-new">recent</span>' : '') + '</td>' + (all ? zcell(r) : '') + '<td class="num">' + fmtP(r.v) + '</td></tr>'; }).join('') + '</tbody></table>';
+  $('#rc-high').innerHTML = table(hi); $('#rc-low').innerHTML = table(lo);
+  const avg = rows.reduce((s, r) => s + r.v * r.zs.length, 0) / n;
+  $('#rc-sum').innerHTML = '<b>' + esc(who) + '</b>, ' + esc(span) + ': ' + n.toLocaleString('en') + (all ? ' zone-days' : ' days') + ', average ' + fmtP(avg) + '. ' +
+    'Highest <b>' + fmtP(hi[0].v) + '</b> on ' + esc(rcDay(hi[0].d)) + (all ? ' (' + esc(hi[0].zs.join(', ')) + ')' : '') + '; lowest <b>' + fmtP(lo[0].v) + '</b> on ' + esc(rcDay(lo[0].d)) + (all ? ' (' + esc(lo[0].zs.join(', ')) + ')' : '') + '.';
+  $('#rc-more').hidden = rows.length <= 10;
+  $('#rc-more').textContent = RC.more ? 'Show top 10' : 'Show top 50';
+  const first = all ? M.days[0][0] : (M.days.find(([, v]) => v[zi] !== null && v[zi] !== undefined) || [M.days[0][0]])[0];
+  $('#rc-note').textContent = 'Daily baseload averages, from ' + fmtShortDay(first) + ' to ' + fmtShortDay(last) + (all ? '. With All zones, zones that had the same price on the same day share a row (hover to see them all); some zones start later than others.' : '.') + ' Days from the last 30 days are marked recent.';
+  DL.records = {name: 'spotrank-records-' + (all ? 'all-zones' : zone) + '-' + RC.year + '-' + RC.month, header: ['list', 'rank', 'date', 'zones', 'eur_mwh'],
+    rows: [].concat(hi.slice(0, 50).map((r, k) => ['highest', k + 1, r.d, r.zs.join(' '), R2(r.v)]), lo.slice(0, 50).map((r, k) => ['lowest', k + 1, r.d, r.zs.join(' '), R2(r.v)]))};
 }
 
 /* ---------- Installed capacity by year ---------- */
@@ -3815,6 +3910,9 @@ $('#gm-zone').addEventListener('change', e => { GM.z = e.target.value; renderGen
 document.querySelectorAll('.md-tabs [data-tab]').forEach(t => t.addEventListener('click', () => setTab(t.dataset.tab)));
 document.addEventListener('click', e => { const b = e.target.closest('[data-dl]'); if (b) downloadCSV(b.dataset.dl); });
 $('#bd-pick').addEventListener('change', e => { BD.pair = e.target.value.split('|'); renderBorders(); });
+for (const [id, k] of [['#rc-zone', 'zone'], ['#rc-year', 'year'], ['#rc-month', 'month']])
+  $(id).addEventListener('change', e => { RC[k] = e.target.value; lsSet('rc-' + k, RC[k]); renderRecords(); });
+$('#rc-more').addEventListener('click', () => { RC.more = !RC.more; renderRecords(); });
 $('#bd-table').addEventListener('click', e => { const r = e.target.closest('tr[data-pair]'); if (r) { BD.pair = r.dataset.pair.split('|'); renderBorders(); $('#bd-h').scrollIntoView({behavior: 'smooth', block: 'start'}); } });
 $('#pmo-play').addEventListener('click', () => startPracticeOn(PMO.date));
 $('#pm-random').addEventListener('click', () => { $('#pmenu').hidden = true; startPractice(); });

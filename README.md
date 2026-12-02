@@ -86,6 +86,9 @@ and redeploys the site.
     and the lasting switches.
   - **Borders:** the price gap across any interconnected border, days split (daily averages €1 or
     more apart), and a table of all borders.
+  - **Records:** the highest and lowest daily averages for one zone or all zones (zones with the same price on
+    the same day share a row), filtered by year and month; top 10, or 50 with "Show top 50". Uses the whole
+    history, not the chosen period.
   - **Italy on Market data:** besides the game's IT (North zone), the page shows the other Italian
     bidding zones (IT-CNOR, IT-CSUD, IT-SUD, IT-CALA, IT-SICI, IT-SARD) and Italy as a whole (IT-ALL,
     generation mix and installed capacity only: no single day-ahead price, and ENTSO-E reports
