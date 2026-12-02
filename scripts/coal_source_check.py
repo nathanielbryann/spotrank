@@ -90,6 +90,21 @@ def main():
         last = max(rows)
         zero = sum(1 for v in rows.values() if v[1] == 0)
         log(f"- {s}: {len(rows)} rows, {min(rows)} → {last}, last close {rows[last][0]:.2f} vol {rows[last][1]:.0f}; zero-volume days {zero}")
+    # second look at the next two contracts, in other ways, to rule out a request problem
+    for s in (sym(*m_plus(today, 1)), sym(*m_plus(today, 0)), sym(*m_plus(today, 2))):
+        t = yf.Ticker(s)
+        for how, call in (("period=1mo", lambda: t.history(period="1mo")), ("period=max", lambda: t.history(period="max")),
+                          ("download", lambda: yf.download(s, period="3mo", progress=False, auto_adjust=False))):
+            try:
+                h = call()
+                log(f"- {s} {how}: {0 if h is None else len(h)} rows" + (f", last {h.index[-1].date()} close {float(h['Close'].iloc[-1].squeeze()):.2f}" if h is not None and len(h) else ""))
+            except Exception as e:   # noqa: BLE001
+                log(f"- {s} {how}: failed {str(e)[:150]}")
+        try:
+            info = t.get_info()
+            log(f"- {s} info: quoteType {info.get('quoteType')}, name {info.get('shortName')}, exchange {info.get('exchange')}")
+        except Exception as e:   # noqa: BLE001
+            log(f"- {s} info: failed {str(e)[:150]}")
     st_, body = get("https://query1.finance.yahoo.com/v8/finance/chart/" + sym(*m_plus(today, 1)) + "?range=1mo&interval=1d")
     log(f"- chart endpoint {sym(*m_plus(today, 1))}: HTTP {st_}, {body[:120]!r}")
 
