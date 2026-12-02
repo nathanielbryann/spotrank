@@ -171,7 +171,97 @@ def main():
     log(f"- manual values look converted from USD (4 decimals): e.g. {list(man.items())[-3:]}")
 
 
+def ice_eex():
+    """Second pass: ICE Endex API2 Rotterdam Coal Futures (ATW, product 243) and EEX's market-data API."""
+    import base64
+    import urllib.parse
+    from playwright.sync_api import sync_playwright
+    log(f"# Coal source check, ICE and EEX · {time.strftime('%Y-%m-%d %H:%M UTC', time.gmtime())}")
+    log()
+    log("## A. ICE product page in headless Chrome (API2 Rotterdam Coal Futures, ATW)")
+    caps = []
+    page_url = "https://www.ice.com/products/243/API2-Rotterdam-Coal-Futures/data"
+    with sync_playwright() as p:
+        b = p.chromium.launch(channel="chrome", headless=True)
+        pg = b.new_page(user_agent=UA, viewport={"width": 1400, "height": 1000})
+
+        def on_resp(r):
+            if r.request.resource_type in ("xhr", "fetch") or "/api/" in r.url:
+                try:
+                    body = r.body().decode("utf-8", "replace")
+                except Exception as e:   # noqa: BLE001
+                    body = f"<{e}>"
+                caps.append({"url": r.url, "status": r.status, "ctype": r.headers.get("content-type", ""), "body": body})
+        pg.on("response", on_resp)
+        try:
+            resp = pg.goto(page_url, wait_until="networkidle", timeout=90000)
+            log(f"- page: HTTP {resp.status if resp else '?'}, title `{pg.title()}`")
+        except Exception as e:   # noqa: BLE001
+            log(f"- page failed: {e}")
+        for name in ("Accept All Cookies", "Accept all", "Accept"):
+            try:
+                pg.get_by_role("button", name=name).first.click(timeout=2500)
+                break
+            except Exception:   # noqa: BLE001
+                pass
+        pg.wait_for_timeout(6000)
+        try:
+            txt = pg.locator("body").inner_text(timeout=5000)
+            log(f"- visible text starts: `{txt[:300].replace(chr(10), ' | ')}`")
+        except Exception:   # noqa: BLE001
+            pass
+        b.close()
+    log(f"- data requests captured: {len(caps)}")
+    for c in caps[:25]:
+        log(f"  - {c['status']} {c['ctype'][:25]} {c['url'][:200]} · `{c['body'][:200]}`")
+    log()
+    log("## B. ICE endpoints with plain HTTP (no browser)")
+    tried = [c["url"] for c in caps if "charting" in c["url"] or "contract" in c["url"]][:6]
+    tried += ["https://www.ice.com/api/productguide/charting/contract-data?productId=243&hubId=403",
+              "https://www.ice.com/marketdata/api/productguide/charting/contract-data?productId=243&hubId=403"]
+    market_ids = []
+    for u in tried:
+        st_, body = get(u, {"Referer": page_url, "Accept": "application/json"})
+        t = body.decode("utf-8", "replace")
+        log(f"- HTTP {st_} {u[:160]} · `{t[:240]}`")
+        market_ids += re.findall(r'"marketId"\s*:\s*(\d+)', t)
+    for mid in market_ids[:3]:
+        for u in (f"https://www.ice.com/api/productguide/charting/data/historical?marketId={mid}&historicalSpan=2",
+                  f"https://www.ice.com/marketdata/api/productguide/charting/data/historical?marketId={mid}&historicalSpan=2"):
+            st_, body = get(u, {"Referer": page_url, "Accept": "application/json"})
+            log(f"- HTTP {st_} {u} · `{body[:240]!r}`")
+    log()
+    log("## C. EEX market-data API: is there any coal?")
+    q = base64.b64encode(json.dumps([{"commodity": "All", "pricing": "All", "area": "All", "product": "All",
+                                      "productSpecific": "All", "maturityType": "All"}]).encode()).decode()
+    req = urllib.request.Request("https://api.eex-group.com/pub/customise-widget/filter-data-with-scope?data=" + urllib.parse.quote(q),
+                                 data=urllib.parse.urlencode({"data": q}).encode(), method="POST",
+                                 headers={"User-Agent": UA, "Origin": "https://www.eex.com", "Referer": "https://www.eex.com/",
+                                          "Content-Type": "application/x-www-form-urlencoded"})
+    try:
+        with urllib.request.urlopen(req, timeout=60) as r:
+            j = json.loads(r.read())
+        from collections import Counter
+        log(f"- {len(j['data'])} products; commodities: {dict(Counter(d[3] for d in j['data']))}")
+        hits = [d for d in j["data"] if re.search(r"coal|api ?2|rotterdam|ara", json.dumps(d), re.I)]
+        log(f"- rows mentioning coal / API2 / Rotterdam / ARA: {len(hits)}")
+        for d in hits[:15]:
+            log(f"  - {d[:9]}")
+    except Exception as e:   # noqa: BLE001
+        log(f"- failed: {e}")
+
+
 if __name__ == "__main__":
+    import sys
+    if "--ice-eex" in sys.argv:
+        OUT = OUT.replace(".md", "_2.md")
+        try:
+            ice_eex()
+        except Exception:   # noqa: BLE001
+            log("```\n" + traceback.format_exc()[-1500:] + "\n```")
+        with open(OUT, "w", encoding="utf-8") as f:
+            f.write("\n".join(lines) + "\n")
+        sys.exit(0)
     try:
         main()
     except Exception:   # noqa: BLE001
