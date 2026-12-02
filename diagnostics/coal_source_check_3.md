@@ -1,0 +1,31 @@
+# Coal source check, ICE detail · 2026-12-02 21:31 UTC
+- contract list: HTTP 200, 33 contracts: Dec26 (6265637, last 140.25, vol 55, 12/02/2026 02:14 PM GMT), Jan27 (6890759, last 139.05, vol 168, 12/02/2026 05:59 PM GMT), Feb27 (6890760, last 137.7, vol 44, 12/02/2026 02:24 PM GMT), Q1 27 (6890793, last 138.05, vol 25, 12/02/2026 04:43 PM GMT), Mar27 (6890761, last None, vol 41, None), Apr27 (6890762, last None, vol 33, None) …
+  - Dec26 span 1: 64 days, 2026-09-03 → 2026-12-01, last 137.75
+  - Dec26 span 2: 257 days, 2025-12-03 → 2026-12-01, last 137.75
+  - Dec26 span 3: 515 days, 2024-12-03 → 2026-12-01, last 137.75
+  - Jan27 span 1: 64 days, 2026-09-03 → 2026-12-01, last 136.65
+  - Jan27 span 2: 257 days, 2025-12-03 → 2026-12-01, last 136.65
+  - Jan27 span 3: 515 days, 2024-12-03 → 2026-12-01, last 136.65
+  - Feb27 span 1: 64 days, 2026-09-03 → 2026-12-01, last 135.5
+  - Feb27 span 2: 257 days, 2025-12-03 → 2026-12-01, last 135.5
+  - Feb27 span 3: 515 days, 2024-12-03 → 2026-12-01, last 135.5
+  - Q1 27 span 1: 64 days, 2026-09-03 → 2026-12-01, last 135.58
+  - Q1 27 span 2: 257 days, 2025-12-03 → 2026-12-01, last 135.58
+  - Q1 27 span 3: 515 days, 2024-12-03 → 2026-12-01, last 135.58
+- Dec26 last 8 days: 2026-11-20 131.25, 2026-11-23 134.0, 2026-11-24 135.75, 2026-11-25 135.8, 2026-11-26 136.8, 2026-11-27 136.4, 2026-11-30 137.85, 2026-12-01 137.75
+- Jan27 last 8 days: 2026-11-20 131.45, 2026-11-23 132.5, 2026-11-24 135.0, 2026-11-25 133.95, 2026-11-26 134.8, 2026-11-27 134.9, 2026-11-30 136.75, 2026-12-01 136.65
+- the Dec26 contract (M+1 for November days) vs your manual coal, in EUR/t at the ECB rate:
+  - 2026-11-02 Mon: manual 132.53 · Dec26 142.70 $/t = 127.23 €/t · diff +5.30
+  - 2026-11-03 Tue: manual 130.60 · Dec26 140.70 $/t = 125.86 €/t · diff +4.74
+  - 2026-11-04 Wed: manual 128.38 · Dec26 138.05 $/t = 122.53 €/t · diff +5.86
+  - 2026-11-05 Thu: manual 122.28 · Dec26 137.00 $/t = 122.06 €/t · diff +0.22
+  - 2026-11-06 Fri: manual 123.15 · Dec26 133.55 $/t = 119.61 €/t · diff +3.54
+  - 2026-11-09 Mon: manual 120.39 · Dec26 129.75 $/t = 115.92 €/t · diff +4.47
+  - 2026-11-10 Tue: manual 118.16 · Dec26 132.20 $/t = 117.89 €/t · diff +0.27
+  - 2026-11-11 Wed: manual 120.97 · Dec26 134.50 $/t = 120.88 €/t · diff +0.09
+  - 2026-11-12 Thu: manual 122.28 · Dec26 138.00 $/t = 124.54 €/t · diff -2.26
+  - mean +2.47, mean |diff| 2.97 €/t over 9 days
+- manual − Dec26 over its whole history (244 days): mean -2.64, mean |diff| 5.20 €/t
+- manual − Jan27 over its whole history (244 days): mean -2.71, mean |diff| 5.35 €/t
+- manual − Feb27 over its whole history (244 days): mean -2.57, mean |diff| 5.39 €/t
+- manual − Q1 27 over its whole history (244 days): mean -2.47, mean |diff| 5.33 €/t
