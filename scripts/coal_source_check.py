@@ -46,10 +46,8 @@ def sym(y, m):
 
 
 def m_plus(d, k):
-    y, m = d.year, d.month + k
-    while m > 12:
-        y, m = y + 1, m - 12
-    return y, m
+    i = d.year * 12 + d.month - 1 + k
+    return i // 12, i % 12 + 1
 
 
 def first_business_day(y, m):
