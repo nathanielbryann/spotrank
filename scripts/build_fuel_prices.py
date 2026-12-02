@@ -1,10 +1,11 @@
 """Fuel and CO2 prices for the Spotrank merit-order chart.
 
-Coal lives in data/fuel_prices.csv (date, coal). TTF lives in data/ttf_prices.csv (scripts/ttf_store.py),
-filled every day from EEX by scripts/fetch_ttf.py. EUA lives in data/eua_prices.csv (scripts/eua_store.py):
-the manual spot history, then EEX auction prices from scripts/fetch_eua.py, shown only once
-data/eua_settings.json allows it. New exports are merged into all three (an uploaded value always wins
-over an automatic one), and the site file site/data/fuel_prices.json is rebuilt from them.
+Each price has its own file, with the manual history and then the automatic values from the daily job:
+  - TTF: data/ttf_prices.csv (scripts/ttf_store.py, filled by scripts/fetch_ttf.py from EEX)
+  - EUA: data/eua_prices.csv (scripts/eua_store.py, filled by scripts/fetch_eua.py from EEX's auctions)
+  - Coal: data/coal_prices.csv (scripts/coal_store.py, filled by scripts/fetch_coal.py from ICE API2 futures)
+New exports are merged into all three (an uploaded value always wins over an automatic one), and the site
+file site/data/fuel_prices.json is rebuilt from them.
 
     python scripts/build_fuel_prices.py --merge Fuel_and_Carbon_export.xlsx
     python scripts/build_fuel_prices.py            # rebuild the site file only
@@ -24,6 +25,7 @@ import json
 import os
 import sys
 
+import coal_store
 import eua_store
 import ttf_store
 
@@ -37,13 +39,14 @@ SERIES = {   # key -> (words that identify the market name, expected unit)
     "coal": (("coal",), "EUR/tonne"),
 }
 LABELS = {"ttf": "TTF spot", "eua": "CO2 EUA spot", "coal": "Coal ARA CIF spot"}
-CSV_KEYS = ("coal",)   # TTF and EUA have their own files, data/ttf_prices.csv and data/eua_prices.csv
+CSV_KEYS = ()   # every price now has its own file (TTF, EUA, coal); data/fuel_prices.csv is no longer used
 # one letter per (product, source) for the site's per-day TTF source string
 TTF_CODES = {("day-ahead", "eex"): "d", ("weekend", "eex"): "w", ("holiday", "eex"): "h",
              ("day-ahead", "manual"): "D", ("weekend", "manual"): "W", ("holiday", "manual"): "H",
              ("front-month", "yahoo"): "f"}
 # one letter per EUA day: manual spot, an EEX auction on that day, or the last auction carried forward
 EUA_LABELS = {"M": "EUA spot (manual upload)", "a": "EUA auction, EEX", "c": "EUA auction, EEX (carried forward)"}
+COAL_LABELS = {"M": "Coal CIF ARA (manual upload)", "a": "API2 futures, ICE", "c": "API2 futures, ICE (carried forward)"}
 
 # Running cost (short-run marginal cost) = fuel / efficiency + CO2 x emission factor / efficiency + variable O&M.
 # Emission factors: IPCC 2006 defaults, t CO2 per MWh of fuel. Fixed costs in EUR/MWh of electricity.
@@ -67,6 +70,8 @@ def read_csv():
 
 
 def write_csv(data):
+    if not CSV_KEYS:
+        return
     os.makedirs(os.path.dirname(CSV_PATH), exist_ok=True)
     with open(CSV_PATH, "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
@@ -118,11 +123,12 @@ def read_export(path):
     return found, notes
 
 
-def merge(data, found, ttf, eua):
+def merge(data, found, ttf, eua, coal):
     added, changed = {k: 0 for k in SERIES}, []
     for k, vals in found.items():
-        if k in ("ttf", "eua"):   # uploaded TTF and EUA replace automatic values on the same date
-            n, ch = (ttf_store if k == "ttf" else eua_store).merge_manual(ttf if k == "ttf" else eua, vals)
+        if k in ("ttf", "eua", "coal"):   # uploaded values replace automatic ones on the same date
+            store, rows = {"ttf": (ttf_store, ttf), "eua": (eua_store, eua), "coal": (coal_store, coal)}[k]
+            n, ch = store.merge_manual(rows, vals)
             added[k] += n
             changed += [(d, LABELS[k] + ("" if src == "manual" else f" (was {src})"), old, new) for d, old, new, src in ch]
             continue
@@ -143,17 +149,26 @@ def eua_code(r):
     return "c" if r.get("carried_forward") == "yes" else "a"
 
 
-def write_site(data, ttf=None, eua=None):
+def coal_code(r):
+    if r["source"] == "manual":
+        return "M"
+    return "c" if "carried_forward" in (r.get("flags") or "") else "a"
+
+
+def write_site(data, ttf=None, eua=None, coal=None):
     ttf = ttf_store.read() if ttf is None else ttf
     eua = eua_store.visible(eua_store.read() if eua is None else eua)   # EEX values only once the switch is on
+    coal = coal_store.read() if coal is None else coal
 
     def val(d, k):
         if k == "ttf":
             return ttf[d]["price_eur_mwh"] if d in ttf else None
         if k == "eua":
             return eua[d]["price_eur_t"] if d in eua else None
+        if k == "coal":
+            return coal[d]["price_eur_t"] if d in coal else None
         return data.get(d, {}).get(k)
-    days = sorted(set(d for d in data if any(data[d].get(k) is not None for k in CSV_KEYS)) | set(ttf) | set(eua))
+    days = sorted(set(d for d in data if any(data[d].get(k) is not None for k in CSV_KEYS)) | set(ttf) | set(eua) | set(coal))
     if not days:
         sys.exit("No fuel prices to write.")
     first, last = dt.date.fromisoformat(days[0]), dt.date.fromisoformat(days[-1])
@@ -162,6 +177,7 @@ def write_site(data, ttf=None, eua=None):
     latest = {k: max((d for d in days if val(d, k) is not None), default=None) for k in SERIES}
     src = "".join(TTF_CODES.get((ttf[d]["product"], ttf[d]["source"]), "?") if d in ttf else "-" for d in full)
     eua_src = "".join(eua_code(eua[d]) if d in eua else "-" for d in full)
+    coal_src = "".join(coal_code(coal[d]) if d in coal else "-" for d in full)
     out = {
         "meta": {
             "series": {k: {"name": LABELS[k], "unit": SERIES[k][1].replace("EUR/tonne", "EUR/t")} for k in SERIES},
@@ -169,6 +185,7 @@ def write_site(data, ttf=None, eua=None):
             "ttf_sources": {c: ttf_store.LABELS.get(ps, f"TTF {ps[0]}, {ps[1]}") for ps, c in TTF_CODES.items()},
             "ttf_dates": "Weekdays: the day-ahead price on its trade date (for the next gas day); weekends: the weekend contract.",
             "eua_sources": EUA_LABELS,
+            "coal_sources": COAL_LABELS,
             "assumptions": ASSUMPTIONS,
             "generated": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
         },
@@ -177,6 +194,9 @@ def write_site(data, ttf=None, eua=None):
         "ttf_src": src,
         "eua_src": eua_src,
         "eua_auction": {d: {"date": r["auction_date"], "auction": r["auction"]} for d, r in eua.items() if r["source"] == "eex"},
+        "coal_src": coal_src,
+        "coal_info": {d: {"contract": r["contract"], "trade_date": r["trade_date"], "flags": r.get("flags") or "", "usd": r.get("price_usd_t") or ""}
+                      for d, r in coal.items() if r["source"] != "manual"},
     }
     os.makedirs(os.path.dirname(OUT_PATH), exist_ok=True)
     with open(OUT_PATH, "w", encoding="utf-8") as f:
@@ -188,10 +208,10 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--merge", nargs="*", default=[], help="Data Hub export(s) (.xlsx) to merge in")
     args = ap.parse_args()
-    data, ttf, eua = read_csv(), ttf_store.read(), eua_store.read()
+    data, ttf, eua, coal = read_csv(), ttf_store.read(), eua_store.read(), coal_store.read()
     for path in args.merge:
         found, notes = read_export(path)
-        added, changed = merge(data, found, ttf, eua)
+        added, changed = merge(data, found, ttf, eua, coal)
         print(f"{os.path.basename(path)}: " + ", ".join(f"{LABELS[k]} {len(found.get(k, {}))} days ({added[k]} new)" for k in SERIES))
         for n in notes:
             print("  note:", n)
@@ -205,7 +225,8 @@ def main():
         write_csv(data)
         ttf_store.write(ttf)
         eua_store.write(eua)
-    latest, n = write_site(data, ttf, eua)
+        coal_store.write(coal)
+    latest, n = write_site(data, ttf, eua, coal)
     print(f"wrote {OUT_PATH}: {n} days; latest " + ", ".join(f"{LABELS[k]} {latest[k]}" for k in SERIES))
 
 

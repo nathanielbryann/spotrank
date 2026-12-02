@@ -107,7 +107,7 @@ and redeploys the site.
   are what each technology produced that day (ENTSO-E actual generation per production type, daily
   average), ordered by estimated running cost, with demand (day-ahead load forecast) and the day's
   price. Running cost = fuel ÷ efficiency + CO2 × emission factor ÷ efficiency + operating cost, using
-  daily TTF, EUA and coal prices from `data/fuel_prices.csv`. Reservoir hydro is placed at the day's
+  daily TTF, EUA and coal prices from `data/ttf_prices.csv`, `data/eua_prices.csv` and `data/coal_prices.csv`. Reservoir hydro is placed at the day's
   price (water value). Nuclear, biomass and "other" use fixed costs. The assumptions are in
   `scripts/build_fuel_prices.py`. Generation lives in `site/data/gen/<zone>.json`, one file per zone.
 - **Players and leaderboard:** optional. A player picks a display name (no email or password); the
@@ -198,15 +198,32 @@ in January, before the new file exists, last year's) and builds `data/eua_prices
   the manual EUA. Set it to `true` to save the series and show it ("EUA auction 1 Dec, EEX",
   "… (carried forward)"; manual values show as "EUA spot 12 Nov (manual upload)").
 
-**Coal is still manual**, merged with EUA and TTF from the Data Hub export (the same layout every time:
+**Coal is automatic too.** Every run also runs `scripts/fetch_coal.py`, which reads ICE's API2 Rotterdam
+Coal Futures (ATW, cash-settled on the Argus/McCloskey API2 CIF ARA index) from the public data behind
+ice.com's product page, and writes `data/coal_prices.csv`
+(`date, price_eur_t, price_usd_t, usd_per_eur, contract, trade_date, volume, flags, source, fetched_at`).
+
+- Up to the cutover (13 Nov 2026, `data/coal_settings.json`) the file holds the manual coal history.
+  From the cutover: the next-month contract (M+1, rolling on the first business day of each month), one
+  row per calendar day with the latest settlement on or before it, in USD/t, the ECB EUR/USD reference
+  rate used (latest on or before the trade date) and EUR/t. Days without a settlement of their own
+  (weekends, holidays, today before ICE publishes) carry the last one forward (`carried_forward`); a later
+  run fills in the day's own settlement.
+- ICE only gives the current day's volume, so each run records it in `data/coal_volume.json` and the
+  last run of the day wins; days with zero volume or a settlement equal to the day before are flagged
+  (`zero_volume`, `unchanged`).
+- Same rules as TTF and EUA: an uploaded value always wins, sanity checks (missing, non-numeric, zero or
+  negative, 30% from the day before), and nothing changes if ICE or the ECB fails.
+- The site shows e.g. "API2 Jan-27 futures, ICE, settled 1 Dec" or "… (carried forward)".
+
+**Manual uploads** still work for all three, from the Data Hub export (the same layout every time:
 blocks of Date | Value | Unit for TTF spot, Coal ARA CIF Spot EUR/tonne and CO2 EUA spot):
 
     python scripts/build_fuel_prices.py --merge Fuel_and_Carbon_export.xlsx
 
-This updates `data/fuel_prices.csv` (coal) and the export's TTF and EUA values in `data/ttf_prices.csv`
-and `data/eua_prices.csv` (as `manual`, replacing automatic values on the same dates), lists any stored
-values that changed, and rebuilds `site/data/fuel_prices.json`. Commit the changed files. Between
-updates the chart uses the latest prices before the day and says which date they are from.
+This puts the export's values in `data/ttf_prices.csv`, `data/eua_prices.csv` and `data/coal_prices.csv`
+as `manual`, replacing automatic values on the same dates, lists any stored values that changed, and
+rebuilds `site/data/fuel_prices.json`. Commit the changed files.
 
 ### European Spot Price Daily
 

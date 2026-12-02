@@ -1,0 +1,5 @@
+{
+  "cutover": "2026-11-13",
+  "months_ahead": 1,
+  "note": "cutover: the first day of automatic ICE API2 Rotterdam coal futures prices; days before it keep the manual coal history. months_ahead: 1 = the next-month contract (M+1), rolling on the first business day of each month."
+}
