@@ -27,12 +27,13 @@ jobs:
       - name: Check the sources
         env:
           PYTHONUNBUFFERED: "1"
-        run: python scripts/ttf_source_check.py
+        run: |
+          if grep -q "api" .github/ttf-check.txt; then python scripts/ttf_source_check.py --eex-api; else python scripts/ttf_source_check.py; fi
       - name: Save
         if: always()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add diagnostics/ttf_source_check.md diagnostics/ttf_source_check.json diagnostics/ttf_eex_page.png || true
+          git add diagnostics/ttf_source_check*.md diagnostics/ttf_source_check*.json diagnostics/ttf_eex_page.png || true
           git commit -m "TTF source check $(date -u +%FT%H%MZ)" || exit 0
           for i in 1 2 3 4; do git pull --rebase && git push && break; sleep 10; done

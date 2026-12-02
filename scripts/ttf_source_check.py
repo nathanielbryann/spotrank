@@ -10,6 +10,7 @@ Writes diagnostics/ttf_source_check.md (summary), .json (raw responses) and ttf_
 import json
 import os
 import re
+import sys
 import time
 import traceback
 import urllib.error
@@ -101,8 +102,78 @@ def browser_capture():
     return caps
 
 
+def eex_api():
+    """Second pass: ask EEX's public market-data API (the one the Market Data Hub uses) for the TTF gas spot and index series."""
+    import base64
+    import datetime as dt
+    import urllib.parse
+    api = "https://api.eex-group.com/pub"
+    log("## A. EEX Market Data Hub code: how it asks for data")
+    st, ct, body = get("https://eds.eex-group.com/widgets/pub/lib/v1/templates/customized-solution/marketDataHubTemplate.html")
+    src = body.decode("utf-8", "replace")
+    for kw in ("table-data", "chart-data", "isRolling", "eodIndex", "deliveryDate", "/pub/market-data/"):
+        for m in list(re.finditer(re.escape(kw), src))[:4]:
+            log(f"- `{kw}`: `" + src[max(0, m.start() - 250):m.start() + 350].replace(chr(10), " ").replace("`", "'")[:600] + "`")
+    log()
+    log("## B. TTF products in the EEX list")
+    out = {}
+    for pricing in ("S", "I"):
+        q = base64.b64encode(json.dumps([{"commodity": "NATGAS", "pricing": pricing, "area": "TTF", "product": "All",
+                                          "productSpecific": "All", "maturityType": "All"}]).encode()).decode()
+        req = urllib.request.Request(f"{api}/customise-widget/filter-data-with-scope?data={urllib.parse.quote(q)}",
+                                     data=urllib.parse.urlencode({"data": q}).encode(), method="POST",
+                                     headers={"User-Agent": UA, **EEX_HEADERS, "Content-Type": "application/x-www-form-urlencoded"})
+        try:
+            with urllib.request.urlopen(req, timeout=30) as r:
+                j = json.loads(r.read())
+        except Exception as e:   # noqa: BLE001
+            log(f"- pricing {pricing}: failed {e}")
+            continue
+        rows = [dict(zip(j["header"], d)) for d in j["data"] if "TTF" in json.dumps(d)]
+        out[pricing] = rows
+        log(f"- pricing {pricing}: {len(j['data'])} rows, {len(rows)} with TTF")
+        for r in rows[:60]:
+            log(f"  - {json.dumps(r)}")
+    raw["eex_products"] = out
+    log()
+    log("## C. Daily series for each TTF candidate (last 60 days)")
+    end = dt.date.today() + dt.timedelta(days=2)
+    start = end - dt.timedelta(days=62)
+    raw["eex_series"] = []
+    tried = set()
+    for pricing, rows in out.items():
+        for r in rows:
+            for rolling in ("true", "false"):
+                params = {k: v for k, v in {"shortCode": r.get("shortCode"), "commodity": r.get("commodity"), "pricing": r.get("pricing"),
+                                            "area": r.get("area"), "product": r.get("product"), "productSpecific": r.get("productSpecific"),
+                                            "maturity": r.get("maturity"), "maturityType": r.get("maturityType"),
+                                            "startDate": start.isoformat(), "endDate": end.isoformat(), "isRolling": rolling}.items() if v not in (None, "")}
+                u = f"{api}/market-data/table-data?" + urllib.parse.urlencode(params)
+                if u in tried:
+                    continue
+                tried.add(u)
+                st, ct, body = get(u, EEX_HEADERS)
+                txt = body.decode("utf-8", "replace")
+                raw["eex_series"].append({"row": r, "rolling": rolling, "url": u, "status": st, "body": txt[:60000]})
+                n = txt.count("],[") + 1 if txt.startswith("{") and '"data":[[' in txt else 0
+                log(f"- {st} rolling={rolling} {r.get('shortCode')} | {r.get('product')} | {r.get('productSpecific')} | {r.get('maturityType')} → {n} rows · `{txt[:220]}`")
+                if len(tried) > 80:
+                    return
+
+
 def main():
     os.makedirs(os.path.dirname(OUT_MD), exist_ok=True)
+    if "--eex-api" in sys.argv:
+        log(f"# TTF source check, EEX API pass · {time.strftime('%Y-%m-%d %H:%M UTC', time.gmtime())}")
+        try:
+            eex_api()
+        except Exception:   # noqa: BLE001
+            log("- failed:\n```\n" + traceback.format_exc()[-1500:] + "\n```")
+        with open(OUT_MD.replace(".md", "_api.md"), "w", encoding="utf-8") as f:
+            f.write("\n".join(lines) + "\n")
+        with open(OUT_JSON.replace(".json", "_api.json"), "w", encoding="utf-8") as f:
+            json.dump(raw, f, ensure_ascii=False, indent=1)
+        return
     log(f"# TTF source check · {time.strftime('%Y-%m-%d %H:%M UTC', time.gmtime())}")
     log()
     log("## 1. EEX spot page in headless Chrome")
