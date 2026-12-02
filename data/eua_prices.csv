@@ -1520,3 +1520,23 @@ date,price_eur_t,product,source,auction_date,auction,carried_forward,fetched_at
 2026-11-10,87.97,spot,manual,,,,
 2026-11-11,89.47,spot,manual,,,,
 2026-11-12,90.29,spot,manual,,,,
+2026-11-13,89.41,auction,eex,2026-11-13,Germany (Auction 4. Period DE),no,2026-12-02T21:15:29+00:00
+2026-11-14,89.41,auction,eex,2026-11-13,Germany (Auction 4. Period DE),yes,2026-12-02T21:15:29+00:00
+2026-11-15,89.41,auction,eex,2026-11-13,Germany (Auction 4. Period DE),yes,2026-12-02T21:15:29+00:00
+2026-11-16,87.4,auction,eex,2026-11-16,EU common (Auction 4. Period CAP3 EU),no,2026-12-02T21:15:29+00:00
+2026-11-17,87.15,auction,eex,2026-11-17,EU common (Auction 4. Period CAP3 EU),no,2026-12-02T21:15:29+00:00
+2026-11-18,87.15,auction,eex,2026-11-17,EU common (Auction 4. Period CAP3 EU),yes,2026-12-02T21:15:29+00:00
+2026-11-19,81.31,auction,eex,2026-11-19,EU common (Auction 4. Period CAP3 EU),no,2026-12-02T21:15:29+00:00
+2026-11-20,80.6,auction,eex,2026-11-20,Germany (Auction 4. Period DE),no,2026-12-02T21:15:29+00:00
+2026-11-21,80.6,auction,eex,2026-11-20,Germany (Auction 4. Period DE),yes,2026-12-02T21:15:29+00:00
+2026-11-22,80.6,auction,eex,2026-11-20,Germany (Auction 4. Period DE),yes,2026-12-02T21:15:29+00:00
+2026-11-23,83.06,auction,eex,2026-11-23,EU common (Auction 4. Period CAP3 EU),no,2026-12-02T21:15:29+00:00
+2026-11-24,83.06,auction,eex,2026-11-23,EU common (Auction 4. Period CAP3 EU),yes,2026-12-02T21:15:29+00:00
+2026-11-25,82.41,auction,eex,2026-11-25,Poland (Auction 4. Period CAP3 PL),no,2026-12-02T21:15:29+00:00
+2026-11-26,83.15,auction,eex,2026-11-26,EU common (Auction 4. Period CAP3 EU),no,2026-12-02T21:15:29+00:00
+2026-11-27,84.31,auction,eex,2026-11-27,Germany (Auction 4. Period DE),no,2026-12-02T21:15:29+00:00
+2026-11-28,84.31,auction,eex,2026-11-27,Germany (Auction 4. Period DE),yes,2026-12-02T21:15:29+00:00
+2026-11-29,84.31,auction,eex,2026-11-27,Germany (Auction 4. Period DE),yes,2026-12-02T21:15:29+00:00
+2026-11-30,85.25,auction,eex,2026-11-30,EU common (Auction 4. Period CAP3 EU),no,2026-12-02T21:15:29+00:00
+2026-12-01,83.01,auction,eex,2026-12-01,EU common (Auction 4. Period CAP3 EU),no,2026-12-02T21:15:29+00:00
+2026-12-02,83.01,auction,eex,2026-12-01,EU common (Auction 4. Period CAP3 EU),yes,2026-12-02T21:15:29+00:00
