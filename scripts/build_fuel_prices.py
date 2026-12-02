@@ -1,7 +1,9 @@
 """Fuel and CO2 prices for the Spotrank merit-order chart.
 
-The prices live in data/fuel_prices.csv (date, ttf, eua, coal). New exports are
-merged into it, and the site file site/data/fuel_prices.json is rebuilt from it.
+EUA and coal live in data/fuel_prices.csv (date, eua, coal); TTF lives in data/ttf_prices.csv
+(see scripts/ttf_store.py), which scripts/fetch_ttf.py also fills every day from EEX. New exports are
+merged into both (an uploaded TTF value always wins over an automatic one), and the site file
+site/data/fuel_prices.json is rebuilt from them.
 
     python scripts/build_fuel_prices.py --merge Fuel_and_Carbon_export.xlsx
     python scripts/build_fuel_prices.py            # rebuild the site file only
@@ -21,6 +23,8 @@ import json
 import os
 import sys
 
+import ttf_store
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 CSV_PATH = os.path.join(ROOT, "data", "fuel_prices.csv")
@@ -31,6 +35,11 @@ SERIES = {   # key -> (words that identify the market name, expected unit)
     "coal": (("coal",), "EUR/tonne"),
 }
 LABELS = {"ttf": "TTF spot", "eua": "CO2 EUA spot", "coal": "Coal ARA CIF spot"}
+CSV_KEYS = ("eua", "coal")   # TTF has its own file, data/ttf_prices.csv
+# one letter per (product, source) for the site's per-day TTF source string
+TTF_CODES = {("day-ahead", "eex"): "d", ("weekend", "eex"): "w", ("holiday", "eex"): "h",
+             ("day-ahead", "manual"): "D", ("weekend", "manual"): "W", ("holiday", "manual"): "H",
+             ("front-month", "yahoo"): "f"}
 
 # Running cost (short-run marginal cost) = fuel / efficiency + CO2 x emission factor / efficiency + variable O&M.
 # Emission factors: IPCC 2006 defaults, t CO2 per MWh of fuel. Fixed costs in EUR/MWh of electricity.
@@ -49,7 +58,7 @@ def read_csv():
     if os.path.exists(CSV_PATH):
         with open(CSV_PATH, newline="", encoding="utf-8") as f:
             for row in csv.DictReader(f):
-                data[row["date"]] = {k: (float(row[k]) if row.get(k) not in (None, "") else None) for k in SERIES}
+                data[row["date"]] = {k: (float(row[k]) if row.get(k) not in (None, "") else None) for k in CSV_KEYS}
     return data
 
 
@@ -57,9 +66,11 @@ def write_csv(data):
     os.makedirs(os.path.dirname(CSV_PATH), exist_ok=True)
     with open(CSV_PATH, "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
-        w.writerow(["date", *SERIES])
+        w.writerow(["date", *CSV_KEYS])
         for d in sorted(data):
-            w.writerow([d, *["" if data[d][k] is None else f"{data[d][k]:.4f}".rstrip("0").rstrip(".") for k in SERIES]])
+            if all(data[d].get(k) is None for k in CSV_KEYS):
+                continue
+            w.writerow([d, *["" if data[d].get(k) is None else f"{data[d][k]:.4f}".rstrip("0").rstrip(".") for k in CSV_KEYS]])
 
 
 def read_export(path):
@@ -103,11 +114,16 @@ def read_export(path):
     return found, notes
 
 
-def merge(data, found):
+def merge(data, found, ttf):
     added, changed = {k: 0 for k in SERIES}, []
     for k, vals in found.items():
+        if k == "ttf":   # uploaded TTF replaces automatic values on the same date
+            n, ch = ttf_store.merge_manual(ttf, vals)
+            added[k] += n
+            changed += [(d, LABELS[k] + ("" if src == "manual" else f" (was {src})"), old, new) for d, old, new, src in ch]
+            continue
         for d, v in vals.items():
-            row = data.setdefault(d, {kk: None for kk in SERIES})
+            row = data.setdefault(d, {kk: None for kk in CSV_KEYS})
             old = row[k]
             if old is None:
                 added[k] += 1
@@ -117,23 +133,29 @@ def merge(data, found):
     return added, changed
 
 
-def write_site(data):
-    days = sorted(d for d in data if any(data[d][k] is not None for k in SERIES))
+def write_site(data, ttf=None):
+    ttf = ttf_store.read() if ttf is None else ttf
+    val = lambda d, k: (ttf[d]["price_eur_mwh"] if d in ttf else None) if k == "ttf" else data.get(d, {}).get(k)   # noqa: E731
+    days = sorted(set(d for d in data if any(data[d].get(k) is not None for k in CSV_KEYS)) | set(ttf))
     if not days:
         sys.exit("No fuel prices to write.")
     first, last = dt.date.fromisoformat(days[0]), dt.date.fromisoformat(days[-1])
     full = [(first + dt.timedelta(days=i)).isoformat() for i in range((last - first).days + 1)]
-    series = {k: [None if data.get(d, {}).get(k) is None else round(data[d][k], 3) for d in full] for k in SERIES}
-    latest = {k: max((d for d in days if data[d][k] is not None), default=None) for k in SERIES}
+    series = {k: [None if val(d, k) is None else round(val(d, k), 3) for d in full] for k in SERIES}
+    latest = {k: max((d for d in days if val(d, k) is not None), default=None) for k in SERIES}
+    src = "".join(TTF_CODES.get((ttf[d]["product"], ttf[d]["source"]), "?") if d in ttf else "-" for d in full)
     out = {
         "meta": {
             "series": {k: {"name": LABELS[k], "unit": SERIES[k][1].replace("EUR/tonne", "EUR/t")} for k in SERIES},
             "latest": latest,
+            "ttf_sources": {c: ttf_store.LABELS.get(ps, f"TTF {ps[0]}, {ps[1]}") for ps, c in TTF_CODES.items()},
+            "ttf_dates": "Weekdays: the day-ahead price on its trade date (for the next gas day); weekends: the weekend contract.",
             "assumptions": ASSUMPTIONS,
             "generated": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
         },
         "start": full[0],
         **series,
+        "ttf_src": src,
     }
     os.makedirs(os.path.dirname(OUT_PATH), exist_ok=True)
     with open(OUT_PATH, "w", encoding="utf-8") as f:
@@ -145,10 +167,10 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--merge", nargs="*", default=[], help="Data Hub export(s) (.xlsx) to merge in")
     args = ap.parse_args()
-    data = read_csv()
+    data, ttf = read_csv(), ttf_store.read()
     for path in args.merge:
         found, notes = read_export(path)
-        added, changed = merge(data, found)
+        added, changed = merge(data, found, ttf)
         print(f"{os.path.basename(path)}: " + ", ".join(f"{LABELS[k]} {len(found.get(k, {}))} days ({added[k]} new)" for k in SERIES))
         for n in notes:
             print("  note:", n)
@@ -160,7 +182,8 @@ def main():
                 print(f"    ... and {len(changed) - 40} more")
     if args.merge:
         write_csv(data)
-    latest, n = write_site(data)
+        ttf_store.write(ttf)
+    latest, n = write_site(data, ttf)
     print(f"wrote {OUT_PATH}: {n} days; latest " + ", ".join(f"{LABELS[k]} {latest[k]}" for k in SERIES))
 
 

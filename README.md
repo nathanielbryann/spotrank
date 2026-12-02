@@ -163,13 +163,29 @@ whenever `.github/backfill-request.txt` changes.
 
 ### Fuel and CO2 prices
 
-There is no API for these, so new prices are merged from the Data Hub export (the same layout every
-time: blocks of Date | Value | Unit for TTF spot, Coal ARA CIF Spot EUR/tonne and CO2 EUA spot):
+**TTF is automatic.** Every run of **Update prices and deploy** runs `scripts/fetch_ttf.py`, which reads
+the last ~45 days of the EEX TTF Natural Gas Spot end-of-day index (day-ahead and weekend contracts) from
+the market-data API behind eex.com and appends them to `data/ttf_prices.csv`
+(`date, price_eur_mwh, product, source, delivery, fetched_at`).
+
+- Dates follow the Data Hub export, which matches EEX exactly: Mon–Fri rows are the **day-ahead price on
+  its trade date** (Monday's row is for Tuesday's gas, Friday's for Monday's; `delivery` says which gas
+  day); Saturday and Sunday carry the **weekend** contract. The merit order for day D uses the row for D.
+- An uploaded value always wins. A newer EEX value may replace an earlier automatic one. Values that are
+  missing, not numeric, zero or negative, or 30% away from the day before are skipped and logged.
+- If EEX fails, Yahoo Finance `TTF=F` (front-month futures, a different product) fills only missing
+  weekdays, marked `front-month / yahoo`; EEX replaces them when it is back. If both fail, nothing
+  changes and the run summary says so.
+- The site names the source wherever TTF appears ("TTF day-ahead, EEX", "…(manual upload)", …).
+
+**EUA and coal are still manual**, merged from the Data Hub export (the same layout every time: blocks
+of Date | Value | Unit for TTF spot, Coal ARA CIF Spot EUR/tonne and CO2 EUA spot):
 
     python scripts/build_fuel_prices.py --merge Fuel_and_Carbon_export.xlsx
 
-This updates `data/fuel_prices.csv`, lists any stored values that changed, and rebuilds
-`site/data/fuel_prices.json`. Commit both files. Between updates the chart uses the latest
+This updates `data/fuel_prices.csv` (EUA, coal) and the export's TTF values in `data/ttf_prices.csv`
+(as `manual`, replacing automatic values on the same dates), lists any stored values that changed, and
+rebuilds `site/data/fuel_prices.json`. Commit all three. Between updates the chart uses the latest
 prices before the day and says which date they are from.
 
 ### European Spot Price Daily
