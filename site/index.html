@@ -375,9 +375,9 @@ table.lb tr.mine td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
 .rc-grid td.zs { white-space: normal; color: var(--ink-2); }
 .rc-grid .zc { white-space: nowrap; }
 .rc-grid tr.rc-new td { background: var(--surface-2); }
-.tag-new { font-size: 10.5px; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: .04em; margin-left: 6px; }
+.tag-new { font-size: 11px; font-weight: 700; color: var(--accent); margin-left: 6px; white-space: nowrap; }
 #rc-more { margin-top: 12px; }
-@media (max-width: 640px) { .rc-grid { grid-template-columns: 1fr; } }
+@media (max-width: 640px) { .rc-grid { grid-template-columns: 1fr; } .rc-grid .tag-new { display: block; margin-left: 0; } }
 .pmo-act { display: flex; gap: 8px; align-items: center; }
 .fu-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 20px; margin-top: 18px; }
 @media (max-width: 900px) { .fu-grid { grid-template-columns: minmax(0, 1fr); } }
@@ -3424,8 +3424,8 @@ function renderRecords() {
   const zcell = r => { const shown = r.zs.slice(0, 3).map(z => '<span class="zc">' + esc(z) + '</span>').join(', ') + (r.zs.length > 3 ? ' <span class="zc">+' + (r.zs.length - 3) + '</span>' : '');
     return '<td class="zs" title="' + esc(r.zs.map(z => z + ' · ' + zm(z).c + (zm(z).a ? ', ' + zm(z).a : '')).join('\n')) + '">' + shown + '</td>'; };
   const table = list => '<table><thead><tr><th class="num">#</th><th>Day</th>' + (all ? '<th>Zones</th>' : '') + '<th class="num">€/MWh</th></tr></thead><tbody>' +
-    list.slice(0, top).map((r, k) => { const recent = daysBetween(r.d, last) < 30;
-      return '<tr' + (recent ? ' class="rc-new"' : '') + '><td class="num">' + (k + 1) + '</td><td>' + esc(rcDay(r.d)) + (recent ? '<span class="tag-new">recent</span>' : '') + '</td>' + (all ? zcell(r) : '') + '<td class="num">' + fmtP(r.v) + '</td></tr>'; }).join('') + '</tbody></table>';
+    list.slice(0, top).map((r, k) => { const recent = daysBetween(r.d, isoLocal(new Date())) < 30;   // today and the 29 days before (and tomorrow's prices)
+      return '<tr' + (recent ? ' class="rc-new"' : '') + '><td class="num">' + (k + 1) + '</td><td>' + esc(rcDay(r.d)) + (recent ? '<span class="tag-new">recent (last 30 days)</span>' : '') + '</td>' + (all ? zcell(r) : '') + '<td class="num">' + fmtP(r.v) + '</td></tr>'; }).join('') + '</tbody></table>';
   $('#rc-high').innerHTML = table(hi); $('#rc-low').innerHTML = table(lo);
   const avg = rows.reduce((s, r) => s + r.v * r.zs.length, 0) / n;
   $('#rc-sum').innerHTML = '<b>' + esc(who) + '</b>, ' + esc(span) + ': ' + n.toLocaleString('en') + (all ? ' zone-days' : ' days') + ', average ' + fmtP(avg) + '. ' +
@@ -3433,7 +3433,7 @@ function renderRecords() {
   $('#rc-more').hidden = rows.length <= 10;
   $('#rc-more').textContent = RC.more ? 'Show top 10' : 'Show top 50';
   const first = all ? M.days[0][0] : (M.days.find(([, v]) => v[zi] !== null && v[zi] !== undefined) || [M.days[0][0]])[0];
-  $('#rc-note').textContent = 'Daily baseload averages, from ' + fmtShortDay(first) + ' to ' + fmtShortDay(last) + (all ? '. With All zones, zones that had the same price on the same day share a row (hover to see them all); some zones start later than others.' : '.') + ' Days from the last 30 days are marked recent.';
+  $('#rc-note').textContent = 'Daily baseload averages, from ' + fmtShortDay(first) + ' to ' + fmtShortDay(last) + (all ? '. With All zones, zones that had the same price on the same day share a row (hover to see them all); some zones start later than others.' : '.') + ' Days in the last 30 days are marked "recent (last 30 days)".';
   DL.records = {name: 'spotrank-records-' + (all ? 'all-zones' : zone) + '-' + RC.year + '-' + RC.month, header: ['list', 'rank', 'date', 'zones', 'eur_mwh'],
     rows: [].concat(hi.slice(0, 50).map((r, k) => ['highest', k + 1, r.d, r.zs.join(' '), R2(r.v)]), lo.slice(0, 50).map((r, k) => ['lowest', k + 1, r.d, r.zs.join(' '), R2(r.v)]))};
 }
