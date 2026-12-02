@@ -1,4 +1,4 @@
-# Coal source check · 2026-12-02 21:25 UTC
+# Coal source check · 2026-12-02 21:26 UTC
 
 ## 1. Yahoo Finance from the runner
 - MTFV25.NYM: no rows
@@ -20,6 +20,18 @@
 - MTFG27.NYM: no rows
 - MTFH27.NYM: no rows
 - MTF=F: 1273 rows, 2020-12-01 → 2025-12-26, last close 96.00 vol 0; zero-volume days 1033
+- MTFF27.NYM period=1mo: 0 rows
+- MTFF27.NYM period=max: 0 rows
+- MTFF27.NYM download: 0 rows
+- MTFF27.NYM info: quoteType None, name None, exchange None
+- MTFZ26.NYM period=1mo: 0 rows
+- MTFZ26.NYM period=max: 0 rows
+- MTFZ26.NYM download: 0 rows
+- MTFZ26.NYM info: quoteType None, name None, exchange None
+- MTFG27.NYM period=1mo: 0 rows
+- MTFG27.NYM period=max: 0 rows
+- MTFG27.NYM download: 0 rows
+- MTFG27.NYM info: quoteType None, name None, exchange None
 - chart endpoint MTFF27.NYM: HTTP 429, b'Too Many Requests\r\n'
 
 ## 2. ECB EUR/USD reference rate
