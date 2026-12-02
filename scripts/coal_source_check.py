@@ -251,8 +251,65 @@ def ice_eex():
         log(f"- failed: {e}")
 
 
+def ice_detail():
+    """Third pass: ICE contract list and daily history, compared with the manual coal file."""
+    log(f"# Coal source check, ICE detail · {time.strftime('%Y-%m-%d %H:%M UTC', time.gmtime())}")
+    base = "https://www.ice.com/marketdata/api/productguide/charting"
+    st_, body = get(f"{base}/contract-data?productId=517&hubId=681&mode=2")
+    cl = json.loads(body)
+    log(f"- contract list: HTTP {st_}, {len(cl)} contracts: " + ", ".join(f"{c['marketStrip']} ({c['marketId']}, last {c.get('lastPrice')}, vol {c.get('volume')}, {c.get('lastTime')})" for c in cl[:6]) + " …")
+    st_, body = get("https://data-api.ecb.europa.eu/service/data/EXR/D.USD.EUR.SP00.A?startPeriod=2024-01-01&format=csvdata")
+    fx = {dt.date.fromisoformat(r["TIME_PERIOD"]): float(r["OBS_VALUE"]) for r in csv.DictReader(io.StringIO(body.decode()))}
+    rate = lambda d: fx[max(x for x in fx if x <= d)]   # noqa: E731
+    man = {}
+    with open(os.path.join(ROOT, "data", "fuel_prices.csv"), newline="", encoding="utf-8") as f:
+        for r in csv.DictReader(f):
+            if r.get("coal"):
+                man[dt.date.fromisoformat(r["date"])] = float(r["coal"])
+    hist = {}
+    for c in cl[:4]:
+        for span in (1, 2, 3):
+            st_, body = get(f"{base}/data/historical?marketId={c['marketId']}&historicalSpan={span}")
+            try:
+                bars = json.loads(body)["bars"]
+            except Exception:   # noqa: BLE001
+                log(f"  - {c['marketStrip']} span {span}: HTTP {st_}, not JSON")
+                continue
+            days = {dt.datetime.strptime(b[0], "%a %b %d %H:%M:%S %Y").date(): b[1] for b in bars}
+            log(f"  - {c['marketStrip']} span {span}: {len(days)} days, {min(days)} → {max(days)}, last {days[max(days)]}")
+            if span == 2:
+                hist[c["marketStrip"]] = days
+    for strip in list(hist)[:2]:
+        d = hist[strip]
+        log(f"- {strip} last 8 days: " + ", ".join(f"{k} {v}" for k, v in sorted(d.items())[-8:]))
+    log("- the Dec26 contract (M+1 for November days) vs your manual coal, in EUR/t at the ECB rate:")
+    dec = hist.get("Dec26", {})
+    diffs = []
+    for d in sorted(man):
+        if d in dec and d >= dt.date(2026, 11, 1):
+            eur = dec[d] / rate(d)
+            diffs.append(man[d] - eur)
+            log(f"  - {d} {d.strftime('%a')}: manual {man[d]:.2f} · Dec26 {dec[d]:.2f} $/t = {eur:.2f} €/t · diff {man[d] - eur:+.2f}")
+    if diffs:
+        log(f"  - mean {st.mean(diffs):+.2f}, mean |diff| {st.mean(abs(x) for x in diffs):.2f} €/t over {len(diffs)} days")
+    # whole-year view: manual vs each strip's history (different months ahead), to see the typical spread
+    for strip, d in hist.items():
+        v = [man[k] - d[k] / rate(k) for k in man if k in d]
+        if v:
+            log(f"- manual − {strip} over its whole history ({len(v)} days): mean {st.mean(v):+.2f}, mean |diff| {st.mean(abs(x) for x in v):.2f} €/t")
+
+
 if __name__ == "__main__":
     import sys
+    if "--ice-detail" in sys.argv:
+        OUT = OUT.replace(".md", "_3.md")
+        try:
+            ice_detail()
+        except Exception:   # noqa: BLE001
+            log("```\n" + traceback.format_exc()[-1500:] + "\n```")
+        with open(OUT, "w", encoding="utf-8") as f:
+            f.write("\n".join(lines) + "\n")
+        sys.exit(0)
     if "--ice-eex" in sys.argv:
         OUT = OUT.replace(".md", "_2.md")
         try:

@@ -29,7 +29,7 @@ jobs:
         env:
           PYTHONUNBUFFERED: "1"
         run: |
-          if grep -q ice .github/coal-check.txt; then python scripts/coal_source_check.py --ice-eex; else python scripts/coal_source_check.py; fi
+          if grep -q detail .github/coal-check.txt; then python scripts/coal_source_check.py --ice-detail; elif grep -q ice .github/coal-check.txt; then python scripts/coal_source_check.py --ice-eex; else python scripts/coal_source_check.py; fi
       - name: Save
         if: always()
         run: |
