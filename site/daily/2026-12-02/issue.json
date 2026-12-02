@@ -1,8 +1,8 @@
 {
  "date": "2026-12-02",
- "zones": 45,
- "countries": 31,
+ "zones": 46,
+ "countries": 32,
  "pdf": "european-spot-price-daily-2026-12-02.pdf",
  "headline": "Cheapest: Sweden SE2 at €18/MWh. Most expensive: Slovakia at €335/MWh, a spread of €317 across Europe (30-day average €295).",
- "built": "2026-12-02T07:04+02:00"
+ "built": "2026-12-02T16:55+02:00"
 }
