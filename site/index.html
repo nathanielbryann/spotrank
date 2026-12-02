@@ -893,7 +893,7 @@ table.fc-clues small { color: var(--muted); font-family: var(--f-body); font-siz
       <button class="btn" type="button" id="btn-reset-data">Use built-in data</button>
       <span id="data-msg" class="status-line" role="status"></span>
     </div>
-    <p id="data-desc">Built in: ENTSO-E day-ahead prices for 32 SDAC zones, as daily baseload averages (time-weighted, CET delivery day). Italy uses the North zone (IT-NORD). To add newer days, run the Spotrank data builder and load the new <code>spotrank_data.json</code> here. A wide CSV also works: a <code>date</code> column followed by zone columns such as <code>NO1</code>, <code>SE3</code>, <code>DE-LU</code> in €/MWh. Loaded files stay in this browser, and your API key never goes into the page.</p>
+    <p id="data-desc">Built in: ENTSO-E day-ahead prices for 32 SDAC zones, as daily baseload averages (time-weighted, CET delivery day). To add newer days, run the Spotrank data builder and load the new <code>spotrank_data.json</code> here. A wide CSV also works: a <code>date</code> column followed by zone columns such as <code>NO1</code>, <code>SE3</code>, <code>DE-LU</code> in €/MWh. Loaded files stay in this browser, and your API key never goes into the page.</p>
   </section>
 
   <footer>
@@ -3756,7 +3756,7 @@ function renderData() {
   $('#btn-reset-data').disabled = DS === BUILTIN_DS;
   if (HOSTED) {
     $('#data-tools').hidden = true;
-    $('#data-desc').textContent = 'Prices come from the ENTSO-E Transparency Platform and are refreshed every day. Daily baseload is the time-weighted average over the CET delivery day. Italy uses its North zone (IT-NORD). Latest delivery day in the data: ' + fmtDay(d1) + '.';
+    $('#data-desc').textContent = 'Prices come from the ENTSO-E Transparency Platform and are refreshed every day. Daily baseload is the time-weighted average over the CET delivery day. Latest delivery day in the data: ' + fmtDay(d1) + '.';
   }
 }
 
