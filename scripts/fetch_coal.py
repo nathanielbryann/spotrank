@@ -222,10 +222,19 @@ def main():
         contracts = ice_contracts()
         # the day's volume so far, per contract: ICE's figure if its last trade was today (GMT), else 0 so far
         today_utc = dt.datetime.now(dt.timezone.utc).date().isoformat()
+        watch = {contract_for(today, k) for k in range(ahead, ahead + 2)}   # this M+1 and the next one
+        relevant = watch | {contract_for(today - dt.timedelta(days=k), ahead) for k in range(63)}   # contracts the last two months used
+        before = len(volume)
+        volume = {s: v for s, v in volume.items() if s in relevant}
+        vol_changed = len(volume) != before
         for s, c in contracts.items():
+            if s not in watch:
+                continue
             m = re.match(r"(\d{2})/(\d{2})/(\d{4})", c.get("lastTime") or "")
             last_day = f"{m.group(3)}-{m.group(1)}-{m.group(2)}" if m else None
-            vol = (c.get("volume") or 0) if last_day == today_utc else 0
+            # ICE's volume is the current day's; a contract with no last trade today has traded nothing yet,
+            # unless ICE gives a volume without a time (block trades), which then counts for today
+            vol = (c.get("volume") or 0) if last_day in (today_utc, None) else 0
             if volume.setdefault(s, {}).get(today_utc) != vol:
                 volume[s][today_utc] = vol
                 vol_changed = True
