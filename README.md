@@ -178,15 +178,35 @@ the market-data API behind eex.com and appends them to `data/ttf_prices.csv`
   changes and the run summary says so.
 - The site names the source wherever TTF appears ("TTF day-ahead, EEX", "…(manual upload)", …).
 
-**EUA and coal are still manual**, merged from the Data Hub export (the same layout every time: blocks
-of Date | Value | Unit for TTF spot, Coal ARA CIF Spot EUR/tonne and CO2 EUA spot):
+**EUA is automatic too, behind a publish switch.** Every run also runs `scripts/fetch_eua.py`, which
+reads EEX's EU ETS primary auction report for the year
+(`public.eex-group.com/eex/eua-auction-report/emission-spot-primary-market-auction-report-<year>-data.xlsx`;
+in January, before the new file exists, last year's) and builds `data/eua_prices.csv`
+(`date, price_eur_t, product, source, auction_date, auction, carried_forward, fetched_at`).
+
+- Up to the cutover (13 Nov 2026, in `data/eua_settings.json`) the file holds the manual EUA spot
+  history. From the cutover: EU ETS1 EUA auctions only (contract T3PA; no aviation EUAA, no ETS2), one
+  row per calendar day with the latest auction published before the run (EU common preferred if two run
+  on one day; `auction` says which). Days without an auction carry the last price forward
+  (`carried_forward=yes`). Results come out after 11:00 CET, so the afternoon run is the first with the
+  day's own auction.
+- An uploaded value always wins. Auctions with a missing, non-numeric, zero or negative price, or 30%
+  away from the previous auction, are skipped and logged. If the download fails, nothing changes and
+  the run summary says so.
+- **`"publish_eex": false`** (the default, until EEX AG has cleared republication): the job reads and
+  checks the series and shows the last 10 rows in the run summary, but saves nothing and the site keeps
+  the manual EUA. Set it to `true` to save the series and show it ("EUA auction 1 Dec, EEX",
+  "… (carried forward)"; manual values show as "EUA spot 12 Nov (manual upload)").
+
+**Coal is still manual**, merged with EUA and TTF from the Data Hub export (the same layout every time:
+blocks of Date | Value | Unit for TTF spot, Coal ARA CIF Spot EUR/tonne and CO2 EUA spot):
 
     python scripts/build_fuel_prices.py --merge Fuel_and_Carbon_export.xlsx
 
-This updates `data/fuel_prices.csv` (EUA, coal) and the export's TTF values in `data/ttf_prices.csv`
-(as `manual`, replacing automatic values on the same dates), lists any stored values that changed, and
-rebuilds `site/data/fuel_prices.json`. Commit all three. Between updates the chart uses the latest
-prices before the day and says which date they are from.
+This updates `data/fuel_prices.csv` (coal) and the export's TTF and EUA values in `data/ttf_prices.csv`
+and `data/eua_prices.csv` (as `manual`, replacing automatic values on the same dates), lists any stored
+values that changed, and rebuilds `site/data/fuel_prices.json`. Commit the changed files. Between
+updates the chart uses the latest prices before the day and says which date they are from.
 
 ### European Spot Price Daily
 

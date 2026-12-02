@@ -1,9 +1,10 @@
 """Fuel and CO2 prices for the Spotrank merit-order chart.
 
-EUA and coal live in data/fuel_prices.csv (date, eua, coal); TTF lives in data/ttf_prices.csv
-(see scripts/ttf_store.py), which scripts/fetch_ttf.py also fills every day from EEX. New exports are
-merged into both (an uploaded TTF value always wins over an automatic one), and the site file
-site/data/fuel_prices.json is rebuilt from them.
+Coal lives in data/fuel_prices.csv (date, coal). TTF lives in data/ttf_prices.csv (scripts/ttf_store.py),
+filled every day from EEX by scripts/fetch_ttf.py. EUA lives in data/eua_prices.csv (scripts/eua_store.py):
+the manual spot history, then EEX auction prices from scripts/fetch_eua.py, shown only once
+data/eua_settings.json allows it. New exports are merged into all three (an uploaded value always wins
+over an automatic one), and the site file site/data/fuel_prices.json is rebuilt from them.
 
     python scripts/build_fuel_prices.py --merge Fuel_and_Carbon_export.xlsx
     python scripts/build_fuel_prices.py            # rebuild the site file only
@@ -23,6 +24,7 @@ import json
 import os
 import sys
 
+import eua_store
 import ttf_store
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -35,11 +37,13 @@ SERIES = {   # key -> (words that identify the market name, expected unit)
     "coal": (("coal",), "EUR/tonne"),
 }
 LABELS = {"ttf": "TTF spot", "eua": "CO2 EUA spot", "coal": "Coal ARA CIF spot"}
-CSV_KEYS = ("eua", "coal")   # TTF has its own file, data/ttf_prices.csv
+CSV_KEYS = ("coal",)   # TTF and EUA have their own files, data/ttf_prices.csv and data/eua_prices.csv
 # one letter per (product, source) for the site's per-day TTF source string
 TTF_CODES = {("day-ahead", "eex"): "d", ("weekend", "eex"): "w", ("holiday", "eex"): "h",
              ("day-ahead", "manual"): "D", ("weekend", "manual"): "W", ("holiday", "manual"): "H",
              ("front-month", "yahoo"): "f"}
+# one letter per EUA day: manual spot, an EEX auction on that day, or the last auction carried forward
+EUA_LABELS = {"M": "EUA spot (manual upload)", "a": "EUA auction, EEX", "c": "EUA auction, EEX (carried forward)"}
 
 # Running cost (short-run marginal cost) = fuel / efficiency + CO2 x emission factor / efficiency + variable O&M.
 # Emission factors: IPCC 2006 defaults, t CO2 per MWh of fuel. Fixed costs in EUR/MWh of electricity.
@@ -114,11 +118,11 @@ def read_export(path):
     return found, notes
 
 
-def merge(data, found, ttf):
+def merge(data, found, ttf, eua):
     added, changed = {k: 0 for k in SERIES}, []
     for k, vals in found.items():
-        if k == "ttf":   # uploaded TTF replaces automatic values on the same date
-            n, ch = ttf_store.merge_manual(ttf, vals)
+        if k in ("ttf", "eua"):   # uploaded TTF and EUA replace automatic values on the same date
+            n, ch = (ttf_store if k == "ttf" else eua_store).merge_manual(ttf if k == "ttf" else eua, vals)
             added[k] += n
             changed += [(d, LABELS[k] + ("" if src == "manual" else f" (was {src})"), old, new) for d, old, new, src in ch]
             continue
@@ -133,10 +137,23 @@ def merge(data, found, ttf):
     return added, changed
 
 
-def write_site(data, ttf=None):
+def eua_code(r):
+    if r["source"] == "manual":
+        return "M"
+    return "c" if r.get("carried_forward") == "yes" else "a"
+
+
+def write_site(data, ttf=None, eua=None):
     ttf = ttf_store.read() if ttf is None else ttf
-    val = lambda d, k: (ttf[d]["price_eur_mwh"] if d in ttf else None) if k == "ttf" else data.get(d, {}).get(k)   # noqa: E731
-    days = sorted(set(d for d in data if any(data[d].get(k) is not None for k in CSV_KEYS)) | set(ttf))
+    eua = eua_store.visible(eua_store.read() if eua is None else eua)   # EEX values only once the switch is on
+
+    def val(d, k):
+        if k == "ttf":
+            return ttf[d]["price_eur_mwh"] if d in ttf else None
+        if k == "eua":
+            return eua[d]["price_eur_t"] if d in eua else None
+        return data.get(d, {}).get(k)
+    days = sorted(set(d for d in data if any(data[d].get(k) is not None for k in CSV_KEYS)) | set(ttf) | set(eua))
     if not days:
         sys.exit("No fuel prices to write.")
     first, last = dt.date.fromisoformat(days[0]), dt.date.fromisoformat(days[-1])
@@ -144,18 +161,22 @@ def write_site(data, ttf=None):
     series = {k: [None if val(d, k) is None else round(val(d, k), 3) for d in full] for k in SERIES}
     latest = {k: max((d for d in days if val(d, k) is not None), default=None) for k in SERIES}
     src = "".join(TTF_CODES.get((ttf[d]["product"], ttf[d]["source"]), "?") if d in ttf else "-" for d in full)
+    eua_src = "".join(eua_code(eua[d]) if d in eua else "-" for d in full)
     out = {
         "meta": {
             "series": {k: {"name": LABELS[k], "unit": SERIES[k][1].replace("EUR/tonne", "EUR/t")} for k in SERIES},
             "latest": latest,
             "ttf_sources": {c: ttf_store.LABELS.get(ps, f"TTF {ps[0]}, {ps[1]}") for ps, c in TTF_CODES.items()},
             "ttf_dates": "Weekdays: the day-ahead price on its trade date (for the next gas day); weekends: the weekend contract.",
+            "eua_sources": EUA_LABELS,
             "assumptions": ASSUMPTIONS,
             "generated": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
         },
         "start": full[0],
         **series,
         "ttf_src": src,
+        "eua_src": eua_src,
+        "eua_auction": {d: {"date": r["auction_date"], "auction": r["auction"]} for d, r in eua.items() if r["source"] == "eex"},
     }
     os.makedirs(os.path.dirname(OUT_PATH), exist_ok=True)
     with open(OUT_PATH, "w", encoding="utf-8") as f:
@@ -167,10 +188,10 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--merge", nargs="*", default=[], help="Data Hub export(s) (.xlsx) to merge in")
     args = ap.parse_args()
-    data, ttf = read_csv(), ttf_store.read()
+    data, ttf, eua = read_csv(), ttf_store.read(), eua_store.read()
     for path in args.merge:
         found, notes = read_export(path)
-        added, changed = merge(data, found, ttf)
+        added, changed = merge(data, found, ttf, eua)
         print(f"{os.path.basename(path)}: " + ", ".join(f"{LABELS[k]} {len(found.get(k, {}))} days ({added[k]} new)" for k in SERIES))
         for n in notes:
             print("  note:", n)
@@ -183,7 +204,8 @@ def main():
     if args.merge:
         write_csv(data)
         ttf_store.write(ttf)
-    latest, n = write_site(data, ttf)
+        eua_store.write(eua)
+    latest, n = write_site(data, ttf, eua)
     print(f"wrote {OUT_PATH}: {n} days; latest " + ", ".join(f"{LABELS[k]} {latest[k]}" for k in SERIES))
 
 

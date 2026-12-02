@@ -2231,10 +2231,10 @@ function fcFuelHtml(bx) {
   const item = (k, label, unit, dp) => {
     if (!f[k]) return '';
     const w = weekAgo(k), d = w === null ? null : f[k].v - w;
-    return label + ' <b>' + fmtP(f[k].v, dp) + '</b>' + unit + (f[k].date !== f.ttf.date ? ' <small>(' + esc(fmtShortDay(f[k].date).replace(/ \d{4}$/, '')) + ')</small>' : '') +
+    return label + ' <b>' + fmtP(f[k].v, dp) + '</b>' + unit + (k !== 'eua' && f[k].date !== f.ttf.date ? ' <small>(' + esc(fmtShortDay(f[k].date).replace(/ \d{4}$/, '')) + ')</small>' : '') +
       (d === null ? '' : ' <small>' + (+Math.abs(d).toFixed(dp) === 0 ? '±' : d > 0 ? '+' : '−') + Math.abs(d).toFixed(dp) + ' on the week</small>');
   };
-  const parts = [item('ttf', ttfName(f.ttf.src), '/MWh', 2), item('eua', 'EUA carbon', '/t', 2), item('coal', 'coal', '/t', 0)].filter(Boolean);
+  const parts = [item('ttf', ttfName(f.ttf.src), '/MWh', 2), item('eua', esc(euaName(f.eua)), '/t', 2), item('coal', 'coal', '/t', 0)].filter(Boolean);
   let cost = '';
   const A = FUEL.meta && FUEL.meta.assumptions;
   if (A && f.eua) {
@@ -2950,12 +2950,21 @@ async function loadGen(z) {
 function ttfName(src) {   // "TTF day-ahead, EEX", "TTF front-month futures, Yahoo Finance (fallback)", …
   return (FUEL && FUEL.meta && FUEL.meta.ttf_sources && FUEL.meta.ttf_sources[src]) || 'TTF spot';
 }
+function euaName(o) {   // "EUA auction 1 Dec, EEX", "… (carried forward)", "EUA spot 12 Nov (manual upload)"
+  if (!o) return 'EUA';
+  const short = d => fmtShortDay(d).replace(/ \d{4}$/, '');
+  if (o.src === 'a' || o.src === 'c') {
+    const a = FUEL.eua_auction && FUEL.eua_auction[o.date];
+    return 'EUA auction ' + short(a ? a.date : o.date) + ', EEX' + (o.src === 'c' ? ' (carried forward)' : '');
+  }
+  return 'EUA spot ' + short(o.date) + (o.src === 'M' ? ' (manual upload)' : '');
+}
 function fuelAt(date) {
   if (!FUEL) return null;
   const i0 = daysBetween(FUEL.start, date), out = {};
   for (const k of ['ttf', 'eua', 'coal']) {
     const a = FUEL[k] || [];
-    for (let i = Math.min(i0, a.length - 1); i >= 0; i--) if (a[i] !== null) { out[k] = {v: a[i], date: isoLocal(addDays(parseISO(FUEL.start), i)), src: k === 'ttf' && FUEL.ttf_src ? FUEL.ttf_src[i] : null}; break; }
+    for (let i = Math.min(i0, a.length - 1); i >= 0; i--) if (a[i] !== null) { out[k] = {v: a[i], date: isoLocal(addDays(parseISO(FUEL.start), i)), src: k === 'ttf' && FUEL.ttf_src ? FUEL.ttf_src[i] : k === 'eua' && FUEL.eua_src ? FUEL.eua_src[i] : null}; break; }
   }
   return out;
 }
@@ -3162,7 +3171,7 @@ function drawMerit(p, z, date, title) {
     (M.load ? '<tr><td>Demand (day-ahead forecast)</td><td class="num">' + (M.load / 1000).toFixed(2) + '</td><td></td><td></td></tr>' : '') + '</tbody></table>';
   const f = M.f, asof = [f.ttf, f.eua, f.coal].filter(Boolean).map(o => o.date).sort()[0];
   note.innerHTML = 'Daily averages. Block width is what each technology produced (ENTSO-E actual generation); height is its estimated running cost: fuel ÷ efficiency + CO2 × emissions ÷ efficiency + operating cost. ' +
-    'Fuel and CO2: ' + esc(ttfName(f.ttf.src)) + ' ' + fmtP(f.ttf.v, 1) + '/MWh, EUA spot ' + fmtP(f.eua.v, 1) + '/t' + (f.coal ? ', coal CIF ARA ' + fmtP(f.coal.v, 0) + '/t' : '') +
+    'Fuel and CO2: ' + esc(ttfName(f.ttf.src)) + ' ' + fmtP(f.ttf.v, 1) + '/MWh, ' + esc(euaName(f.eua)) + ' ' + fmtP(f.eua.v, 1) + '/t' + (f.coal ? ', coal CIF ARA ' + fmtP(f.coal.v, 0) + '/t' : '') +
     (asof && asof < date ? ' (latest before the day: ' + fmtShortDay(asof) + ')' : '') + '. ' +
     'Efficiency: gas ' + pct0(A.gas_ccgt.eff) + ', coal ' + pct0(A.coal.eff) + ', lignite ' + pct0(A.lignite.eff) + '. Nuclear, biomass and "other" use fixed costs (' +
     fmtP(A.fixed.nuclear, 0) + ', ' + fmtP(A.fixed.biomass, 0) + ', ' + fmtP(A.fixed.other, 0) + ').' + (z === 'IT' ? ' Italy is its North zone (IT-NORD).' : '');
@@ -3291,6 +3300,7 @@ function renderFuel() {
   if (FUEL_STATE !== 'ok') { $('#fu-cost').innerHTML = '<p class="map-msg" style="padding:24px 0">' + (FUEL_STATE === 'none' ? 'The fuel and CO2 prices couldn\'t be loaded.' : 'Loading…') + '</p>'; return; }
   const A = FUEL.meta.assumptions, from = PH.from, to = PH.to;
   const raw = (k, d) => { const i = daysBetween(FUEL.start, d), a = FUEL[k]; return i >= 0 && i < a.length ? a[i] : null; };
+  const euaSrcOf = d => { const i = daysBetween(FUEL.start, d); return FUEL.eua_src && i >= 0 && i < FUEL.eua_src.length && FUEL.eua_src[i] !== '-' ? FUEL.eua_src[i] : null; };
   const srcOf = d => { const i = daysBetween(FUEL.start, d); return FUEL.ttf_src && i >= 0 && i < FUEL.ttf_src.length && FUEL.ttf_src[i] !== '-' ? FUEL.ttf_src[i] : null; };
   const gasCost = (t, e) => t / A.gas_ccgt.eff + e * A.gas_ccgt.ef / A.gas_ccgt.eff + A.gas_ccgt.vom;
   const coalCost = (c, e) => c / A.coal.mwh_per_t / A.coal.eff + e * A.coal.ef / A.coal.eff + A.coal.vom;
@@ -3333,14 +3343,16 @@ function renderFuel() {
     sum.innerHTML = 'Coal was cheaper to run than gas on <b>' + coalDays + '</b> of ' + td.length + ' trading days in this period (' + pct0(coalDays / td.length) + ').' +
       (flips.length ? ' Lasting switches: ' + flips.slice(-4).map(f => '<b>' + f.to + '</b> became cheaper on ' + esc(fmtShortDay(f.d))).join('; ') + '.' : ' The cheaper fuel didn\'t switch for long in this period.');
   } else sum.textContent = 'No fuel prices in this period.';
-  DL.fuel = {name: 'spotrank-fuel-co2-' + from + '-' + to, header: ['date', 'ttf_eur_mwh', 'ttf_source', 'eua_eur_t', 'coal_cif_ara_eur_t', 'gas_ccgt_cost_eur_mwh', 'coal_plant_cost_eur_mwh', 'cheaper'],
-    rows: days.filter(o => o.t !== null || o.e !== null || o.c !== null).map(o => [o.d, o.t, o.t !== null && srcOf(o.d) ? ttfName(srcOf(o.d)) : '', o.e, o.c, R2(o.g), R2(o.k), o.g !== null && o.k !== null ? (o.k < o.g ? 'coal' : 'gas') : ''])};
+  DL.fuel = {name: 'spotrank-fuel-co2-' + from + '-' + to, header: ['date', 'ttf_eur_mwh', 'ttf_source', 'eua_eur_t', 'eua_source', 'coal_cif_ara_eur_t', 'gas_ccgt_cost_eur_mwh', 'coal_plant_cost_eur_mwh', 'cheaper'],
+    rows: days.filter(o => o.t !== null || o.e !== null || o.c !== null).map(o => [o.d, o.t, o.t !== null && srcOf(o.d) ? ttfName(srcOf(o.d)) : '', o.e, o.e !== null && euaSrcOf(o.d) ? euaName({src: euaSrcOf(o.d), date: o.d}) : '', o.c, R2(o.g), R2(o.k), o.g !== null && o.k !== null ? (o.k < o.g ? 'coal' : 'gas') : ''])};
   const cs = days.filter(o => o.t !== null).map(o => srcOf(o.d)).filter(Boolean);
   const how = [cs.some(c => 'dwh'.includes(c)) ? 'automatic' : '', cs.some(c => 'DWH'.includes(c)) ? 'manual upload' : ''].filter(Boolean).join(' and ');
   const yN = cs.filter(c => c === 'f').length;
   const ttfTxt = 'TTF day-ahead and weekend, EEX end-of-day index (' + (how ? how + '; ' : '') + 'weekdays on their trade date, weekends the weekend contract)' +
     (yN ? ', on ' + yN + ' day' + (yN > 1 ? 's' : '') + ' TTF front-month futures, Yahoo Finance (fallback)' : '');
-  note.textContent = (res === 'day' ? 'Daily values' : res === 'week' ? 'Weekly averages' : 'Monthly averages') + ' over trading days. Prices: ' + (cs.length ? ttfTxt : FUEL.meta.series.ttf.name) + ', ' + FUEL.meta.series.eua.name + ', ' + FUEL.meta.series.coal.name + '. ' +
+  const es = days.filter(o => o.e !== null).map(o => euaSrcOf(o.d)).filter(Boolean);
+  const euaTxt = [es.includes('M') ? 'EUA spot (manual upload)' : '', es.some(c => c === 'a' || c === 'c') ? 'EUA primary auction prices, EEX (the last auction carried forward on days without one)' : ''].filter(Boolean).join(', then ') || FUEL.meta.series.eua.name;
+  note.textContent = (res === 'day' ? 'Daily values' : res === 'week' ? 'Weekly averages' : 'Monthly averages') + ' over trading days. Prices: ' + (cs.length ? ttfTxt : FUEL.meta.series.ttf.name) + ', ' + euaTxt + ', ' + FUEL.meta.series.coal.name + '. ' +
     'Running cost = fuel ÷ efficiency + CO2 × emissions ÷ efficiency + operating cost (gas ' + A.gas_ccgt.ef + ' and coal ' + A.coal.ef + ' t CO2 per MWh of fuel; coal ' + A.coal.mwh_per_t + ' MWh per tonne).';
 }
 
