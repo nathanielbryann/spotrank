@@ -1160,10 +1160,79 @@ def jp_gen2():
             attempt(f"{area} {want}", a)
 
 
+def jp_gen3():
+    """Round 3: the areas without monthly files found yet (Hokkaido, Chubu, Hokuriku history, Chugoku, Shikoku history),
+    and the time convention (Kyushu's first slot is labelled 0:30)."""
+    section("Japan round 3: missing areas and time labels")
+    def show(label, u, ref, n=3):
+        def a():
+            st_, hd, fb, dt = get(u, timeout=60, headers={"Referer": ref})
+            lines = jp_text(fb).splitlines()
+            log(f"- {label} {u}: HTTP {st_}, {len(fb)} bytes, {len(lines)} lines")
+            for ln in lines[:n + 2]:
+                log("    " + ln[:240])
+            for ln in lines[-2:]:
+                log("    ... " + ln[:240])
+        attempt(f"{label} {u}", a)
+    # guessed monthly names, same pattern as the other areas
+    for label, ref, urls in [
+        ("Hokkaido", "https://denkiyoho.hepco.co.jp/area_jukyu_download.html",
+         ["https://denkiyoho.hepco.co.jp/area/data/eria_jukyu_202404_01.csv", "https://denkiyoho.hepco.co.jp/area/data/20240401_hokkaido_jukyu.csv",
+          "https://denkiyoho.hepco.co.jp/area/data/20261201_hokkaido_jukyu.csv"]),
+        ("Chubu", "https://powergrid.chuden.co.jp/denkiyoho/",
+         ["https://powergrid.chuden.co.jp/denki_yoho_content_data/eria_jukyu_202404_04.csv",
+          "https://powergrid.chuden.co.jp/denki_yoho_content_data/download_csv/eria_jukyu_202404_04.csv"]),
+        ("Hokuriku", "https://www.rikuden.co.jp/nw/denki-yoho/index.html",
+         ["https://www.rikuden.co.jp/nw/denki-yoho/csv/eria_jukyu_202404_05.csv", "https://www.rikuden.co.jp/nw_jyukyudata/attach/jukyu_hokuriku_202504.csv"]),
+        ("Shikoku", "https://www.yonden.co.jp/nw/denkiyoho/supply_demand/download.html",
+         ["https://www.yonden.co.jp/nw/supply_demand/csv/eria_jukyu_202404_08.csv", "https://www.yonden.co.jp/nw/supply_demand/csv/eria_jukyu_202611_08.csv"]),
+        ("Chugoku", "https://www.energia.co.jp/nw/jukyuu/eria_jukyu.html",
+         ["https://www.energia.co.jp/nw/jukyuu/sys/eria_jukyu_202404_07.csv", "https://www.energia.co.jp/nw/jukyuu/csv/eria_jukyu_202404_07.csv"]),
+        ("Kyushu", "https://www.kyuden.co.jp/td_area_jukyu/jukyu.html", ["https://www.kyuden.co.jp/td_area_jukyu/csv/eria_jukyu_202611_09.csv"]),
+        ("Tokyo", "https://www.tepco.co.jp/forecast/html/area_jukyu-j.html", ["https://www.tepco.co.jp/forecast/html/images/eria_jukyu_202611_03.csv"]),
+    ]:
+        for u in urls:
+            show(label, u, ref)
+    # pages whose lists are built by script: links and data requests
+    from playwright.sync_api import sync_playwright
+    with sync_playwright() as p:
+        b = p.chromium.launch(channel="chrome", headless=True)
+        ctx = b.new_context(user_agent=UA, locale="ja-JP")
+        for label, url in [("Chugoku", "https://www.energia.co.jp/nw/jukyuu/eria_jukyu.html"),
+                           ("Chugoku", "https://www.energia.co.jp/nw/jukyuu/download_jukyu.html"),
+                           ("Chubu", "https://powergrid.chuden.co.jp/denkiyoho/"),
+                           ("Hokkaido", "https://denkiyoho.hepco.co.jp/area_jukyu_download.html"),
+                           ("Shikoku", "https://www.yonden.co.jp/nw/denkiyoho/supply_demand/download.html"),
+                           ("Hokuriku", "https://www.rikuden.co.jp/nw/denki-yoho/results_jyukyu.html")]:
+            reqs = []
+            pg = ctx.new_page()
+            pg.on("request", lambda r, reqs=reqs: reqs.append(r.url) if r.resource_type in ("xhr", "fetch", "document", "other") else None)
+            try:
+                pg.goto(url, wait_until="domcontentloaded", timeout=40000)
+                try:
+                    pg.wait_for_load_state("networkidle", timeout=10000)
+                except Exception:  # noqa
+                    pass
+                links = pg.eval_on_selector_all("a, [onclick], option", "els => els.map(e => [e.href || e.getAttribute('onclick') || e.value || '', (e.innerText || '').trim().slice(0, 24)])")
+                frames = [f.url for f in pg.frames]
+                txt = re.sub(r"\s+", " ", pg.inner_text("body"))[:500]
+                log(f"- {label} {url}: {len(links)} links/options, frames {frames[:4]}; text: {txt}")
+                hits = [(h, t) for h, t in links if re.search(r"csv|jukyu|jyukyu|eria|xlsx|zip|ダウンロード|需給", h + t, re.I)]
+                for h, t in hits[:40]:
+                    log(f"    {t!r} -> {h[:160]}")
+                for r in reqs[:25]:
+                    if not re.search(r"\.(js|css|png|jpg|gif|svg|woff2?)(\?|$)", r):
+                        log(f"    request {r[:160]}")
+            except Exception as e:  # noqa
+                log(f"- {label} {url}: FAILED {type(e).__name__}: {str(e)[:150]}")
+            pg.close()
+        b.close()
+
+
 def main():
     log(f"# APAC source check {datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC")
     which = sys.argv[1] if len(sys.argv) > 1 else "gen"
-    fns = {"gen": (jkm, gen_nem, gen_wem, gen_nz, gen_sg), "prices": (jepx, nem, wem, nz, sg, ecb), "nemscada": (nem_scada,), "wafac": (wa_fac,), "wadpv": (wa_dpv,), "china": (cn_discover, cn_sites), "chinatwo": (cn_explore,), "chinathree": (cn_stategrid,), "jkmmodes": (jkm_modes,), "jpgen": (jp_gen,), "jpgentwo": (jp_gen2,)}[which]
+    fns = {"gen": (jkm, gen_nem, gen_wem, gen_nz, gen_sg), "prices": (jepx, nem, wem, nz, sg, ecb), "nemscada": (nem_scada,), "wafac": (wa_fac,), "wadpv": (wa_dpv,), "china": (cn_discover, cn_sites), "chinatwo": (cn_explore,), "chinathree": (cn_stategrid,), "jkmmodes": (jkm_modes,), "jpgen": (jp_gen,), "jpgentwo": (jp_gen2,), "jpgenthree": (jp_gen3,)}[which]
     for fn in fns:
         try:
             fn()
