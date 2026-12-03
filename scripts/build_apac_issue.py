@@ -380,7 +380,9 @@ def map_svg(mapdata, values, partial, title, tip, boxes):
         lab = f"{lo:g}" if k < nb - 1 else f"{lo:g}–{lo + step:g}"
         legend.append(f'<div><span style="background:{ramp[k]}"></span><em>{"€" if k == 0 else ""}{lab}</em></div>')
     legend.append("</div>")
-    return "".join(s) + "".join(legend)
+    chips = "".join(f'<div class="{"dk" if dark else ""}"><b>{html.escape(t)}</b><strong>{eur(val)}</strong><span>{html.escape(ch or "")}</span></div>'
+                    for t, val, ch, sub, dark in boxes.values() if val is not None)
+    return "".join(s) + "".join(legend) + (f'<div class="chips">{chips}</div>' if chips else "")
 
 
 # ---------------------------------------------------------------- tables
@@ -637,7 +639,11 @@ table.all tr.grp td {{ font-size: 11.5px; color: var(--muted); font-weight: 600;
 footer {{ font-size: 12px; color: var(--muted); line-height: 1.55; }}
 footer a {{ color: var(--muted); }}
 .map.small .nm {{ display: none; }}
-@media (max-width: 640px) {{ .grid {{ grid-template-columns: 1fr; }} .wordmark {{ font-size: 30px; }} section {{ padding: 14px; }} table.all {{ font-size: 11.5px; }} }}
+.chips {{ display: none; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }}
+.chips div {{ border: 1.5px solid var(--ink); border-radius: 8px; padding: 4px 2px; text-align: center; line-height: 1.2; }}
+.chips div.dk {{ background: var(--ink); color: #fff; }} .chips b {{ display: block; font-size: 10px; letter-spacing: .08em; }}
+.chips strong {{ display: block; font-size: 17px; }} .chips span {{ display: block; font-size: 11px; opacity: .8; }}
+@media (max-width: 640px) {{ svg.map g.box {{ display: none; }} .chips {{ display: grid; }} .grid {{ grid-template-columns: 1fr; }} .wordmark {{ font-size: 30px; }} section {{ padding: 14px; }} table.all {{ font-size: 11.5px; }} }}
 @page {{ size: A4; margin: 11mm; }}
 @media print {{ body {{ background: #fff; font-size: 11.5px; }} main {{ max-width: none; padding: 0; }} .actions {{ display: none; }}
   header {{ margin-bottom: 8px; }} .wordmark {{ font-size: 32px; }} .status {{ padding: 4px 10px; font-size: 11px; margin-bottom: 8px; }}
