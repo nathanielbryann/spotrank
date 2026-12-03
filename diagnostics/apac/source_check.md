@@ -1,11 +1,30 @@
-# APAC source check 2026-12-03 18:10 UTC
+# APAC source check 2026-12-03 18:13 UTC
 
-## WEM facilities and one month of output
-- datafiles/: 76 folders: ['assigned-naq', 'balancing-load-forecast', 'balancing-summary', 'capacity-credits-since-market-start', 'commissioning-test', 'component-certified-reserve-capacity', 'current-realtime', 'dispatch-advisory', 'distributed-pv', 'dsp-decrease-price', 'dsp-dispatched-price', 'effective-balancing-submission', 'electric-storage-resource-obligation-intervals', 'estimated-dpv-csv', 'extended-load-forecast', 'facilities', 'facility-average-performance-level-output', 'facility-certified-reserve-capacity', 'facility-scada', 'facility-scada-csv', 'facility-scada-eoi-csv', 'facility-temperature', 'fcess', 'fcess-uplift-payments', 'flexible-reserve-capacity-requirement-outcome', 'historical-balancing-prices', 'historical-load-forecast', 'historical-output', 'ircr-ratios', 'lfas-submissions', 'lfas-summary', 'load-forecast', 'load-summary', 'market-advisory', 'market-clearing-prices-csv', 'market-requirements-csv', 'market-schedule-csv', 'mt-pasa', 'naq-entity-summary', 'naq-model-results', 'ncess-aemo-procured', 'ncess-network-operator-procured', 'ncs-dispatch-information', 'non-balancing-dispatch-merit-order', 'operational-demand', 'operational-demand-withdrawal-csv', 'operational-measurements', 'outages', 'participants', 'peak-capacity-credit-component', 'peak-capacity-credit-facility', 'peak-intervals', 'peak-reserve-capacity-requirement-outcome', 'post-facilities', 'post-market-advisory', 'post-participants', 'prereform', 'rcp-calc', 'realtime-outages', 'reference-trading-price-csv', 'relevant-level-fleet-capacity', 'relevant-level-inputs', 'repo-count', 'reserve-capacity-obligation-quantities', 'reserve-capacity-prices', 'st-pasa', 'stem-bids-and-offers', 'stem-facility-declarations', 'stem-participant-activity', 'stem-summary', 'symphony', 'tt30gen', 'weekly-all-time-records', 'weekly-market', 'weekly-summary', 'wems-records']
-- facilities/: ['/public/public-data/datafiles/facilities/facilities.csv']
-  saved wem_facilities.csv (13350 bytes)
-- facility-scada-csv/: 39 files; last ['/public/public-data/datafiles/facility-scada-csv/FacilityScada-2026-11.csv', '/public/public-data/datafiles/facility-scada-csv/FacilityScada-2026-12.csv']
-  FacilityScada-2026-11.csv: 31232153 bytes, 666434 rows; header ['Dispatch Interval', 'Facility Code', 'Average MWh', 'Extracted At']
-   01/12/2026 07:55:00,ALBANY_WF1,0.647,01/12/2026 08:24:23
-   01/12/2026 07:55:00,ALCOA_WGP,0.188,
-  78 facilities; total 1288 GWh; saved wem_facility_energy.csv (energy column 'Average MWh', MW column 'Average MWh')
+## WEM rooftop solar estimates
+- estimated-dpv-csv/: 4 entries; first ['distributed-pv-new-2023.csv', 'distributed-pv-new-2024.csv', 'distributed-pv-new-2025.csv']; last ['distributed-pv-new-2024.csv', 'distributed-pv-new-2025.csv', 'distributed-pv-new-2026.csv']
+  sample distributed-pv-new-2026.csv (2922736 bytes, 96770 lines):
+   Timestamp,Estimated DPV Generation(MW),Extracted At
+   "03/12/2026 07:55:00",1119.56,"03/12/2026 08:22:35"
+   "03/12/2026 07:50:00",1064.28,
+   "03/12/2026 07:45:00",1010.97,
+   "03/12/2026 07:40:00",968.86,
+   "01/01/2026 08:00:00",948.01,
+   
+- distributed-pv/: 7 entries; first ['distributed-pv-2020.csv', 'distributed-pv-2021.csv', 'distributed-pv-2022.csv']; last ['distributed-pv-2024.csv', 'distributed-pv-2025.csv', 'distributed-pv-2026.csv']
+  sample distributed-pv-2026.csv (397832 bytes, 8401 lines):
+   Trading Date,Interval Number,Trading Interval,Estimated DPV Generation (MW),Extracted At
+   "2026-01-01",1,2026-01-01 08:00:00,1199.73389,"2026-06-25 12:00:00"
+   "2026-01-01",2,2026-01-01 08:30:00,1442.95032,
+   "2026-01-01",3,2026-01-01 09:00:00,1693.1936,
+   "2026-01-01",4,2026-01-01 09:30:00,1548.54492,
+   "2026-06-24",47,2026-06-25 07:00:00,20.9410534,
+   "2026-06-24",48,2026-06-25 07:30:00,144.4074,
+- operational-demand-withdrawal-csv/: 4 entries; first ['OperationalDemandWithdrawal-2023.csv', 'OperationalDemandWithdrawal-2024.csv', 'OperationalDemandWithdrawal-2025.csv']; last ['OperationalDemandWithdrawal-2024.csv', 'OperationalDemandWithdrawal-2025.csv', 'OperationalDemandWithdrawal-2026.csv']
+  sample OperationalDemandWithdrawal-2026.csv (4566488 bytes, 96770 lines):
+   Dispatch Interval,Operational Demand,Unscheduled Operational Demand,Operational Withdrawal,Extracted At
+   "03/12/2026 07:55:00",1447.09,1433.57,-13.52,"03/12/2026 08:22:47"
+   "03/12/2026 07:50:00",1449.07,1433.87,-15.20,
+   "03/12/2026 07:45:00",1502.52,1488.64,-13.88,
+   "03/12/2026 07:40:00",1513.78,1499.85,-13.93,
+   "01/01/2026 08:00:00",1846.90,1228.85,-618.05,
+   
