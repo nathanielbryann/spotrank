@@ -967,10 +967,44 @@ def cn_stategrid():
     save("china_xhr3.json", json.dumps(out, ensure_ascii=False, indent=1).encode())
 
 
+def jkm_modes():
+    """Does ICE's public chart list the JKM contract that is in its pricing period (e.g. Jan27 in early December)?"""
+    section("JKM: ICE contract lists by mode")
+    base = "https://www.ice.com/marketdata/api/productguide/charting"
+    seen = {}
+    for mode in range(0, 7):
+        def a(mode=mode):
+            st_, hd, body, dt = get(f"{base}/contract-data?productId=4172&hubId=7903&mode={mode}", timeout=30)
+            rows = json.loads(body)
+            log(f"- mode {mode}: {len(rows)} contracts: " + ", ".join(f"{r.get('marketStrip')} ({r.get('marketId')}, last {r.get('lastPrice')}, "
+                                                                      f"settle {r.get('settlementPrice', r.get('settlement'))})" for r in rows[:8]))
+            for r in rows:
+                seen[r.get("marketStrip")] = r.get("marketId")
+            if rows:
+                log("  keys: " + ", ".join(sorted(rows[0].keys())))
+        attempt(f"mode {mode}", a)
+    for strip in ("Dec26", "Jan27"):
+        mid = seen.get(strip)
+        if not mid:
+            log(f"- {strip}: not listed in any mode")
+            continue
+        def b(mid=mid, strip=strip):
+            st_, hd, body, dt = get(f"{base}/data/historical?marketId={mid}&historicalSpan=1", timeout=30)
+            bars = json.loads(body).get("bars") or []
+            log(f"- {strip} ({mid}): {len(bars)} bars, last 12: {bars[-12:]}")
+        attempt(strip, b)
+    # the product page's own data endpoint, in case it carries the expiring month
+    def c():
+        st_, hd, body, dt = get("https://www.ice.com/marketdata/api/productguide/charting/contract-data?productId=4172&hubId=7903", timeout=30)
+        rows = json.loads(body)
+        log(f"- no mode: {len(rows)} contracts: " + ", ".join(f"{r.get('marketStrip')} ({r.get('marketId')})" for r in rows[:8]))
+    attempt("no mode", c)
+
+
 def main():
     log(f"# APAC source check {datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC")
     which = sys.argv[1] if len(sys.argv) > 1 else "gen"
-    fns = {"gen": (jkm, gen_nem, gen_wem, gen_nz, gen_sg), "prices": (jepx, nem, wem, nz, sg, ecb), "nemscada": (nem_scada,), "wafac": (wa_fac,), "wadpv": (wa_dpv,), "china": (cn_discover, cn_sites), "chinatwo": (cn_explore,), "chinathree": (cn_stategrid,)}[which]
+    fns = {"gen": (jkm, gen_nem, gen_wem, gen_nz, gen_sg), "prices": (jepx, nem, wem, nz, sg, ecb), "nemscada": (nem_scada,), "wafac": (wa_fac,), "wadpv": (wa_dpv,), "china": (cn_discover, cn_sites), "chinatwo": (cn_explore,), "chinathree": (cn_stategrid,), "jkmmodes": (jkm_modes,)}[which]
     for fn in fns:
         try:
             fn()
