@@ -309,9 +309,69 @@ def ecb():
     attempt("ECB", a)
 
 
+def sg2():
+    section("Singapore round 2: EMC scripts and downloads")
+    base = "https://www.nems.emcsg.com"
+    page = base + "/nems-prices"
+    try:
+        get(page)
+    except Exception as e:
+        log(f"- page: {e}")
+    for js in ("chartsPricing.js", "chartMaster.js", "marketDataValidation.js", "chartsHome.js", "scripts.min.js"):
+        u = f"{base}/Themes/Project/EMC/js/{js}?rel=109"
+        try:
+            _, _, jb, _ = get(u, headers={"Referer": page})
+            t = jb.decode("utf-8", "replace")
+            save("emc_" + js, jb)
+            eps = sorted(set(re.findall(r"[\"'](/api/[^\"']+|https?://[^\"']*api[^\"']*)[\"']", t)))
+            log(f"- {js}: {len(jb)} bytes; endpoints: {eps[:30]}")
+        except Exception as e:
+            log(f"- {js}: {e}")
+    y = (date.today() - timedelta(days=1)).isoformat()
+    old = (date.today() - timedelta(days=12)).isoformat()
+    for label, params in [("final USEP, 12 days ago", {"value": "1", "fromDate": old, "toDate": old, "tpcValue": "1"}),
+                          ("final USEP, yesterday", {"value": "1", "fromDate": y, "toDate": y, "tpcValue": "1"}),
+                          ("WEP, 12 days ago", {"value": "5", "fromDate": old, "toDate": old, "tpcValue": "1"}),
+                          ("TPC, 12 days ago", {"value": "25", "fromDate": old, "toDate": old, "tpcValue": "1"}),
+                          ("tab realtime blank", {"value": "", "fromDate": y, "toDate": y, "tpcValue": "1"}),
+                          ("tab realtime RT", {"value": "RT", "fromDate": y, "toDate": y, "tpcValue": "1"})]:
+        def a(label=label, params=params):
+            u = base + "/api/sitecore/DataSync/DataDownload?" + urllib.parse.urlencode(params)
+            st, hd, body, dt = get(u, headers={"Referer": page})
+            log(f"- {label}: HTTP {st}, {hd.get('Content-Type')}, {hd.get('Content-Disposition')}, {len(body)} bytes")
+            for ln in body.decode("utf-8", "replace").splitlines()[:5]:
+                log("    " + ln[:300])
+        attempt(label, a)
+
+
+def wem2():
+    section("Western Australia round 2")
+    base = "https://data.wa.aemo.com.au/public/public-data/datafiles/"
+    try:
+        st, hd, body, dt = get(base)
+        t = body.decode("utf-8", "replace")
+        dirs = [d.rstrip("/").rsplit("/", 1)[-1] for d in re.findall(r'href="([^"]+/)"', t, re.I)]
+        log(f"- datafiles: {len(dirs)} folders: " + ", ".join(dirs))
+        for d in dirs:
+            if re.search(r"price|trading|clearing", d, re.I):
+                u = urllib.parse.urljoin(base, d + "/")
+                _, _, b2, _ = get(u)
+                items = re.findall(r'href="([^"]+)"', b2.decode("utf-8", "replace"), re.I)
+                items = [i.rstrip("/").rsplit("/", 1)[-1] for i in items][1:]
+                log(f"  {d}/: {len(items)} entries; first 2 {items[:2]}; last 4: {items[-4:]}")
+                files = [i for i in items if re.search(r"\.(csv|json|zip)$", i, re.I)]
+                if files:
+                    _, _, fb, _ = get(urllib.parse.urljoin(u, files[-1]))
+                    if files[-1].lower().endswith(".zip"):
+                        z = zipfile.ZipFile(io.BytesIO(fb)); fb = z.read(z.namelist()[0])
+                    log(f"    sample {files[-1]} ({len(fb)} bytes): " + fb[:600].decode("utf-8", "replace").replace("\n", " | "))
+    except Exception as e:
+        log(f"- {type(e).__name__} {e}")
+
+
 def main():
     log(f"# APAC source check {datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC")
-    for fn in (jepx, nem, wem, nz, sg, ecb):
+    for fn in (sg2, wem2):
         try:
             fn()
         except Exception:
