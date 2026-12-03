@@ -12,7 +12,8 @@ lowest and highest interval price and the share of intervals below zero. Sources
   from AEMO's WA market data site (one CSV per year, from the 1 Oct 2023 market reform).
 - New Zealand, Electricity Authority: final (or interim, not yet final) energy prices by trading period
   at two reference nodes, Otahuhu OTA2201 (North Island) and Benmore BEN2201 (South Island), NZD/MWh,
-  from the Authority's public dataset storage (CC BY 4.0).
+  from the Authority's public dataset storage (CC BY 4.0); plus the day's average over all nodes (extra NZ_all),
+  the national figure the Authority quotes in its weekly market monitoring reports.
 - Singapore, EMC (NEMS): Uniform Singapore Energy Price (USEP), 48 half-hours, SGD/MWh. Final prices come
   six business days after the trading day; until then the day uses EMC's real-time (provisional) prices.
 - ECB euro reference rates for JPY, AUD, NZD and SGD (conversion is done by the issue builder).
@@ -266,30 +267,40 @@ def nz_list():
     return names
 
 
-def nz_parse(body, start, end, status, out, statuses):
+def nz_parse(body, start, end, status, out, statuses, extra):
+    """The two reference nodes' days, and the day's average over every node and trading period (the
+    Authority's "average wholesale spot price across all nodes"), kept as extra NZ_all."""
+    a, b = start.isoformat(), end.isoformat()
     per = defaultdict(lambda: defaultdict(dict))
+    tot = defaultdict(lambda: [0.0, 0])
     for line in body.decode("utf-8", "replace").splitlines()[1:]:
         p = line.split(",")
-        if len(p) < 4 or p[2] not in NZ_NODES:
+        if len(p) < 4 or not (a <= p[0] <= b):
             continue
         try:
-            per[p[0]][NZ_NODES[p[2]]][int(p[1])] = float(p[3])
+            v = float(p[3])
         except ValueError:
             continue
+        t = tot[p[0]]
+        t[0] += v
+        t[1] += 1
+        if p[2] in NZ_NODES:
+            per[p[0]][NZ_NODES[p[2]]][int(p[1])] = v
     for d, zs in per.items():
-        if not (start.isoformat() <= d <= end.isoformat()):
-            continue
-        for zid, vals in zs.items():
-            if len(vals) >= 46:
-                out.setdefault(d, {})[zid] = day_stats(list(vals.values()))
-                if status:
-                    statuses.setdefault(d, {})["NZEM"] = status
-                else:
-                    statuses.setdefault(d, {}).pop("NZEM", None)
+        full = {zid: vals for zid, vals in zs.items() if len(vals) >= 46}
+        for zid, vals in full.items():
+            out.setdefault(d, {})[zid] = day_stats(list(vals.values()))
+        if full:
+            if status:
+                statuses.setdefault(d, {})["NZEM"] = status
+            else:
+                statuses.setdefault(d, {}).pop("NZEM", None)
+        if len(full) == len(NZ_NODES) and tot[d][1]:
+            extra.setdefault(d, {})["NZ_all"] = round(tot[d][0] / tot[d][1], 4)
 
 
 def fetch_nz(start, end):
-    out, statuses = {}, {}
+    out, statuses, extra = {}, {}, {}
     names = nz_list()
     daily = {}
     for n in names:
@@ -315,16 +326,13 @@ def fetch_nz(start, end):
             note(f"  NZ: no monthly file for {key}")
             continue
         _, body = get(f"{NZ_BLOB}/{urllib.parse.quote(n)}", timeout=300)
-        nz_parse(body, start, end, None, out, statuses)
+        nz_parse(body, start, end, None, out, statuses, extra)
     for d, (n, status) in sorted(daily.items()):
         if start.isoformat() <= d <= end.isoformat() and d not in out:
             _, body = get(f"{NZ_BLOB}/{urllib.parse.quote(n)}")
-            nz_parse(body, start, end, status, out, statuses)
+            nz_parse(body, start, end, status, out, statuses, extra)
     # days the daily files cover but the loop above skipped because a monthly file already had them
-    for d, (n, status) in sorted(daily.items()):
-        if start.isoformat() <= d <= end.isoformat() and status is None:
-            statuses.setdefault(d, {}).pop("NZEM", None)
-    return out, statuses
+    return out, statuses, extra
 
 
 # ---------------------------------------------------------------- Singapore

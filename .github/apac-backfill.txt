@@ -1,0 +1,2 @@
+from=2022-01-01
+markets=NZEM
