@@ -298,6 +298,11 @@ spikes, Records, Generation and Fuel. €/MWh by default, with a local-currency 
   the series grows from its first run; older days can go in `data/jkm_manual.csv` (`date,usd_mmbtu`), which wins
   over ICE. ICE's first listed contract changes around the 16th of each month (when the old one enters its
   pricing period); a stored day keeps the contract that was nearest on that day, and the new one only adds later days.
+- JKM history: `data/jkm_manual.csv` holds Investing.com's JKMc1 history (CME JKM futures, nearest contract, including
+  the month in its pricing period), 4 Jan 2021 to 3 Dec 2026, downloaded by hand. ICE's public chart skips the month
+  in its pricing period, so ICE days after the manual history are one contract month further out and the line can step
+  at the join; ICE-only days inside the manual history (US holidays) are dropped. To extend the history, download a
+  newer CSV from Investing.com and replace the file (columns `date,usd_mmbtu`).
 - Both run in every **Update prices and deploy** (recent days only; failures keep the stored data). History: add
   `gen=YYYY-MM-DD` (and optionally `gen_areas=NZ,SG,NEM,WA`) to `.github/apac-backfill.txt`; `markets=none` skips prices.
 

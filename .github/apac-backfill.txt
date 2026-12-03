@@ -1,5 +1,3 @@
-from=2023-10-01
+from=2021-01-01
 markets=none
-gen=2023-10-01
-gen_areas=WA
-# run 4: Western Australia generation by fuel (facility output from Oct 2023)
+# run 5: JKM only - loads data/jkm_manual.csv (Investing.com history) and the ECB dollar rates from 2021

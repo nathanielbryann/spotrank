@@ -4,7 +4,9 @@ Source: ICE Futures Europe, JKM LNG (Platts) Future (product 6753280; the price 
 daily settlements in USD/MMBtu. Each day stores the first contract ICE lists on that day (the front month), with
 its contract month, so the series rolls the way a front-month chart does. ICE only serves recent history for
 contracts that are still trading, so the automatic series starts when this script first ran; older days can come
-from a manual file, data/jkm_manual.csv (columns date,usd_mmbtu), which always wins.
+from a manual file, data/jkm_manual.csv (columns date,usd_mmbtu), which always wins. The manual file now holds
+Investing.com's JKMc1 history (CME), 4 Jan 2021 to 3 Dec 2026: the nearest contract, including the month in its
+pricing period, which ICE's public chart doesn't list; so the two sources differ by a contract month at the join.
 Euro: the ECB euro reference rate (USD per EUR), the latest on or before the day; 1 MMBtu = 0.293071 MWh.
 
     python scripts/fetch_jkm.py
@@ -27,6 +29,9 @@ ECB = "https://data-api.ecb.europa.eu/service/data/EXR/D.USD.EUR.SP00.A"
 UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"
 MON = {m: i for i, m in enumerate(["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"], 1)}
 MAX_MOVE = 0.35
+# where data/jkm_manual.csv comes from (shown on the page)
+MANUAL_SOURCE = ("Investing.com, LNG Japan/Korea Marker (Platts) Futures historical data (JKMc1, CME: the nearest contract, "
+                 "including the month in its pricing period), downloaded 3 Dec 2026")
 
 
 def get(url):
@@ -118,6 +123,13 @@ def main():
                 except (KeyError, ValueError):
                     continue
         notes.append(f"manual file: {n} days")
+        # inside the manual history, ICE-only days (e.g. US holidays, when CME is shut) would mix two contract months: drop them
+        last_m = max((d for d in jkm if jkm[d][2] == "m"), default=None)
+        drop = [d for d in jkm if last_m and jkm[d][2] == "a" and d <= last_m]
+        for d in drop:
+            del jkm[d]
+        if drop:
+            notes.append(f"dropped {len(drop)} ICE day(s) inside the manual history: {', '.join(drop[:5])}")
     usd = ds.get("usd", {})
     try:
         since = min(jkm) if jkm else (date.today() - timedelta(days=30)).isoformat()
@@ -129,13 +141,14 @@ def main():
                 pass
     except Exception as e:  # noqa
         notes.append(f"ECB failed: {e}")
-    out = {"about": ("JKM LNG front-month futures settlements (ICE Futures Europe, JKM LNG (Platts) Future), USD/MMBtu, with the "
-                     "contract month; source a = ICE automatic, m = manual file. usd: ECB reference rate, USD per EUR. "
+    out = {"about": ("JKM LNG futures settlements, USD/MMBtu: source m = the manual file (see manual_source), a = ICE Futures Europe, "
+                     "JKM LNG (Platts) Future, first listed contract, with its contract month. usd: ECB reference rate, USD per EUR. "
                      "Built by scripts/fetch_jkm.py."),
            "updated": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%MZ"),
            "jkm": {"name": "JKM LNG front month", "unit": "USD/MMBtu", "mwh_per_mmbtu": 0.293071,
                    "source": "ICE Futures Europe, JKM LNG (Platts) Future, daily settlement of the first listed contract",
-                   "url": "https://www.ice.com/products/6753280/JKM-LNG-PLATTS-Future/data", "days": dict(sorted(jkm.items()))},
+                   "url": "https://www.ice.com/products/6753280/JKM-LNG-PLATTS-Future/data",
+                   "manual_source": MANUAL_SOURCE if os.path.exists(MANUAL) else None, "days": dict(sorted(jkm.items()))},
            "usd": dict(sorted(usd.items()))}
     with open(OUT, "w", encoding="utf-8") as f:
         json.dump(out, f, separators=(",", ":"))

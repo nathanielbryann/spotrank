@@ -555,14 +555,23 @@
     const A = side.TTF && side.TTF.meta && side.TTF.meta.assumptions ? side.TTF.meta.assumptions.gas_ccgt : {eff: 0.56};
     const inP = jd.filter(d => d >= S.from && d <= S.to);
     const lastD = jd[jd.length - 1];
+    // which days come from where: the manual history (Investing.com) and ICE after it
+    const srcNote = () => {
+      const m = jd.filter(d => J[d][2] === 'm'), a = jd.filter(d => J[d][2] !== 'm');
+      if (!m.length) return `The ICE series starts on ${jd.length ? esc(fmtShortDay(jd[0])) : '–'}.`;
+      const lastM = m[m.length - 1], aAfter = a.filter(d => d > lastM);
+      return `${esc(fmtShortDay(m[0]))} – ${esc(fmtShortDay(lastM))}: ${esc(F.jkm.manual_source || 'manual file')}. ` +
+        (aAfter.length ? `From ${esc(fmtShortDay(aAfter[0]))}: ICE, the first contract on its public chart, which is one month further out while the nearest month is in its pricing period, so the line can step at the switch.` :
+          'Later days will come from ICE, the first contract on its public chart (one month further out while the nearest month is in its pricing period).');
+    };
     const fmtJ = (d, v) => eur ? (toE(d, v) === null ? '–' : '€' + toE(d, v).toFixed(2) + '/MWh') : '$' + v.toFixed(3) + '/MMBtu';
     body.innerHTML = `
       <section class="panel"><div class="lb-head"><div><h2 style="margin-bottom:4px">JKM LNG</h2><p class="ph-sub">The Asian LNG benchmark (Japan/Korea Marker): futures settlements for the nearest month on ICE's public chart${eur ? ', in €/MWh of gas next to Europe\'s TTF' : ', in US dollars per MMBtu'}.</p></div>
         <button class="btn dl" type="button" data-dl="ap_jkm">Download CSV</button></div>
         <p class="mo-sum" id="ap-jkm-sum"></p><div class="chart-wrap" id="ap-jkm-chart"></div><div class="ph-legend" id="ap-jkm-key" style="margin:8px 0 6px"></div>
         <div class="tbl-scroll" id="ap-gtp"></div>
-        <p class="map-note" style="max-width:none;margin-left:0">${esc(F.jkm.source)}, with the contract month of each day; euro at the ECB rate (1 MMBtu = 0.293 MWh). TTF: the European Fuel &amp; CO2 data. ` +
-        `Gas plant fuel cost = gas price ÷ ${A.eff} efficiency (a modern combined-cycle plant), before carbon and running costs. The automatic series starts on ${jd.length ? esc(fmtShortDay(jd[0])) : '–'}; older days can come from a manual file.</p></section>`;
+        <p class="map-note" style="max-width:none;margin-left:0">Contract month shown where known; euro at the ECB rate (1 MMBtu = 0.293 MWh). TTF: the European Fuel &amp; CO2 data. ` +
+        `Gas plant fuel cost = gas price ÷ ${A.eff} efficiency (a modern combined-cycle plant), before carbon and running costs. ${srcNote()}</p></section>`;
     if (!inP.length) { $('#ap-jkm-sum').textContent = 'No JKM prices in this period. The series runs from ' + (jd.length ? fmtShortDay(jd[0]) + ' to ' + fmtShortDay(lastD) : '–') + '.'; }
     else {
       const lv = J[lastD], avg = avgOf(inP.map(d => eur ? toE(d, J[d][0]) : J[d][0]));
@@ -586,7 +595,7 @@
         rows.map(([lab, p, c, n]) => `<tr><td>${esc(lab)}</td><td class="num">€${p.toFixed(2)}</td><td class="num">€${c.toFixed(2)}</td><td class="num">${(p - c < 0 ? '−€' : '€') + Math.abs(p - c).toFixed(2)}</td><td class="num">${n}</td></tr>`).join('') + '</tbody></table>';
     }
     DL.ap_jkm = {name: 'apac-jkm-' + S.from + '-' + S.to, header: ['date', 'jkm_usd_mmbtu', 'contract', 'jkm_eur_mwh', 'ttf_eur_mwh', 'source'],
-      rows: inP.map(x => [x, J[x][0], J[x][1], R2(toE(x, J[x][0])), ttfAt(x), J[x][2] === 'm' ? 'manual' : 'ICE'])};
+      rows: inP.map(x => [x, J[x][0], J[x][1], R2(toE(x, J[x][0])), ttfAt(x), J[x][2] === 'm' ? 'Investing.com (manual)' : 'ICE'])};
   }
 
   /* ---------- entry ---------- */
