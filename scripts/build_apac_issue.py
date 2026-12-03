@@ -39,15 +39,18 @@ COUNTRY = {"JP": "Japan", "AU": "Australia", "NZ": "New Zealand", "SG": "Singapo
 
 # composite map: where each panel goes on the canvas (x, y, scale), and label positions in panel units
 CANVAS = (1270, 600)
-PLACE = {"JP": (0, 0, 0.955), "AU": (600, 0, 0.86), "NZ": (1110, 262, 0.44), "SG": (614, 492, 0.5)}
+PLACE = {"JP": (0, 0, 0.955), "AU": (600, 0, 0.86), "NZ": (1120, 222, 0.44), "SG": (612, 420, 0.72)}
 INSETS = {"NZ": "NEW ZEALAND", "SG": "SINGAPORE"}   # drawn at their own scale, in a dashed frame
 LABEL_AT = {   # panel units; a label away from its zone gets a thin leader line to the zone's centre
     "JP-HKR": (232, 352), "JP-KNS": (250, 535), "JP-SKK": (175, 590), "JP-CGK": (165, 412),
     "JP-KYS": (62, 572), "JP-CHB": (330, 486), "JP-TKY": (450, 425),
-    "AU-TAS": (545, 492), "AU-VIC": (395, 425), "AU-SA": (325, 260), "AU-NSW": (478, 330),
+    "AU-TAS": (506, 455), "AU-VIC": (395, 425), "AU-SA": (325, 260), "AU-NSW": (478, 330),
     "NZ-NI": (252, 140), "NZ-SI": (60, 300),
 }
-BOX_AT = {"JP": (167, 224), "AU": (702, 400), "NZ": (1180, 515), "SG": (884, 541)}   # market boxes, canvas units
+# market boxes, canvas units: (x, y, horizontal anchor, vertical anchor). Boxes are sized in em (the page scales
+# their font to the screen), so a box at the canvas edge is anchored by that edge and can never be cut off.
+BOX_AT = {"JP": (167, 224, "center", "center"), "AU": (1262, 8, "right", "top"),
+          "NZ": (1262, 412, "right", "top"), "SG": (842, 500, "left", "center")}
 
 
 # ---------------------------------------------------------------- data
@@ -338,18 +341,20 @@ def labels_svg(key, panel, values, partial, ramp, bucket):
     return "".join(s)
 
 
-def box_svg(x, y, title, value, ch, sub, dark=False):
+def box_svg(x, y, title, value, ch, sub, dark=False, ax="center", ay="center"):
     w = max(6.0, max(len(title) * 0.42, len(value) * 0.86, len(ch or "") * 0.46, len(sub) * 0.38) + 1.4)
     h = 4.95 if ch else 4.1
+    rx = {"center": -w / 2, "right": -w, "left": 0}[ax]
+    ry = {"center": -h / 2, "top": 0, "bottom": -h}[ay]
     bg, fg, fg2 = ("#0f1722", "#ffffff", "#c9d2dc") if dark else ("#ffffff", "#0f1722", "#3b4653")
     rows = [(".72", "1.25", "700", fg2, title, ' letter-spacing=".1em"'), ("1.45", "2.7", "700", fg, value, "")]
     if ch:
         rows.append((".8", "3.65", "600", fg2, ch, ""))
     rows.append((".66", f"{h - 0.55:.2f}", "500", "#7b8694" if not dark else "#9aa6b2", sub, ""))
-    txt = "".join(f'<text x="0" y="{(float(yy) - h / 2) / float(f):.2f}em" font-size="{f}em" font-weight="{wt}" fill="{c}"{ex}>{html.escape(t)}</text>'
-                  for f, yy, wt, c, t, ex in rows)
+    txt = "".join(f'<text x="{(rx + w / 2) / float(f):.2f}em" y="{(ry + float(yy)) / float(f):.2f}em" font-size="{f}em" '
+                  f'font-weight="{wt}" fill="{c}"{ex}>{html.escape(t)}</text>' for f, yy, wt, c, t, ex in rows)
     return (f'<g class="box" transform="translate({x:.1f} {y:.1f})" font-size="20" text-anchor="middle" pointer-events="none">'
-            f'<rect x="{-w / 2:.2f}em" y="{-h / 2:.2f}em" width="{w:.2f}em" height="{h:.2f}em" rx=".45em" fill="{bg}" '
+            f'<rect x="{rx:.2f}em" y="{ry:.2f}em" width="{w:.2f}em" height="{h:.2f}em" rx=".45em" fill="{bg}" '
             f'fill-opacity="{1 if dark else .95}" stroke="#0f1722" stroke-width="1.6" vector-effect="non-scaling-stroke"/>{txt}</g>')
 
 
@@ -373,8 +378,8 @@ def map_svg(mapdata, values, partial, title, tip, boxes):
     for key, (title_, val, ch, sub, dark) in boxes.items():
         if val is None:
             continue
-        bx, by = BOX_AT[key]
-        s.append(box_svg(bx, by, title_, eur(val), ch, sub, dark))
+        bx, by, ax, ay = BOX_AT[key]
+        s.append(box_svg(bx, by, title_, eur(val), ch, sub, dark, ax, ay))
     s.append("</svg>")
     legend = ['<div class="legend">']
     for k in range(nb):
@@ -754,7 +759,9 @@ function fitLabels() {{
     const w = svg.getBoundingClientRect().width || 860, u = svg.viewBox.baseVal.width / w, small = w < 560;
     svg.classList.toggle('small', small);
     svg.querySelectorAll('g.lab').forEach(g => {{ g.setAttribute('font-size', ((small ? 9 : 11) * u).toFixed(2)); g.querySelector('.pr').setAttribute('dy', small ? '.33em' : '.86em'); }});
-    svg.querySelectorAll('g.box').forEach(g => g.setAttribute('font-size', ((small ? 10 : 13) * u).toFixed(2)));
+    // boxes keep their size relative to the map below ~860 px, so they never crowd each other on mid-size screens
+    const bu = Math.min(u, svg.viewBox.baseVal.width / 860);
+    svg.querySelectorAll('g.box').forEach(g => g.setAttribute('font-size', (13 * bu).toFixed(2)));
   }});
 }}
 fitLabels(); addEventListener('resize', fitLabels); addEventListener('beforeprint', fitLabels);
