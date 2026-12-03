@@ -9,6 +9,10 @@ Daily energy (MWh) per fuel or plant type, per area and local day:
   archive files on NEMweb, which keep about 13 months) grouped by each unit's fuel from AEMO's NEM Registration and
   Exemption List, plus AEMO's rooftop solar estimates (ROOFTOP_PV ACTUAL, half-hourly MW per region). Batteries count
   when discharging; loads and pumping are left out. Units missing from the current list are left out (it has no region or fuel for them).
+- WA (the SWIS): AEMO WA's facility output (FacilityScada, 5-minute MWh per facility, monthly files from October 2023)
+  grouped by a hand-made facility -> fuel table (WA_FUEL below; AEMO WA's facility list has no fuel), plus AEMO WA's
+  rooftop solar estimate (distributed-pv-new, 5-minute MW). Times are interval starts in AWST; the files run on trading
+  days (08:00 to 08:00), so each calendar day needs two files near month and year ends.
 
     python scripts/fetch_apac_gen.py                     # recent months (the daily run)
     python scripts/fetch_apac_gen.py --from 2022-01-01   # history
@@ -62,6 +66,42 @@ for _a, _n in NEM_NAMES.items():
                  "note": "5-minute unit output in market time (AEST). Batteries count when discharging; loads and pumping aren't counted. "
                          "Rooftop solar is AEMO's estimate. Units no longer in AEMO's registration list are left out. AEMO's archive starts about 13 months back.",
                  "fuels": NEM_FUELS}
+WA_FUELS = ["Coal", "Gas", "Oil", "Wind", "Solar (utility)", "Rooftop solar", "Battery", "Bioenergy", "Other"]
+AREAS["WA"] = {"name": "Western Australia (SWIS)", "tz": "Australia/Perth",
+               "source": "AEMO WA: facility output (FacilityScada) by fuel from a hand-made facility table; rooftop solar estimate (distributed-pv)",
+               "url": "https://data.wa.aemo.com.au/public/public-data/datafiles/facility-scada-csv/",
+               "note": "5-minute facility output in AWST. AEMO WA's facility list has no fuel, so each facility's fuel was set by hand from its name "
+                       "and owner; new facilities fall back to a guess from the name (wind farm, solar, battery) or Other. Batteries count when "
+                       "discharging. Bioenergy includes landfill gas and the Kwinana waste-to-energy plant. Rooftop solar is AEMO WA's estimate. "
+                       "Data from October 2023 (the new market's start).",
+               "fuels": WA_FUELS}
+WA_DATA = "https://data.wa.aemo.com.au/public/public-data/datafiles/"
+WA_FUEL = {   # set by hand: AEMO WA's facility files carry no fuel
+    "Coal": "BW1_BLUEWATERS_G2 BW2_BLUEWATERS_G1 COLLIE_G1 MUJA_G5 MUJA_G6 MUJA_G7 MUJA_G8",
+    "Gas": "NEWGEN_KWINANA_CCG1 COCKBURN_CCG1 ALINTA_PNJ_U1 ALINTA_PNJ_U2 ALINTA_WGP_U2 ALINTA_WGP_GT ALCOA_WGP TIWEST_COG1 "
+           "KWINANA_GT1 KWINANA_GT2 KWINANA_GT3 NEWGEN_NEERABUP_GT1 PERTHENERGY_KWINANA_GT1 KEMERTON_GT11 KEMERTON_GT12 "
+           "MUNGARRA_GT1 MUNGARRA_GT2 MUNGARRA_GT3 PRK_AG STHRNCRS_EG "
+           "PINJAR_GT1 PINJAR_GT2 PINJAR_GT3 PINJAR_GT4 PINJAR_GT5 PINJAR_GT7 PINJAR_GT9 PINJAR_GT10 PINJAR_GT11",
+    "Oil": "WEST_KALGOORLIE_GT2 WEST_KALGOORLIE_GT3 TESLA_GERALDTON_G1 TESLA_KEMERTON_G1 TESLA_NORTHAM_G1 TESLA_PICTON_G1 NAMKKN_MERR_SG1",
+    "Bioenergy": "BIOGAS01 RED_HILL TAMALA_PARK ROCKINGHAM SOUTH_CARDUP KALAMUNDA_SG HENDERSON_RENEWABLE_IG1 BRIDGETOWN_BIOMASS_PLANT "
+                 "PHOENIX_KWINANA_WTE_G1 ATLAS GOSNELLS",
+    "Wind": "ALINTA_WWF",
+}
+WA_FUEL = {code: fuel for fuel, codes in WA_FUEL.items() for code in codes.split()}
+
+
+def wa_fuel_of(code):
+    if code in WA_FUEL:
+        return WA_FUEL[code]
+    if re.search(r"_WF\d*$|WINDFARM|_WIND", code):
+        return "Wind"
+    if re.search(r"_PV\d*$|SOLAR|_SF\d*$", code):
+        return "Solar (utility)"
+    if re.search(r"ESR\d*$|BESS|BATT", code):
+        return "Battery"
+    return "Other"
+
+
 NEMWEB = "https://nemweb.com.au"
 REG_LIST = "https://www.aemo.com.au/-/media/files/electricity/nem/participant_information/nem-registration-and-exemption-list.xlsx"
 NZ_FUEL = {"hydro": "Hydro", "hyd": "Hydro", "geo": "Geothermal", "wind": "Wind", "win": "Wind", "solar": "Solar", "sol": "Solar",
@@ -319,6 +359,89 @@ def fetch_nem(start, end, store=None, roof_start=None):
     return out
 
 
+# ---------------------------------------------------------------- Western Australia
+def wa_rows(raw):
+    return csv.reader(io.StringIO(raw.decode("utf-8-sig", "replace")))
+
+
+def wa_time(s):
+    s = s.strip('"')
+    for fmt in ("%d/%m/%Y %H:%M:%S", "%Y-%m-%d %H:%M:%S"):
+        try:
+            return datetime.strptime(s, fmt)
+        except ValueError:
+            pass
+    return None
+
+
+def fetch_wa(start, end):
+    """Calendar days (AWST) from start to end; a day needs all 288 five-minute intervals of facility output."""
+    out = defaultdict(lambda: defaultdict(float))
+    seen = defaultdict(set)
+    other = defaultdict(float)
+    y, m = start.year, start.month
+    if start.day == 1:   # the day's first eight hours are in the previous month's file
+        y, m = (y - 1, 12) if m == 1 else (y, m - 1)
+    for yy, mm in months(date(y, m, 1), end):
+        if (yy, mm) < (2023, 10):
+            continue
+        try:
+            raw = get(f"{WA_DATA}facility-scada-csv/FacilityScada-{yy}-{mm:02d}.csv", timeout=300)
+        except urllib.error.HTTPError as e:
+            if e.code == 404:
+                continue
+            raise
+        for r in wa_rows(raw):
+            if len(r) < 3:
+                continue
+            t = wa_time(r[0])
+            if t is None:
+                continue
+            dd = t.date()
+            if dd < start or dd > end:
+                continue
+            try:
+                mwh = float(r[2])
+            except ValueError:
+                continue
+            k = dd.isoformat()
+            seen[k].add(t)
+            if mwh > 0:
+                f = wa_fuel_of(r[1])
+                out[k][f] += mwh
+                if f == "Other":
+                    other[r[1]] += mwh
+        time.sleep(0.5)
+    days = {k: dict(v) for k, v in out.items() if len(seen[k]) >= 288}
+    # rooftop solar, 5-minute MW, yearly files on trading years
+    roof, rseen = defaultdict(float), defaultdict(int)
+    for yy in range(max(2023, start.year - (1 if start.month == 1 and start.day == 1 else 0)), end.year + 1):
+        try:
+            raw = get(f"{WA_DATA}estimated-dpv-csv/distributed-pv-new-{yy}.csv", timeout=300)
+        except Exception as e:  # noqa
+            note(f"  WA rooftop {yy}: {e}")
+            continue
+        for r in wa_rows(raw):
+            if len(r) < 2:
+                continue
+            t = wa_time(r[0])
+            if t is None or not (start <= t.date() <= end):
+                continue
+            try:
+                mw = float(r[1])
+            except ValueError:
+                continue
+            k = t.date().isoformat()
+            roof[k] += max(mw, 0) / 12
+            rseen[k] += 1
+    for k in days:
+        days[k]["Rooftop solar"] = roof[k] if rseen.get(k, 0) >= 288 else None
+    if other:
+        top = sorted(other.items(), key=lambda kv: -kv[1])[:8]
+        note("  WA: facilities without a set fuel, counted as Other: " + ", ".join(f"{c} {v:,.0f} MWh" for c, v in top))
+    return days
+
+
 # ---------------------------------------------------------------- store
 def load(path=OUT):
     if not os.path.exists(path):
@@ -366,7 +489,7 @@ def fetched_of(path):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--from", dest="start")
-    ap.add_argument("--areas", default="NZ,SG,NEM")
+    ap.add_argument("--areas", default="NZ,SG,NEM,WA")
     ap.add_argument("--merge", help="overlay this file's days for --areas onto the stored file, fetching nothing")
     a = ap.parse_args()
     areas = [x.strip() for x in a.areas.split(",") if x.strip()]
@@ -384,11 +507,12 @@ def main():
     today = datetime.now(ZoneInfo("Europe/Helsinki")).date()
     for area in areas:
         start = date.fromisoformat(a.start) if a.start else {"NZ": (today.replace(day=1) - timedelta(days=75)).replace(day=1),
-                                                             "SG": today - timedelta(days=45), "NEM": today - timedelta(days=5)}[area]
+                                                             "SG": today - timedelta(days=45), "NEM": today - timedelta(days=5),
+                                                             "WA": today - timedelta(days=6)}[area]
         t0 = time.time()
         try:
             got = (fetch_nem(start, today, store, None if a.start else today - timedelta(days=21)) if area == "NEM"
-                   else {"NZ": fetch_nz, "SG": fetch_sg}[area](start, today))
+                   else {"NZ": fetch_nz, "SG": fetch_sg, "WA": fetch_wa}[area](start, today))
         except Exception as e:  # noqa
             note(f"{area}: FAILED ({type(e).__name__}: {e}); stored days unchanged")
             continue

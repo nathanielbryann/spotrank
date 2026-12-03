@@ -491,19 +491,21 @@
         <div class="tbl-scroll" id="ap-gen-table"></div>
         <p class="map-note" style="max-width:none;margin-left:0">${esc(G.meta.note || '')} Data from ${esc(fmtShortDay(first))} to ${esc(fmtShortDay(last))}. Source: ${esc(G.meta.source || '')}.</p></section>`;
     if (from > to) { $('#ap-gen-sum').textContent = 'No generation data in this period: the data runs from ' + fmtShortDay(first) + ' to ' + fmtShortDay(last) + '.'; return; }
-    const days = ds.filter(d => d >= from && d <= to);
+    // a NEM day counts once AEMO's rooftop solar estimate is in (it comes weekly); until then it is left out
+    const ok = d => roofK < 0 || G.days.get(d)[roofK] !== null;
+    const inP = ds.filter(d => d >= from && d <= to), days = inP.filter(ok), roofMissing = inP.length - days.length;
+    if (!days.length) { $('#ap-gen-sum').textContent = 'No complete days in this period yet: rooftop solar for these days hasn\'t been published.'; return; }
     const tot = G.fuels.map((f, k) => days.reduce((a, d) => a + (G.days.get(d)[k] || 0), 0));
     const sum = tot.reduce((a, b) => a + b, 0);
-    const roofMissing = roofK >= 0 ? days.filter(d => G.days.get(d)[roofK] === null).length : 0;
     const order = G.fuels.map((f, k) => k).filter(k => tot[k] > 0.0005 * sum);
     const ren = order.filter(k => RENEW.has(G.fuels[k])).reduce((a, k) => a + tot[k], 0);
     const top = order.slice().sort((a, b) => tot[b] - tot[a])[0];
     $('#ap-gen-sum').innerHTML = `${days.length} days, <b>${(sum / 1000).toLocaleString('en', {maximumFractionDigits: 0})} GWh</b> in total. Largest source: <b>${esc(G.fuels[top])}</b> (${(tot[top] / sum * 100).toFixed(1)}%). ` +
       (S.genArea === 'SG' ? '' : `Renewables: <b>${(ren / sum * 100).toFixed(1)}%</b>.`) + (S.from < first || S.to > last ? ` <span class="ph-sub" style="display:inline">The data covers ${esc(fmtShortDay(from))} – ${esc(fmtShortDay(to))} of the period.</span>` : '') +
-      (roofMissing ? ` <span class="ph-sub" style="display:inline">Rooftop solar is still missing for the last ${roofMissing} day${roofMissing > 1 ? 's' : ''} (AEMO archives it weekly).</span>` : '');
+      (roofMissing ? ` <span class="ph-sub" style="display:inline">${roofMissing === 1 ? 'The last day is' : 'The last ' + roofMissing + ' days are'} left out until AEMO publishes the rooftop solar estimate (weekly).</span>` : '');
     // stacked chart by bucket
     const {buckets} = periodBuckets(from, to);
-    const rows = buckets.map(bk => { const v = order.map(k => bk.days.reduce((a, d) => a + ((G.days.get(d) || [])[k] || 0), 0)); const t = v.reduce((a, b) => a + b, 0); return {bk, v, t}; }).filter(r => r.t > 0);
+    const rows = buckets.map(bk => { const dd = bk.days.filter(d => G.days.has(d) && ok(d)); const v = order.map(k => dd.reduce((a, d) => a + (G.days.get(d)[k] || 0), 0)); const t = v.reduce((a, b) => a + b, 0); return {bk, v, t, n: dd.length}; }).filter(r => r.t > 0);
     stacked($('#ap-gen-chart'), rows, order.map(k => ({name: G.fuels[k], color: FUEL_COL[G.fuels[k]] || '#9aa6b2'})), from, to, S.genUnit);
     $('#ap-gen-key').innerHTML = order.map(k => `<span class="lg" style="padding:4px 10px"><i style="background:${FUEL_COL[G.fuels[k]] || '#9aa6b2'};height:10px;width:10px"></i>${esc(G.fuels[k])}</span>`).join('');
     $('#ap-gen-table').innerHTML = '<table><thead><tr><th>Fuel or type</th><th class="num">GWh</th><th class="num">Share</th><th class="num">Average MW</th></tr></thead><tbody>' +
@@ -514,7 +516,7 @@
   function stacked(box, rows, series, from, to, mode) {
     const W = Math.max(300, box.clientWidth || 700), H = W < 520 ? 220 : 280, padL = 46, padR = 12, padT = 18, padB = 26, n = Math.max(1, daysBetween(from, to));
     if (!rows.length) { box.innerHTML = '<p class="map-msg" style="padding:24px 0">No data for this period.</p>'; return; }
-    const val = r => mode === 'share' ? r.v.map(v => v / r.t * 100) : r.v.map(v => v / 1000 / r.bk.days.length);   // share %, or GWh per day
+    const val = r => mode === 'share' ? r.v.map(v => v / r.t * 100) : r.v.map(v => v / 1000 / r.n);   // share %, or GWh per day
     const vals = rows.map(val), hi0 = mode === 'share' ? 100 : Math.max(...vals.map(v => v.reduce((a, b) => a + b, 0)));
     const step = niceStep(hi0 || 1, 5), hi = mode === 'share' ? 100 : Math.ceil(hi0 / step) * step;
     const x = k => padL + k / n * (W - padL - padR), y = v => padT + (hi - v) / hi * (H - padT - padB);
@@ -557,7 +559,7 @@
     body.innerHTML = `
       <section class="panel"><div class="lb-head"><div><h2 style="margin-bottom:4px">JKM LNG</h2><p class="ph-sub">The Asian LNG benchmark (Japan/Korea Marker): front-month futures settlements${eur ? ', in €/MWh of gas next to Europe\'s TTF' : ', in US dollars per MMBtu'}.</p></div>
         <button class="btn dl" type="button" data-dl="ap_jkm">Download CSV</button></div>
-        <p class="mo-sum" id="ap-jkm-sum"></p><div class="chart-wrap" id="ap-jkm-chart"></div>
+        <p class="mo-sum" id="ap-jkm-sum"></p><div class="chart-wrap" id="ap-jkm-chart"></div><div class="ph-legend" id="ap-jkm-key" style="margin:8px 0 6px"></div>
         <div class="tbl-scroll" id="ap-gtp"></div>
         <p class="map-note" style="max-width:none;margin-left:0">${esc(F.jkm.source)}, with the contract month of each day; euro at the ECB rate (1 MMBtu = 0.293 MWh). TTF: the European Fuel &amp; CO2 data. ` +
         `Gas plant fuel cost = gas price ÷ ${A.eff} efficiency (a modern combined-cycle plant), before carbon and running costs. The automatic series starts on ${jd.length ? esc(fmtShortDay(jd[0])) : '–'}; older days can come from a manual file.</p></section>`;
@@ -570,14 +572,15 @@
     const jv = buckets.map(bk => avgOf(bk.days.filter(d => J[d]).map(d => eur ? toE(d, J[d][0]) : J[d][0])));
     const series = [{name: 'JKM', color: 'var(--s2)', vals: jv}];
     if (eur && side.TTF) series.push({name: 'TTF', color: 'var(--s1)', vals: buckets.map(bk => avgOf(bk.days.filter(d => J[d]).map(ttfAt)))});
-    drawLines($('#ap-jkm-chart'), {from: S.from, to: S.to, xs: buckets.map(b => b.x), labels: buckets.map(b => b.label), aria: 'JKM LNG price', unit: eur ? '€/MWh' : '$/MMBtu', zeroBase: false,
+    $('#ap-jkm-key').innerHTML = series.map(sr => `<span class="lg" style="padding:4px 10px"><i style="background:${sr.color};height:10px;width:10px"></i>${sr.name === 'JKM' ? 'JKM (Asia LNG)' : 'TTF (Europe)'}</span>`).join('');
+    drawLines($('#ap-jkm-chart'), {from: S.from, to: S.to, xs: buckets.map(b => b.x), labels: buckets.map(b => b.label), aria: 'JKM LNG price', unit: eur ? '€/MWh' : '$', zeroBase: false,
       series, fmt: v => (eur ? '€' + v.toFixed(2) : '$' + v.toFixed(3))});
     // gas-to-power: what a gas plant's fuel costs on JKM, against Japan's and Singapore's power prices (euro, period average)
     const pick = z => { const a = avgZ(z, S.from, S.to, 'eur'); return a ? a.avg : null; };
     const jE = avgOf(inP.map(x => toE(x, J[x][0])));
     if (jE !== null) {
       const cost = jE / A.eff, rows = [['Japan system price', pick('JP-SYS')], ['Tokyo', pick('JP-TKY')], ['Kansai', pick('JP-KNS')], ['Singapore USEP', pick('SG')]];
-      $('#ap-gtp').innerHTML = '<table><thead><tr><th>Period average, €/MWh</th><th class="num">Power price</th><th class="num">Gas plant fuel cost on JKM</th><th class="num">Spread</th></tr></thead><tbody>' +
+      $('#ap-gtp').innerHTML = '<table><thead><tr><th>Period average, €/MWh</th><th class="num">Power price</th><th class="num">Gas plant fuel cost</th><th class="num">Spread</th></tr></thead><tbody>' +
         rows.filter(r => r[1] !== null).map(r => `<tr><td>${esc(r[0])}</td><td class="num">€${r[1].toFixed(2)}</td><td class="num">€${cost.toFixed(2)}</td><td class="num">${(r[1] - cost < 0 ? '−€' : '€') + Math.abs(r[1] - cost).toFixed(2)}</td></tr>`).join('') + '</tbody></table>';
     }
     DL.ap_jkm = {name: 'apac-jkm-' + S.from + '-' + S.to, header: ['date', 'jkm_usd_mmbtu', 'contract', 'jkm_eur_mwh', 'ttf_eur_mwh', 'source'],

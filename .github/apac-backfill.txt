@@ -1,5 +1,5 @@
-from=2022-01-01
+from=2023-10-01
 markets=none
-gen=2022-01-01
-gen_areas=NZ,SG,NEM
-# run 3: generation by fuel (New Zealand, Singapore, NEM regions; the NEM unit archive starts 2025-11-23) and JKM
+gen=2023-10-01
+gen_areas=WA
+# run 4: Western Australia generation by fuel (facility output from Oct 2023)
