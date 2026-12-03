@@ -191,6 +191,17 @@ jobs:
           PYTHONUNBUFFERED: "1"
         run: python scripts/fetch_apac.py
 
+      - name: Asia-Pacific generation by fuel (New Zealand, Singapore, NEM regions) and JKM LNG
+        # Recent days only; a source that fails keeps its stored days. Never blocks the European update.
+        if: github.event_name != 'push'
+        continue-on-error: true
+        timeout-minutes: 12
+        env:
+          PYTHONUNBUFFERED: "1"
+        run: |
+          python scripts/fetch_apac_gen.py || true
+          python scripts/fetch_jkm.py || true
+
       - name: Asia-Pacific Spot Price Daily (yesterday's delivery day, web page and PDF)
         # Built by the first run of the day that has yesterday's prices (normally the 08:50 CET morning run), then left
         # alone; a later run builds it again only if more zones have arrived.

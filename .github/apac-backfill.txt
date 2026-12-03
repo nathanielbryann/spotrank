@@ -1,3 +1,5 @@
 from=2022-01-01
-markets=NZEM
-# run 2: New Zealand all-node average
+markets=none
+gen=2022-01-01
+gen_areas=NZ,SG,NEM
+# run 3: generation by fuel (New Zealand, Singapore, NEM regions; the NEM unit archive starts 2025-11-23) and JKM
