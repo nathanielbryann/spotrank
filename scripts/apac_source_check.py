@@ -369,9 +369,42 @@ def wem2():
         log(f"- {type(e).__name__} {e}")
 
 
+def sg3():
+    section("Singapore round 3: provisional (real-time) USEP for recent days")
+    base = "https://www.nems.emcsg.com"
+    page = base + "/nems-prices"
+    get(page)
+    today = date.today().isoformat()
+    y = (date.today() - timedelta(days=1)).isoformat()
+    for label, path, params in [
+        ("TableChart 7-day period-based (14)", "/api/DataSync/TableChart", {"value": "14", "fromDate": today, "toDate": today, "tpcValue": "1"}),
+        ("TableChart 7-day period-based (14), runDate=yesterday", "/api/DataSync/TableChart", {"value": "14", "fromDate": y, "toDate": y, "tpcValue": "1"}),
+        ("TableChart 7-day daily avg (17)", "/api/DataSync/TableChart", {"value": "17", "fromDate": today, "toDate": today, "tpcValue": "1"}),
+        ("Download 7-day period-based (14)", "/api/sitecore/DataSync/DataDownload", {"value": "14", "fromDate": today, "toDate": today, "tpcValue": "1"}),
+        ("Download real-time (10)", "/api/sitecore/DataSync/DataDownload", {"value": "10", "fromDate": today, "toDate": today, "tpcValue": "1"}),
+        ("Download 72-period (12)", "/api/sitecore/DataSync/DataDownload", {"value": "12", "fromDate": today, "toDate": today, "tpcValue": "1"}),
+        ("Final USEP 7 business days ago", "/api/sitecore/DataSync/DataDownload", {"value": "1", "fromDate": (date.today() - timedelta(days=9)).isoformat(), "toDate": (date.today() - timedelta(days=7)).isoformat(), "tpcValue": "1"}),
+        ("Final USEP, 40-day range", "/api/sitecore/DataSync/DataDownload", {"value": "1", "fromDate": "2026-09-01", "toDate": "2026-10-10", "tpcValue": "1"}),
+        ("Final USEP, 2024-01-01..01-31", "/api/sitecore/DataSync/DataDownload", {"value": "1", "fromDate": "2024-01-01", "toDate": "2024-01-31", "tpcValue": "1"}),
+        ("Final USEP, year 2025", "/api/sitecore/DataSync/DataDownload", {"value": "1", "year": "2025", "tpcValue": "1"}),
+    ]:
+        def a(label=label, path=path, params=params):
+            u = base + path + "?" + urllib.parse.urlencode(params)
+            st, hd, body, dt = get(u, headers={"Referer": page, "X-Requested-With": "XMLHttpRequest"})
+            t = body.decode("utf-8", "replace")
+            lines = t.splitlines()
+            log(f"- {label}: HTTP {st}, {hd.get('Content-Type')}, {len(body)} bytes, {len(lines)} lines")
+            if t.lstrip().startswith("{"):
+                log("    " + t[:1500])
+            else:
+                for ln in lines[:3] + (["..."] + lines[-3:] if len(lines) > 6 else []):
+                    log("    " + ln[:300])
+        attempt(label, a)
+
+
 def main():
     log(f"# APAC source check {datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC")
-    for fn in (sg2, wem2):
+    for fn in (sg3,):
         try:
             fn()
         except Exception:
