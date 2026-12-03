@@ -10,11 +10,15 @@ Four panels, each with its own projection and scale (the markets are thousands o
 - SG: Singapore, with Johor (Malaysia) and the Riau Islands (Indonesia) grey.
 
 Shapes: Natural Earth 1:10m admin-1 (states, provinces, prefectures) and admin-0 countries, public domain.
+Singapore's own outline (Natural Earth's has only 40 points) comes from geoBoundaries (gbOpen SGP ADM0, from the
+Urban Redevelopment Authority's Master Plan 2014 subzones on data.gov.sg; ODbL 1.0).
 Run once; the output is static:
     curl -L -o /tmp/ne/ne_10m_admin_1_states_provinces.geojson \
       https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_10m_admin_1_states_provinces.geojson
     curl -L -o /tmp/ne/ne_10m_admin_0_countries.geojson \
       https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_10m_admin_0_countries.geojson
+    curl -L -o /tmp/ne/geoBoundaries-SGP-ADM0.geojson \
+      https://media.githubusercontent.com/media/wmgeolab/geoBoundaries/main/releaseData/gbOpen/SGP/ADM0/geoBoundaries-SGP-ADM0.geojson
     pip install "geopandas==0.14.4" pyogrio shapely pyproj
     python scripts/build_apac_map.py --ne /tmp/ne
 """
@@ -47,7 +51,7 @@ PANELS = {
     "JP": ((128.4, 30.9, 146.0, 45.6), (38.0, 137.5), 600, 900, 25),
     "AU": ((112.5, -44.0, 154.0, -10.4), (-27.0, 134.0), 600, 6000, 400),
     "NZ": ((166.2, -47.4, 178.8, -34.3), (-41.0, 172.5), 300, 1200, 30),
-    "SG": ((103.55, 1.13, 104.12, 1.52), (1.33, 103.83), 300, 60, 0.3),
+    "SG": ((103.57, 1.15, 104.10, 1.50), (1.33, 103.83), 300, 35, 0.4),
 }
 CONTEXT = {"JP": ["KOR", "PRK"], "AU": ["PNG", "IDN", "TLS"], "NZ": [], "SG": ["MYS", "IDN"]}
 
@@ -81,8 +85,9 @@ def main():
     a1 = gpd.read_file(os.path.join(a.ne, "ne_10m_admin_1_states_provinces.geojson"),
                        columns=["iso_3166_2", "name", "adm0_a3"])
     a0 = gpd.read_file(os.path.join(a.ne, "ne_10m_admin_0_countries.geojson"), columns=["ADM0_A3", "NAME"])
-    out = {"note": ("Shapes: Natural Earth 1:10m (public domain). Japan's price areas are drawn as groups of prefectures "
-                    "(approximate); WA is the whole state though the WEM serves its south-west."), "panels": {}}
+    out = {"note": ("Shapes: Natural Earth 1:10m (public domain); Singapore: geoBoundaries / URA Master Plan 2014 (ODbL 1.0). "
+                    "Japan's price areas are drawn as groups of prefectures (approximate); WA is the whole state though "
+                    "the WEM serves its south-west."), "panels": {}}
 
     for key, (bb, (lat0, lon0), W, tol, min_km2) in PANELS.items():
         crs = f"+proj=laea +lat_0={lat0} +lon_0={lon0} +datum=WGS84 +units=m +no_defs"
@@ -107,7 +112,9 @@ def main():
                 (north if p.distance(ni) < p.distance(si) else south).append(p)
             zones["NZ-NI"], zones["NZ-SI"] = unary_union(north), unary_union(south)
         elif key == "SG":
-            zones["SG"] = unary_union(list(a0[a0.ADM0_A3 == "SGP"].geometry))
+            gb = os.path.join(a.ne, "geoBoundaries-SGP-ADM0.geojson")
+            src = gpd.read_file(gb).geometry if os.path.exists(gb) else a0[a0.ADM0_A3 == "SGP"].geometry
+            zones["SG"] = unary_union(list(src))
         for c in CONTEXT[key]:
             g = unary_union(list(a0[a0.ADM0_A3 == c].geometry))
             ctx.append((c, g))
@@ -118,7 +125,7 @@ def main():
         x0, y0, x1, y1 = frame.bounds
         # tighten to the coloured zones, with a margin
         zb = unary_union(list(zs)).bounds
-        m = 0.04 * max(zb[2] - zb[0], zb[3] - zb[1])
+        m = (0.12 if key == "SG" else 0.04) * max(zb[2] - zb[0], zb[3] - zb[1])
         x0, y0, x1, y1 = max(x0, zb[0] - m), max(y0, zb[1] - m), min(x1, zb[2] + m), min(y1, zb[3] + m)
         sc = W / (x1 - x0)
         H = round((y1 - y0) * sc)

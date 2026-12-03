@@ -267,7 +267,12 @@ built the next morning: https://nathanielbryann.github.io/spotrank/apac/ (archiv
 - Euro values use the ECB rate of the day; month and year comparisons convert both periods at the issue day's rate,
   so changes show prices, not currencies.
 - History: push a change to `.github/apac-backfill.txt` (`from=YYYY-MM-DD`, optional `markets=`) to run
-  **APAC price history**. Stored from 2022 (WA from Oct 2023).
+  **APAC price history**. Stored from 2022 (WA from Oct 2023). It waits for a running daily update to finish and
+  then overlays its markets onto the latest data file, so the two never conflict.
+- Market boxes on the maps: Japan's system price, the NEM average (mean of its five regions), New Zealand's
+  average over all nodes (the national figure the Electricity Authority quotes in its monitoring reports; extra
+  `NZ_all` in the data file) and Singapore's USEP, each with its change. Singapore's outline comes from
+  geoBoundaries (URA Master Plan 2014, ODbL); `build_apac_map.py` documents the download.
 - To build an issue by hand: `python scripts/build_apac_issue.py --date 2026-12-02 --pdf`.
 
 ## One-time setup

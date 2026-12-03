@@ -38,16 +38,16 @@ JP_AREAS = ["JP-HKD", "JP-THK", "JP-TKY", "JP-CHB", "JP-HKR", "JP-KNS", "JP-CGK"
 COUNTRY = {"JP": "Japan", "AU": "Australia", "NZ": "New Zealand", "SG": "Singapore"}
 
 # composite map: where each panel goes on the canvas (x, y, scale), and label positions in panel units
-CANVAS = (1240, 582)
-PLACE = {"JP": (0, 0, 0.955), "AU": (600, 0, 0.86), "NZ": (1100, 268, 0.44)}
-SG_TILE = (608, 480, 160, 84)            # x, y, w, h on the canvas (Indian Ocean, south-west of WA)
+CANVAS = (1270, 600)
+PLACE = {"JP": (0, 0, 0.955), "AU": (600, 0, 0.86), "NZ": (1110, 262, 0.44), "SG": (614, 492, 0.5)}
+INSETS = {"NZ": "NEW ZEALAND", "SG": "SINGAPORE"}   # drawn at their own scale, in a dashed frame
 LABEL_AT = {   # panel units; a label away from its zone gets a thin leader line to the zone's centre
     "JP-HKR": (232, 352), "JP-KNS": (250, 535), "JP-SKK": (175, 590), "JP-CGK": (165, 412),
     "JP-KYS": (62, 572), "JP-CHB": (330, 486), "JP-TKY": (450, 425),
     "AU-TAS": (545, 492), "AU-VIC": (395, 425), "AU-SA": (325, 260), "AU-NSW": (478, 330),
     "NZ-NI": (252, 140), "NZ-SI": (60, 300),
 }
-BOX_AT = {"JP": (175, 235), "AU": (205, 478)}   # market average boxes, panel units
+BOX_AT = {"JP": (167, 224), "AU": (702, 400), "NZ": (1180, 515), "SG": (884, 541)}   # market boxes, canvas units
 
 
 # ---------------------------------------------------------------- data
@@ -75,6 +75,7 @@ class Data:
                 self.NEG.setdefault(d, {})[z] = rec["neg"][i]
         self.fx = ds.get("fx", {})
         self.fx_days = sorted(self.fx)
+        self.nz_all = {d: e["NZ_all"] for d, e in self.extra.items() if "NZ_all" in e}   # NZD/MWh, every node
 
     def rate(self, ccy, d):
         """ECB rate (ccy per EUR): the latest on or before d (before the first one, the first one)."""
@@ -96,6 +97,15 @@ class Data:
 
     def eur_day(self, d, at=None):
         return {z: self.to_eur(z, v, at or d) for z, v in self.L.get(d, {}).items()}
+
+    def nz_avg(self, a, b, at):
+        """New Zealand's all-node average over a..b: (EUR at the rate of `at`, NZD, partial) or None."""
+        days = dates_between(a, b)
+        vals = [self.nz_all[d] for d in days if d in self.nz_all]
+        if not vals:
+            return None
+        lv = sum(vals) / len(vals)
+        return (lv / self.rate("NZD", at)[1], lv, len(vals) < PARTIAL * len(days))
 
     def period(self, a, b, at):
         """{zone: (avg EUR at the rate of `at`, avg local, n days, partial)} over a..b."""
@@ -242,10 +252,12 @@ def finding_nz(D, E):
         return None
     ni, si = L["NZ-NI"], L["NZ-SI"]
     gap = ni - si
+    avg = D_.nz_all.get(D)
+    tail = f" The average over all nodes was NZ${avg:,.0f}/MWh." if avg is not None else ""
     if abs(gap) < 2:
-        return f"New Zealand's two islands priced alike: Otahuhu {loc('NZ-NI', ni)}, Benmore {loc('NZ-SI', si)}."
+        return f"New Zealand's two islands priced alike: Otahuhu {loc('NZ-NI', ni)}, Benmore {loc('NZ-SI', si)}." + tail
     return (f"New Zealand's North Island (Otahuhu, {loc('NZ-NI', ni)}) was {'above' if gap > 0 else 'below'} the "
-            f"South Island (Benmore, {loc('NZ-SI', si)}) by NZ${abs(gap):,.0f}/MWh.")
+            f"South Island (Benmore, {loc('NZ-SI', si)}) by NZ${abs(gap):,.0f}/MWh." + tail)
 
 
 def finding_sg(D, prev):
@@ -327,7 +339,7 @@ def labels_svg(key, panel, values, partial, ramp, bucket):
 
 
 def box_svg(x, y, title, value, ch, sub, dark=False):
-    w = max(6.4, max(len(title) * 0.62, len(sub) * 0.53) + 1.2)
+    w = max(6.0, max(len(title) * 0.42, len(value) * 0.86, len(ch or "") * 0.46, len(sub) * 0.38) + 1.4)
     h = 4.95 if ch else 4.1
     bg, fg, fg2 = ("#0f1722", "#ffffff", "#c9d2dc") if dark else ("#ffffff", "#0f1722", "#3b4653")
     rows = [(".72", "1.25", "700", fg2, title, ' letter-spacing=".1em"'), ("1.45", "2.7", "700", fg, value, "")]
@@ -347,32 +359,22 @@ def map_svg(mapdata, values, partial, title, tip, boxes):
     W, H = CANVAS
     s = [f'<svg class="map" viewBox="0 0 {W} {H}" role="img" aria-label="{html.escape(title)}">']
     P = mapdata["panels"]
-    for key in ("JP", "AU", "NZ"):
+    for key in ("JP", "AU", "NZ", "SG"):
+        if key in INSETS:   # a dashed frame: this panel is drawn at its own scale
+            x0, y0, sc = PLACE[key]
+            vb = P[key]["viewBox"]
+            s.append(f'<rect x="{x0 - 6}" y="{y0 - 6}" width="{vb[2] * sc + 12:.1f}" height="{vb[3] * sc + 12:.1f}" rx="8" fill="#ffffff" '
+                     f'stroke="#b9c2cc" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"/>'
+                     f'<text x="{x0 + vb[2] * sc / 2:.1f}" y="{y0 - 12}" font-size="13" text-anchor="middle" fill="#7b8694" '
+                     f'font-weight="600" letter-spacing=".06em">{INSETS[key]}</text>')
         s.append(panel_svg(key, P[key], values, partial, tip, ramp, bucket))
-    # New Zealand inset frame and Singapore tile
-    x0, y0, sc = PLACE["NZ"]
-    vb = P["NZ"]["viewBox"]
-    s.append(f'<rect x="{x0 - 6}" y="{y0 - 6}" width="{vb[2] * sc + 12:.1f}" height="{vb[3] * sc + 12:.1f}" rx="8" fill="none" '
-             f'stroke="#b9c2cc" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"/>'
-             f'<text x="{x0 + vb[2] * sc / 2:.1f}" y="{y0 - 12}" font-size="13" text-anchor="middle" fill="#7b8694" font-weight="600">NEW ZEALAND</text>')
-    tx, ty, tw, th = SG_TILE
-    v = values.get("SG")
-    fill = "#e3e8ed" if v is None else ramp[bucket(v)]
-    ink = ink_for(fill)
-    t = "Singapore (USEP): " + ("no price" if v is None else tip("SG", v) + (" *" if "SG" in partial else ""))
-    s.append(f'<g><rect x="{tx}" y="{ty}" width="{tw}" height="{th}" rx="10" fill="{fill}" stroke="#ffffff" stroke-width="2">'
-             f'<title>{html.escape(t)}</title></rect>'
-             f'<text x="{tx + tw / 2}" y="{ty + 30}" font-size="15" font-weight="700" letter-spacing=".08em" text-anchor="middle" fill="{ink}" opacity=".85">SINGAPORE</text>'
-             + (f'<text x="{tx + tw / 2}" y="{ty + 64}" font-size="27" font-weight="700" text-anchor="middle" fill="{ink}">{eur(v)}{"*" if "SG" in partial else ""}</text>' if v is not None else "")
-             + "</g>")
-    for key in ("JP", "AU", "NZ"):
+    for key in ("JP", "AU", "NZ", "SG"):
         s.append(labels_svg(key, P[key], values, partial, ramp, bucket))
     for key, (title_, val, ch, sub, dark) in boxes.items():
         if val is None:
             continue
-        x0, y0, sc = PLACE[key]
         bx, by = BOX_AT[key]
-        s.append(box_svg(x0 + bx * sc, y0 + by * sc, title_, eur(val), ch, sub, dark))
+        s.append(box_svg(bx, by, title_, eur(val), ch, sub, dark))
     s.append("</svg>")
     legend = ['<div class="legend">']
     for k in range(nb):
@@ -399,6 +401,12 @@ def all_zones_table(D, E, prev, R):
     L, LO, HI, NEG = D_.L[D], D_.LO[D], D_.HI[D], D_.NEG[D]
     rows = []
     market = None
+    nz_row = None
+    if D in D_.nz_all:
+        v = D_.nz_all[D]
+        ch = signed((v - D_.nz_all[prev]) / D_.rate("NZD", D)[1]) if prev in D_.nz_all else ""
+        nz_row = (f'<tr class="avg"><td><b>NZ average</b> <span>all nodes</span></td><td class="num">NZ${v:,.0f}/MWh</td>'
+                  f'<td class="num">{eur(v / D_.rate("NZD", D)[1])}</td><td class="num">{ch}</td><td></td><td></td><td></td></tr>')
     for z in D_.zones:
         if z not in L:
             continue
@@ -413,6 +421,8 @@ def all_zones_table(D, E, prev, R):
         rows.append(f'<tr><td><b>{html.escape(short(z))}</b></td><td class="num">{loc(z, L[z])}</td><td class="num">{eur(E[z])}</td>'
                     f'<td class="num">{ch}</td><td class="num">{loc(z, LO[z]).rsplit("/", 1)[0]}</td>'
                     f'<td class="num">{loc(z, HI[z]).rsplit("/", 1)[0]}</td><td class="num">{NEG[z] * 100:.0f}%</td></tr>')
+        if z == "NZ-SI" and nz_row:
+            rows.append(nz_row)
     rates = " · ".join(f"{c} {R[c][1]:,.2f}" for c in ("JPY", "AUD", "NZD", "SGD") if c in R)
     return (f'<table class="all"><thead><tr><th>Zone</th><th class="num">Local</th><th class="num">€/MWh</th><th class="num">vs day before</th>'
             f'<th class="num">Low</th><th class="num">High</th><th class="num">&lt;0</th></tr></thead><tbody>{"".join(rows)}</tbody></table>'
@@ -506,7 +516,7 @@ def build(D, out_dir, pdf, skip_done=False):
     vs_m = {z: monv[z] - lmon[z][0] for z in monv if z in lmon and not lmon[z][3]}
     vs_y = {z: yrv[z] - ly[z][0] for z in yrv if z in ly and not ly[z][3] and not yr[z][3]}
 
-    def period_findings(vals, part, vs, then_word, prevp):
+    def period_findings(vals, part, vs, then_word, prevp, nzv=None):
         f = []
         zl, zh = min(vals, key=vals.get), max(vals, key=vals.get)
         f.append(f"Cheapest so far: {label(zl)} at {eur(vals[zl])}{'*' if zl in part else ''}. "
@@ -523,36 +533,53 @@ def build(D, out_dir, pdf, skip_done=False):
         nv, n = nem_avg(vals)
         if nv is not None:
             bits.append(f"NEM {eur(nv)}")
-        for z in ("AU-WA", "NZ-NI", "NZ-SI", "SG"):
-            if z in vals:
-                bits.append(f"{short(z)} {eur(vals[z])}")
+        if "AU-WA" in vals:
+            bits.append(f"WA {eur(vals['AU-WA'])}")
+        if nzv is not None:
+            bits.append(f"New Zealand {eur(nzv)} (all nodes)")
+        if "SG" in vals:
+            bits.append(f"Singapore {eur(vals['SG'])}")
         if bits:
             f.append("Market by market: " + ", ".join(bits) + ". (NEM: simple average of its five regions.)")
         return f
 
-    mf = period_findings(monv, mon_part, vs_m, f"the whole of {MONTHS[lm_end.month - 1]}", lmon)
-    yf = period_findings(yrv, yr_part, vs_y, f"the whole of {Dd.year - 1}", ly)
+    _nzm = D_.nz_avg(m0, D, D)
+    _nzy = D_.nz_avg(Dd.replace(month=1, day=1).isoformat(), D, D)
+    mf = period_findings(monv, mon_part, vs_m, f"the whole of {MONTHS[lm_end.month - 1]}", lmon, _nzm[0] if _nzm else None)
+    yf = period_findings(yrv, yr_part, vs_y, f"the whole of {Dd.year - 1}", ly, _nzy[0] if _nzy else None)
 
     # ---- maps
-    def boxes(vals, then, then_word):
-        jv = vals.get("JP-SYS")
-        jch = signed(jv - then["JP-SYS"]) if jv is not None and then.get("JP-SYS") is not None else None
+    def boxes(vals, then, then_word, nz_now, nz_then, sg_sub):
+        """The market boxes on a map: price and change for Japan's system price, the NEM average, New Zealand's
+        all-node average and Singapore's USEP."""
+        def ch(a, b):
+            return (signed(a - b) + " vs " + then_word) if a is not None and b is not None else None
         nv, n = nem_avg(vals)
         nt, _ = nem_avg(then)
-        nch = signed(nv - nt) if nv is not None and nt is not None else None
-        return {"JP": ("JAPAN · SYSTEM PRICE", jv, (jch + " vs " + then_word) if jch else None, "JEPX day-ahead", True),
-                "AU": ("NEM AVERAGE", nv, (nch + " vs " + then_word) if nch else None, f"simple mean of {n} regions", False)}
+        return {"JP": ("JAPAN · SYSTEM PRICE", vals.get("JP-SYS"), ch(vals.get("JP-SYS"), then.get("JP-SYS")), "JEPX day-ahead", True),
+                "AU": ("NEM AVERAGE", nv, ch(nv, nt), f"mean of {n} regions", False),
+                "NZ": ("NZ AVERAGE", nz_now, ch(nz_now, nz_then), "all nodes", False),
+                "SG": ("SINGAPORE · USEP", vals.get("SG"), ch(vals.get("SG"), then.get("SG")), sg_sub, False)}
+
+    rNZ = D_.rate("NZD", D)[1]
+    nz_d = D_.nz_all.get(D)
+    nz_d = nz_d / rNZ if nz_d is not None else None
+    nz_p = D_.nz_all.get(prev) if prev else None
+    nz_p = nz_p / rNZ if nz_p is not None else None
+    nz_lm = D_.nz_avg(lm_end.replace(day=1).isoformat(), lm_end.isoformat(), D)
+    nz_ly = D_.nz_avg(f"{Dd.year - 1}-01-01", f"{Dd.year - 1}-12-31", D)
+    ok = lambda x: x[0] if x and not x[2] else None   # noqa: E731
 
     tip_day = lambda z, v: f"{eur(v, 2)}/MWh · {loc(z, L[z], 2 if D_.meta[z]['unit'] != 'JPY/kWh' else 2)}"   # noqa: E731
     prevE = {z: D_.to_eur(z, D_.L[prev][z], D) for z in D_.L[prev]} if prev else {}
     day_map = map_svg(mapdata, E, set(), f"Spot prices on {nice_day(D, True)}", tip_day,
-                      boxes(E, prevE, "day before"))
+                      boxes(E, prevE, "day before", nz_d, nz_p, "provisional (EMC)" if "NEMS" in status else "EMC"))
     lmv = {z: v[0] for z, v in lmon.items() if not v[3]}
     lyv = {z: v[0] for z, v in ly.items() if not v[3]}
     mon_map = map_svg(mapdata, monv, mon_part, f"Average prices, 1–{Dd.day} {MONTHS[Dd.month - 1]}",
-                      lambda z, v: f"{eur(v, 2)}/MWh average · {loc(z, mon[z][1], 2)}", boxes(monv, lmv, MONS[lm_end.month - 1]))
+                      lambda z, v: f"{eur(v, 2)}/MWh average · {loc(z, mon[z][1], 2)}", boxes(monv, lmv, MONS[lm_end.month - 1], _nzm[0] if _nzm else None, ok(nz_lm), "EMC"))
     yr_map = map_svg(mapdata, yrv, yr_part, f"Average prices, 1 Jan–{nice_day(D)}",
-                     lambda z, v: f"{eur(v, 2)}/MWh average · {loc(z, yr[z][1], 2)}", boxes(yrv, lyv, str(Dd.year - 1)))
+                     lambda z, v: f"{eur(v, 2)}/MWh average · {loc(z, yr[z][1], 2)}", boxes(yrv, lyv, str(Dd.year - 1), _nzy[0] if _nzy else None, ok(nz_ly), "EMC"))
 
     # ---- status line
     stat = []
@@ -626,6 +653,7 @@ td span {{ color: var(--muted); }}
 td.num, th.num {{ text-align: right; font-family: var(--f-mono); white-space: nowrap; padding-left: 10px; }}
 td.num {{ font-weight: 700; }}
 table.all td.num {{ font-weight: 500; }} table.all td.num:nth-child(3) {{ font-weight: 700; }}
+table.all tr.avg td {{ color: var(--ink-2); font-style: italic; }}
 table.all tr.grp td {{ font-size: 11.5px; color: var(--muted); font-weight: 600; padding-top: 9px; border-bottom-color: var(--ink-2); }}
 .tnote {{ font-size: 11.5px; color: var(--muted); margin: 5px 0 0; line-height: 1.4; }}
 .ahead {{ margin-top: 12px; border: 1.5px solid var(--ink); border-radius: 10px; padding: 8px 12px; }}
@@ -711,12 +739,12 @@ footer a {{ color: var(--muted); }}
 NEM regional reference price, 288 five-minute intervals (market time, AEST, UTC+10; an interval belongs to the day it starts in); WEM Reference Trading Price, 48 half-hours (Perth time);
 New Zealand final or interim energy prices at Otahuhu (OTA2201) and Benmore (BEN2201), every trading period of the New Zealand day; Singapore's USEP, 48 half-hours.
 A day counts only when every interval has a price. Euro values use the ECB euro reference rate, the latest on or before the day. Month and year figures average the daily prices
-in local currency and convert both periods at the issue day's rate; an asterisk marks an average on fewer than 90% of the period's days. NEM average: simple mean of its five regions.
+in local currency and convert both periods at the issue day's rate; an asterisk marks an average on fewer than 90% of the period's days. NEM average: simple mean of its five regions. New Zealand average: the mean of every node's trading-period prices for the day, the national figure the Electricity Authority quotes in its monitoring reports.
 Japan's map areas are groups of prefectures (approximate: Shizuoka is drawn as Chubu, Fukui as Hokuriku); Western Australia is coloured as a whole though the WEM serves its south-west.
 Findings are generated by fixed rules from the same data.</p>
 <p><b>Sources.</b> Japan: Japan Electric Power Exchange (JEPX), spot market data. Australia: AEMO, aggregated price and demand data (NEM) and Reference Trading Price (WEM), used under AEMO's copyright permissions.
 New Zealand: www.emi.ea.govt.nz provided by the Electricity Authority (New Zealand), CC BY 4.0. Singapore: Energy Market Company (EMC), NEMS prices.
-Exchange rates: European Central Bank. Maps: Natural Earth.</p>
+Exchange rates: European Central Bank. Maps: Natural Earth; Singapore's outline from geoBoundaries (URA Master Plan 2014, data.gov.sg, ODbL).</p>
 </footer>
 </main>
 <script>

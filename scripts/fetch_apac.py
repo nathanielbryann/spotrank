@@ -418,10 +418,10 @@ def fetch_fx(start):
 
 
 # ---------------------------------------------------------------- store
-def load():
-    if not os.path.exists(OUT):
+def load(path=OUT):
+    if not os.path.exists(path):
         return {}, {}, {}, {}
-    with open(OUT, encoding="utf-8") as f:
+    with open(path, encoding="utf-8") as f:
         ds = json.load(f)
     idx = {z["id"]: i for i, z in enumerate(ds["zones"])}
     vals = {}
@@ -467,12 +467,50 @@ def save(vals, status, extra, fx, fetched):
     os.replace(tmp, OUT)
 
 
+EXTRA_OF = {"NZEM": ["NZ_all"], "NEMS": ["SG_tpc"]}
+
+
+def merge(path, markets):
+    vals, status, extra, fx = load()
+    nv, ns, ne, nfx = load(path)
+    zones = {z[0] for z in ZONES if z[3] in markets}
+    for d, zs in nv.items():
+        for z, v in zs.items():
+            if z in zones:
+                vals.setdefault(d, {})[z] = v
+    for d in set(status) | set(ns):
+        cur = status.setdefault(d, {})
+        for m in markets:
+            cur.pop(m, None)
+            if m in ns.get(d, {}):
+                cur[m] = ns[d][m]
+    for d, e in ne.items():
+        for m in markets:
+            for k in EXTRA_OF.get(m, []):
+                if k in e:
+                    extra.setdefault(d, {})[k] = e[k]
+    for d, r in nfx.items():
+        fx.setdefault(d, {}).update(r)
+    with open(path, encoding="utf-8") as f:
+        new_fetched = json.load(f).get("fetched", {})
+    with open(OUT, encoding="utf-8") as f:
+        fetched = json.load(f).get("fetched", {})
+    fetched.update({m: t for m, t in new_fetched.items() if m in markets})
+    save(vals, status, extra, fx, fetched)
+    print(f"merged {', '.join(markets)} from {path}")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--from", dest="start", help="first day to (re)fetch, YYYY-MM-DD")
     ap.add_argument("--to", dest="end", help="last day, default tomorrow (JEPX publishes it)")
     ap.add_argument("--markets", default="JEPX,NEM,WEM,NZEM,NEMS")
+    ap.add_argument("--merge", help="overlay this file's days for --markets onto the stored file, fetching nothing "
+                                    "(the history workflow uses it when the daily run has committed in the meantime)")
     a = ap.parse_args()
+    if a.merge:
+        merge(a.merge, [m.strip() for m in a.markets.split(",") if m.strip()])
+        return
     today = datetime.now(ZoneInfo("Europe/Helsinki")).date()
     end = date.fromisoformat(a.end) if a.end else today + timedelta(days=1)
     vals, status, extra, fx = load()
