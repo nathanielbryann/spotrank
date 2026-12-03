@@ -230,6 +230,8 @@ rebuilds `site/data/fuel_prices.json`. Commit the changed files.
 A daily newsletter page built from the same data: today's map, the month and the year so far, and
 rule-based findings, as a web page and a 3-page A4 PDF.
 
+Both editions (this one and the Asia-Pacific one below) are linked from the game's header: **Daily issues**.
+
 - Issues: https://nathanielbryann.github.io/spotrank/daily/ (archive, newest first) and `daily/<date>/`.
 - Built by `scripts/build_daily_issue.py --pdf --skip-if-done` in every run of **Update prices and deploy**.
   The first run of the day that has today's prices (normally the 09:45 morning run) builds the issue; later
