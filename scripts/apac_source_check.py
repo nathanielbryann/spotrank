@@ -1278,10 +1278,45 @@ def jp_gen4():
         attempt(u, d)
 
 
+def jp_gen5():
+    section("Japan round 5: Chubu's file index, Hokkaido's archive")
+    def a():
+        st_, hd, body, dt = get("https://powergrid.chuden.co.jp/denkiyoho/resource/php/getFilesInfo.php", timeout=40,
+                                headers={"Referer": "https://powergrid.chuden.co.jp/denkiyoho/", "Accept": "application/json"})
+        items = json.loads(body)
+        cats = {}
+        for it in items:
+            cats.setdefault(it.get("category"), []).append(it)
+        for c, its in cats.items():
+            log(f"- Chubu category {c!r}: {len(its)} files, e.g. {[i.get('path') for i in its[:2]]} ... {[i.get('path') for i in its[-2:]]}")
+        ej = [i.get("path") for i in items if re.search(r"eria|jukyu", str(i.get("path")), re.I)]
+        log(f"  eria/jukyu paths: {len(ej)}: {ej[:6]} ... {ej[-6:]}")
+    attempt("Chubu index", a)
+    for u in ("https://denkiyoho.hepco.co.jp/area/data/eria_jukyu_202611_01.csv", "https://denkiyoho.hepco.co.jp/area/data/csv/eria_jukyu_202611_01.csv",
+              "https://denkiyoho.hepco.co.jp/area/data/20261203_hokkaido_jukyu.csv"):
+        def b(u=u):
+            st_, hd, fb, dt = get(u, timeout=40, headers={"Referer": "https://denkiyoho.hepco.co.jp/supply_demand_results.html"})
+            log(f"- Hokkaido {u}: HTTP {st_}, {len(fb)} bytes: " + " | ".join(jp_text(fb).splitlines()[:3])[:250])
+        attempt(u, b)
+    def c():
+        st_, hd, fb, dt = get("https://denkiyoho.hepco.co.jp/area/data/zip/202610-12_hokkaido_jukyu.zip", timeout=60)
+        z = zipfile.ZipFile(io.BytesIO(fb))
+        kinds = {}
+        for n in z.namelist():
+            kinds.setdefault(re.sub(r"\d{8}", "YYYYMMDD", n.rsplit("/", 1)[-1]), 0)
+            kinds[re.sub(r"\d{8}", "YYYYMMDD", n.rsplit("/", 1)[-1])] += 1
+        log(f"- Hokkaido 202610-12 zip: {len(z.namelist())} files, kinds {kinds}")
+        fuel = [n for n in z.namelist() if "jukyu" in n.lower() or "nenryo" in n.lower()]
+        if fuel:
+            lines = jp_text(z.read(fuel[0])).splitlines()
+            log(f"  {fuel[0]}: " + " | ".join(lines[:4])[:300])
+    attempt("Hokkaido zip", c)
+
+
 def main():
     log(f"# APAC source check {datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC")
     which = sys.argv[1] if len(sys.argv) > 1 else "gen"
-    fns = {"gen": (jkm, gen_nem, gen_wem, gen_nz, gen_sg), "prices": (jepx, nem, wem, nz, sg, ecb), "nemscada": (nem_scada,), "wafac": (wa_fac,), "wadpv": (wa_dpv,), "china": (cn_discover, cn_sites), "chinatwo": (cn_explore,), "chinathree": (cn_stategrid,), "jkmmodes": (jkm_modes,), "jpgen": (jp_gen,), "jpgentwo": (jp_gen2,), "jpgenthree": (jp_gen3,), "jpgenfour": (jp_gen4,)}[which]
+    fns = {"gen": (jkm, gen_nem, gen_wem, gen_nz, gen_sg), "prices": (jepx, nem, wem, nz, sg, ecb), "nemscada": (nem_scada,), "wafac": (wa_fac,), "wadpv": (wa_dpv,), "china": (cn_discover, cn_sites), "chinatwo": (cn_explore,), "chinathree": (cn_stategrid,), "jkmmodes": (jkm_modes,), "jpgen": (jp_gen,), "jpgentwo": (jp_gen2,), "jpgenthree": (jp_gen3,), "jpgenfour": (jp_gen4,), "jpgenfive": (jp_gen5,)}[which]
     for fn in fns:
         try:
             fn()
