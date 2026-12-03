@@ -598,10 +598,56 @@ def nem_scada():
         log(f"- registration list read: {type(e).__name__} {e}")
 
 
+def wa_fac():
+    """WA: the facility list and one month of facility output, to build a facility -> fuel mapping by hand."""
+    section("WEM facilities and one month of output")
+    base = "https://data.wa.aemo.com.au/public/public-data/datafiles/"
+    def top():
+        st_, hd, body, dt = get(base)
+        items = [i.rstrip("/").rsplit("/", 1)[-1] for i in re.findall(r'href="([^"]+)"', body.decode("utf-8", "replace"), re.I)][1:]
+        log(f"- datafiles/: {len(items)} folders: {items}")
+    attempt("datafiles", top)
+    def fac():
+        st_, hd, body, dt = get(base + "facilities/")
+        files = [i for i in re.findall(r'href="([^"]+\.csv)"', body.decode("utf-8", "replace"), re.I)]
+        log(f"- facilities/: {files[-3:]}")
+        st_, hd, fb, dt = get(urllib.parse.urljoin(base + "facilities/", files[-1]))
+        save("wem_facilities.csv", fb)
+        log(f"  saved wem_facilities.csv ({len(fb)} bytes)")
+    attempt("facilities", fac)
+    def scada():
+        import csv
+        st_, hd, body, dt = get(base + "facility-scada-csv/")
+        files = re.findall(r'href="([^"]+\.csv)"', body.decode("utf-8", "replace"), re.I)
+        log(f"- facility-scada-csv/: {len(files)} files; last {files[-2:]}")
+        f = files[-2]   # the last complete month
+        st_, hd, fb, dt = get(urllib.parse.urljoin(base + "facility-scada-csv/", f), timeout=300)
+        rows = list(csv.reader(io.StringIO(fb.decode("utf-8-sig", "replace"))))
+        hdr = rows[0]
+        log(f"  {f.rsplit('/', 1)[-1]}: {len(fb)} bytes, {len(rows)} rows; header {hdr}")
+        for r in rows[1:3]:
+            log("   " + ",".join(r)[:250])
+        ki = {h: i for i, h in enumerate(hdr)}
+        code = next(h for h in hdr if "Facility Code" in h)
+        mwh = next((h for h in hdr if "MWh" in h), None)
+        mw = next((h for h in hdr if "Quantity" in h or "MW" in h), None)
+        agg = {}
+        for r in rows[1:]:
+            if len(r) < len(hdr):
+                continue
+            a = agg.setdefault(r[ki[code]], [0.0, 0.0, 0.0, 0])
+            e = float(r[ki[mwh]] or 0) if mwh else 0.0
+            a[0] += max(e, 0); a[1] += min(e, 0); a[2] = max(a[2], e); a[3] += 1
+        out = "facility,mwh_pos,mwh_neg,max_interval_mwh,intervals\n" + "".join(f"{k},{v[0]:.1f},{v[1]:.1f},{v[2]:.2f},{v[3]}\n" for k, v in sorted(agg.items(), key=lambda kv: -kv[1][0]))
+        save("wem_facility_energy.csv", out.encode())
+        log(f"  {len(agg)} facilities; total {sum(v[0] for v in agg.values()) / 1000:.0f} GWh; saved wem_facility_energy.csv (energy column {mwh!r}, MW column {mw!r})")
+    attempt("facility-scada", scada)
+
+
 def main():
     log(f"# APAC source check {datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC")
     which = sys.argv[1] if len(sys.argv) > 1 else "gen"
-    fns = {"gen": (jkm, gen_nem, gen_wem, gen_nz, gen_sg), "prices": (jepx, nem, wem, nz, sg, ecb), "nemscada": (nem_scada,)}[which]
+    fns = {"gen": (jkm, gen_nem, gen_wem, gen_nz, gen_sg), "prices": (jepx, nem, wem, nz, sg, ecb), "nemscada": (nem_scada,), "wafac": (wa_fac,)}[which]
     for fn in fns:
         try:
             fn()
