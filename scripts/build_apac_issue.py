@@ -594,6 +594,7 @@ def build(D, out_dir, pdf, skip_done=False):
     li = lambda xs: "".join(f"<li>{html.escape(x)}</li>" for x in xs)   # noqa: E731
     n_ctry = len({D_.meta[z]["country"] for z in L})
     pdf_name = f"asia-pacific-spot-price-daily-{D}.pdf"
+    stamp = datetime.now(ZoneInfo("Europe/Helsinki")).strftime("%Y%m%d%H%M")   # a rebuilt PDF gets a fresh link, past any cache
     title = f"Asia-Pacific Spot Price Daily · {WDAYS[Dd.weekday()]} {Dd.day} {MONTHS[Dd.month - 1]} {Dd.year}"
     pub = Dd + timedelta(days=1)
 
@@ -689,7 +690,7 @@ footer a {{ color: var(--muted); }}
 <main>
 <header>
   <div><div class="wordmark">Asia-Pacific Spot Price <span>Daily</span></div><div class="date">{html.escape(WDAYS[Dd.weekday()])} {Dd.day} {MONTHS[Dd.month - 1]} {Dd.year} · each market's local delivery day · {len(L)} price zones, {n_ctry} countries · published {WDAYS[pub.weekday()][:3]} {pub.day} {MONS[pub.month - 1]}</div></div>
-  <div class="actions"><a href="{pdf_name}">Download PDF</a><a href="../">All issues</a><a href="../../daily/">European Spot Price Daily</a></div>
+  <div class="actions"><a href="{pdf_name}?v={stamp}">Download PDF</a><a href="../">All issues</a><a href="../../daily/">European Spot Price Daily</a></div>
 </header>
 {('<div class="status">' + html.escape('. '.join(stat)) + '.</div>') if stat else ''}
 
@@ -811,7 +812,10 @@ def write_archive(out_dir):
 
     def links(d, meta):
         pdf = meta.get("pdf")
-        return f'<a href="{d}/">Read</a>' + (f'<a href="{d}/{html.escape(pdf)}">PDF</a>' if pdf and os.path.exists(os.path.join(out_dir, d, pdf)) else "")
+        v = re.sub(r"\D", "", meta.get("built", ""))[:12]
+        q = f"?v={v}" if v else ""
+        return (f'<a href="{d}/{q}">Read</a>' + (f'<a href="{d}/{html.escape(pdf)}{q}">PDF</a>'
+                if pdf and os.path.exists(os.path.join(out_dir, d, pdf)) else ""))
 
     body = []
     if issues:
