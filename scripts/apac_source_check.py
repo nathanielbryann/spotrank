@@ -1001,10 +1001,89 @@ def jkm_modes():
     attempt("no mode", c)
 
 
+# ---------------------------------------------------------------- Japan: area supply-demand actuals (generation by source)
+JP_PORTALS = [
+    ("Hokkaido", ["https://denkiyoho.hepco.co.jp/area_download.html", "https://denkiyoho.hepco.co.jp/"]),
+    ("Tohoku", ["https://setsuden.nw.tohoku-epco.co.jp/download.html", "https://setsuden.nw.tohoku-epco.co.jp/graph.html"]),
+    ("Tokyo", ["https://www.tepco.co.jp/forecast/html/area_jukyu-j.html"]),
+    ("Chubu", ["https://powergrid.chuden.co.jp/denkiyoho/"]),
+    ("Hokuriku", ["https://www.rikuden.co.jp/nw/denki-yoho/index.html"]),
+    ("Kansai", ["https://www.kansai-td.co.jp/denkiyoho/index.html"]),
+    ("Chugoku", ["https://www.energia.co.jp/nw/jukyuu/"]),
+    ("Shikoku", ["https://www.yonden.co.jp/nw/denkiyoho/index.html"]),
+    ("Kyushu", ["https://www.kyuden.co.jp/td_power_usages/pc.html"]),
+]
+JP_PAGE = re.compile(r"需給実績|jukyu|juyo|jyukyu|download|ダウンロード|実績|eria|area", re.I)
+JP_FILE = re.compile(r"\.(csv|zip|xlsx?)(\?|$)", re.I)
+
+
+def jp_text(body):
+    for enc in ("utf-8", "cp932"):
+        try:
+            return body.decode(enc)
+        except UnicodeDecodeError:
+            pass
+    return body.decode("utf-8", "replace")
+
+
+def jp_links(base, html_):
+    out = []
+    for m in re.finditer(r'<a\b[^>]*href=["\']([^"\'#]+)["\'][^>]*>(.*?)</a>', html_, re.I | re.S):
+        txt = html.unescape(re.sub(r"<[^>]+>|\s+", " ", m.group(2))).strip()
+        out.append((urllib.parse.urljoin(base, m.group(1).strip()), txt))
+    return out
+
+
+def jp_gen():
+    section("Japan: area supply-demand actuals (エリア需給実績) at the nine grid companies")
+    for area, starts in JP_PORTALS:
+        files, seen, queue = {}, set(), [(u, 0) for u in starts]
+        host = urllib.parse.urlparse(starts[0]).hostname
+        pages = 0
+        while queue and pages < 14:
+            url, depth = queue.pop(0)
+            if url in seen:
+                continue
+            seen.add(url)
+            try:
+                st_, hd, body, dt = get(url, timeout=40, headers={"Accept": "text/html", "Accept-Language": "ja,en;q=0.5"})
+            except Exception as e:  # noqa
+                log(f"- {area}: {url} FAILED {type(e).__name__}: {str(e)[:120]}")
+                continue
+            pages += 1
+            t = jp_text(body)
+            title = re.search(r"<title>(.*?)</title>", t, re.I | re.S)
+            links = jp_links(url, t)
+            log(f"- {area}: {url} HTTP {st_} {len(body)} bytes, title {html.unescape(title.group(1)).strip()[:50] if title else ''!r}, {len(links)} links")
+            for u, txt in links:
+                if JP_FILE.search(u):
+                    files.setdefault(u, txt)
+                elif depth < 2 and urllib.parse.urlparse(u).hostname == host and (JP_PAGE.search(u) or JP_PAGE.search(txt)) and u not in seen:
+                    queue.append((u, depth + 1))
+        cand = sorted(files.items(), key=lambda kv: (not re.search(r"需給実績|jukyu|eria_jukyu|area_jukyu|jyukyu", kv[0] + kv[1], re.I),
+                                                     not re.search(r"2026|202611|202612|2025", kv[0] + kv[1]), kv[0]))
+        log(f"  {area}: {len(files)} file links; first 12: " + " | ".join(f"{t[:24]} <{u[-70:]}>" for u, t in cand[:12]))
+        for u, txt in cand[:2]:
+            def a(u=u):
+                st_, hd, fb, dt = get(u, timeout=90)
+                if u.lower().split("?")[0].endswith(".zip"):
+                    z = zipfile.ZipFile(io.BytesIO(fb))
+                    names = z.namelist()
+                    log(f"  {u[-70:]}: zip {len(fb)} bytes, {len(names)} files: {names[:4]}")
+                    fb = z.read(names[-1])
+                tx = jp_text(fb)
+                lines = tx.splitlines()
+                log(f"  {u[-70:]}: {len(fb)} bytes, {len(lines)} lines; head:")
+                for ln in lines[:4]:
+                    log("    " + ln[:330])
+                log("    ... " + (lines[-1][:200] if lines else ""))
+            attempt(u, a)
+
+
 def main():
     log(f"# APAC source check {datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC")
     which = sys.argv[1] if len(sys.argv) > 1 else "gen"
-    fns = {"gen": (jkm, gen_nem, gen_wem, gen_nz, gen_sg), "prices": (jepx, nem, wem, nz, sg, ecb), "nemscada": (nem_scada,), "wafac": (wa_fac,), "wadpv": (wa_dpv,), "china": (cn_discover, cn_sites), "chinatwo": (cn_explore,), "chinathree": (cn_stategrid,), "jkmmodes": (jkm_modes,)}[which]
+    fns = {"gen": (jkm, gen_nem, gen_wem, gen_nz, gen_sg), "prices": (jepx, nem, wem, nz, sg, ecb), "nemscada": (nem_scada,), "wafac": (wa_fac,), "wadpv": (wa_dpv,), "china": (cn_discover, cn_sites), "chinatwo": (cn_explore,), "chinathree": (cn_stategrid,), "jkmmodes": (jkm_modes,), "jpgen": (jp_gen,)}[which]
     for fn in fns:
         try:
             fn()
