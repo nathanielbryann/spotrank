@@ -644,10 +644,36 @@ def wa_fac():
     attempt("facility-scada", scada)
 
 
+def wa_dpv():
+    section("WEM rooftop solar estimates")
+    base = "https://data.wa.aemo.com.au/public/public-data/datafiles/"
+    for d in ("estimated-dpv-csv", "distributed-pv", "operational-demand-withdrawal-csv"):
+        def a(d=d):
+            st_, hd, body, dt = get(base + d + "/")
+            items = [i.rstrip("/").rsplit("/", 1)[-1] for i in re.findall(r'href="([^"]+)"', body.decode("utf-8", "replace"), re.I)][1:]
+            log(f"- {d}/: {len(items)} entries; first {items[:3]}; last {items[-3:]}")
+            files = [i for i in re.findall(r'href="([^"]+)"', body.decode("utf-8", "replace"), re.I) if re.search(r"\.(csv|json|zip)$", i, re.I)]
+            if not files:
+                subs = [i for i in re.findall(r'href="([^"]+)"', body.decode("utf-8", "replace"), re.I)[1:] if i.endswith("/")]
+                if subs:
+                    st_, hd, b2, dt = get(urllib.parse.urljoin(base + d + "/", subs[-1]))
+                    files = [urllib.parse.urljoin(subs[-1], i) for i in re.findall(r'href="([^"]+)"', b2.decode("utf-8", "replace"), re.I) if re.search(r"\.(csv|json|zip)$", i, re.I)]
+                    log(f"  {subs[-1]}: {len(files)} files; last {files[-3:]}")
+            if files:
+                st_, hd, fb, dt = get(urllib.parse.urljoin(base + d + "/", files[-1]), timeout=300)
+                if files[-1].lower().endswith(".zip"):
+                    z = zipfile.ZipFile(io.BytesIO(fb)); fb = z.read(z.namelist()[0])
+                lines = fb.decode("utf-8-sig", "replace").splitlines()
+                log(f"  sample {files[-1].rsplit('/', 1)[-1]} ({len(fb)} bytes, {len(lines)} lines):")
+                for ln in lines[:5] + lines[-2:]:
+                    log("   " + ln[:300])
+        attempt(d, a)
+
+
 def main():
     log(f"# APAC source check {datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC")
     which = sys.argv[1] if len(sys.argv) > 1 else "gen"
-    fns = {"gen": (jkm, gen_nem, gen_wem, gen_nz, gen_sg), "prices": (jepx, nem, wem, nz, sg, ecb), "nemscada": (nem_scada,), "wafac": (wa_fac,)}[which]
+    fns = {"gen": (jkm, gen_nem, gen_wem, gen_nz, gen_sg), "prices": (jepx, nem, wem, nz, sg, ecb), "nemscada": (nem_scada,), "wafac": (wa_fac,), "wadpv": (wa_dpv,)}[which]
     for fn in fns:
         try:
             fn()
