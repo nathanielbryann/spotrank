@@ -774,10 +774,109 @@ def cn_sites():
     save("china_xhr.json", json.dumps(caps_all, ensure_ascii=False, indent=1).encode())
 
 
+def cn_explore():
+    """Round 2: open the public disclosure pages found in round 1 and click through to spot prices, logging the data requests."""
+    section("China round 2: public disclosure pages")
+    from playwright.sync_api import sync_playwright
+    PAGES = [
+        ("Southern region disclosure (DMZ)", "https://ifdl.poweremarket.com/supt/sr/dmz/mm/info/infoDisclosureAppMain.html?exchangeCode=",
+         ["现货", "出清", "价格", "电价", "日前", "实时", "市场运行", "公众信息"]),
+        ("Southern spot trading system", "https://spot.poweremarket.com/uptspot", ["信息", "披露", "现货", "价格"]),
+        ("Beijing PX platform", "https://pmos.sgcc.com.cn/#/outNet", ["信息披露", "现货", "出清", "价格", "公众"]),
+        ("Shanxi platform", "https://pmos.sx.sgcc.com.cn/#/outNet", ["信息披露", "现货", "出清", "价格", "公众"]),
+        ("Shandong platform", "https://pmos.sd.sgcc.com.cn/#/outNet", ["信息披露", "现货", "出清", "价格"]),
+        ("Gansu platform", "https://pmos.gs.sgcc.com.cn/#/outNet", ["信息披露", "现货", "出清", "价格"]),
+        ("Guangdong PX", "https://pm.gd.csg.cn/", ["信息披露", "现货", "价格"]),
+    ]
+    out = {}
+    with sync_playwright() as p:
+        b = p.chromium.launch(channel="chrome", headless=True)
+        ctx = b.new_context(user_agent=UA, viewport={"width": 1500, "height": 1100}, locale="zh-CN", ignore_https_errors=True)
+        for label, url, words in PAGES:
+            caps = []
+            pg = ctx.new_page()
+
+            def on_resp(r, caps=caps):
+                if r.request.resource_type in ("xhr", "fetch"):
+                    try:
+                        ct = r.headers.get("content-type", "")
+                        body = r.text()[:1500] if ("json" in ct or "text" in ct or "xml" in ct) else ""
+                    except Exception:  # noqa
+                        body, ct = "", ""
+                    caps.append({"url": r.url, "method": r.request.method, "post": (r.request.post_data or "")[:400],
+                                 "status": r.status, "type": ct, "body": body})
+            pg.on("response", on_resp)
+            t0 = time.time()
+            try:
+                resp = pg.goto(url, wait_until="domcontentloaded", timeout=90000)
+                try:
+                    pg.wait_for_load_state("networkidle", timeout=15000)
+                except Exception:  # noqa
+                    pass
+                text = pg.inner_text("body") if pg.query_selector("body") else ""
+                log(f"- {label}: HTTP {resp.status if resp else '?'} -> {pg.url[:110]} in {time.time() - t0:.1f}s; text {len(text)}; "
+                    f"login words {bool(re.search(r'登录|用户名|密码|验证码', text))}")
+                log("  text: " + re.sub(r"\s+", " ", text)[:700])
+                for c in caps:
+                    if "json" in c["type"]:
+                        log(f"  XHR {c['method']} {c['status']} {c['url'][:150]} {c['post'][:120]!r} -> {c['body'][:220]!r}")
+                clicked = []
+                for w in words:
+                    if len(clicked) >= 6:
+                        break
+                    els = pg.get_by_text(re.compile(w))
+                    try:
+                        n = els.count()
+                    except Exception:  # noqa
+                        n = 0
+                    for i in range(min(n, 3)):
+                        el = els.nth(i)
+                        try:
+                            t = el.inner_text(timeout=2000).strip()[:40]
+                        except Exception:  # noqa
+                            continue
+                        if not t or t in clicked or len(t) > 30:
+                            continue
+                        n0 = len(caps)
+                        try:
+                            with ctx.expect_page(timeout=4000) as newp:
+                                el.click(timeout=4000)
+                            tgt = newp.value
+                            tgt.on("response", on_resp)
+                            try:
+                                tgt.wait_for_load_state("networkidle", timeout=15000)
+                            except Exception:  # noqa
+                                pass
+                        except Exception:  # noqa
+                            tgt = pg
+                            pg.wait_for_timeout(5000)
+                        clicked.append(t)
+                        tx = tgt.inner_text("body") if tgt.query_selector("body") else ""
+                        log(f"  click {t!r} -> {tgt.url[:110]}; text {len(tx)}; login words {bool(re.search(r'登录|用户名|密码|验证码', tx))}; "
+                            + re.sub(r"\s+", " ", tx)[:500])
+                        for c in caps[n0:n0 + 12]:
+                            if "json" in c["type"] or "text/plain" in c["type"]:
+                                log(f"    XHR {c['method']} {c['status']} {c['url'][:150]} {c['post'][:160]!r} -> {c['body'][:300]!r}")
+                        if tgt is not pg:
+                            tgt.close()
+            except Exception as e:  # noqa
+                log(f"- {label}: FAILED after {time.time() - t0:.1f}s {type(e).__name__}: {str(e)[:200]}")
+            out[label] = caps
+            pg.close()
+        b.close()
+    save("china_xhr2.json", json.dumps(out, ensure_ascii=False, indent=1).encode())
+    section("China round 2: plain HTTP to the hosts that timed out in a browser")
+    for u in ("https://pm.gd.csg.cn/", "https://pmos.sd.sgcc.com.cn/", "https://pmos.gs.sgcc.com.cn/", "https://www.kmpex.com/"):
+        def a(u=u):
+            st_, hd, body, dt = get(u, timeout=60, headers={"Accept": "text/html", "Accept-Language": "zh-CN"})
+            log(f"- {u}: HTTP {st_} in {dt:.1f}s, {len(body)} bytes: " + re.sub(r"\s+", " ", body.decode("utf-8", "replace"))[:200])
+        attempt(u, a)
+
+
 def main():
     log(f"# APAC source check {datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC")
     which = sys.argv[1] if len(sys.argv) > 1 else "gen"
-    fns = {"gen": (jkm, gen_nem, gen_wem, gen_nz, gen_sg), "prices": (jepx, nem, wem, nz, sg, ecb), "nemscada": (nem_scada,), "wafac": (wa_fac,), "wadpv": (wa_dpv,), "china": (cn_discover, cn_sites)}[which]
+    fns = {"gen": (jkm, gen_nem, gen_wem, gen_nz, gen_sg), "prices": (jepx, nem, wem, nz, sg, ecb), "nemscada": (nem_scada,), "wafac": (wa_fac,), "wadpv": (wa_dpv,), "china": (cn_discover, cn_sites), "chinatwo": (cn_explore,)}[which]
     for fn in fns:
         try:
             fn()
