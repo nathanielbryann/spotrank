@@ -1,0 +1,660 @@
+{
+ "Shanxi": [
+  {
+   "url": "https://pmos.sx.sgcc.com.cn/px-gateway/GatewayConfig/getGatewayConfig",
+   "post": "",
+   "status": 200,
+   "body": "{\"status\":0,\"message\":\"Success\",\"data\":{\"marketIpMap\":{\"pxf-outnet-PSGCC\":\"https://pmos.sgcc.com.cn\"},\"extendFieldMap\":{\"newRegisterSnUrl\":\"/pxf-proxy-frame/newRegister/creation\",\"registerUserTypeList\":\"[\\\"30\\\",\\\"70\\\",\\\"80\\\",\\\"91\\\"]\",\"authorityFilePasswordShow\":\"true\",\"portalRegisterSnKey\":\"true\",\"newLogoHeight\":\"100\",\"loginMsg\":\"true\",\"QRcodeListRight\":\"[{\\\"src\\\": \\\"/pxf-common-static/new_image/QR_others/12398.jpg\\\",\\\"description\\\": \\\"12398能源监管热线公众号\\\"}, {\\\"src\\\": \\\"/pxf-common-portal/static/img/loginApp.b31ca103.jpg\\\",\\\"description\\\": \\\"12398能源监管热线APP\\\"}]\",\"newLogoShow\":\"true\",\"newRegisterTabButtonShow\":\"false\",\"serviceHotline\":\"0351-8572200/98/99 4001895598\",\"customerLoginShow\":\"true\",\"QRTipRight\":\"能源监管热线:12398\",\"loginCardBook\":\"false\",\"QRcodeListLeft\":\"[{\\\"src\\\": \\\"/pxf-private-static/erweima.png\\\",\\\"description\\\": \\\"交易中心微信公众号\\\"},{\\\"src\\\": \\\"/pxf-common-portal/static/img/tradeApp.e6bd0bac.jpg\\\",\\\"description\\\": \\\"e交易 APP\\\"}]\",\"bayMessage\":\"电力交易平台将于2026年11月28日16:00至2026年11月28日21:00开展安全设备检修，检修期间如有异常，请及时拨打0351-8572299/98。\",\"sxTime\":\"true\",\"customerShow\":\"false\",\"operateFileShow\":\"true\",\"LegalPersonStatusShow\":\"true\",\"footWebsiteData\":\"[{\\\"value\\\":\\\"国家发改委\\\",\\\"href\\\":\\\"http://www.ndrc.gov.cn/\\\"},{\\\"value\\\":\\\"国资委\\\",\\\"href\\\":\\\"http://www.sasac.gov.cn/\\\"},{\\\"value\\\":\\\"国家能源局\\\",\\\"href\\\":\\\"http://www.nea.gov.cn/\\\"},{\\\"value\\\":\\\"12398能源监管热线网站\\\",\\\"href\\\":\\\"https://www.nea.gov.cn/ztzl/12398nyjgrx/index.htm\\\"},{\\\"value\\\":\\\"中国电力企业联合会\\\",\\\"href\\\":\\\"http://www.cec.org.cn/\\\"},{\\\"value\\\":\\\"国家电网公司\\\",\\\"href\\\":\\\"http://www.sgcc.com.cn/\\\"},{\\\"value\\\":\\\"信用中国\\\",\\\"href\\\":\\\"https://www.creditchina.gov.cn/\\\"},{\\\"value\\\":\\\"绿网\\\",\\\"href\\\":\\\"http://www.lvwang.org.cn/\\\"}]\",\"carouselData\":\"[{\\\"title\\\":\\\"零售商城\\\",\\\"imgSrc\\\":\\\"null\\\",\\\"path\\\":\\\"/pxf-phbsx-shop/homePage\\\"},{\\\"title\\\":\\\"企业信用查询\\\",\\\"imgSrc\\\":\\\"null\\\",\\\"path\\\":\\\"/pxf-compliance-sxoutnetcreditrating/enterpriseCreditQueryHome\\\"},{\\\"title\\\":\\\"信息披露\\\",\\\"imgSrc\\\":null,\\\"path\\\":\\\"/pxf-settlement-outnetpub/columnHomeLeftMenuNew\\\"},{\\\"title\\\":\\\"注册公示\\\",\\\"imgSrc\\\":null,\\\"path\\\":\\\"/pxf-service-omarketservice/publicInfo\\\"},{\\\"title\\\":\\\"年度公示\\\",\\\"imgSrc\\\":\\\"null\\\",\\\"path\\\":\\\"/pxf-service-omarketservice/yearPublicInfo\\\"},{\\\"title\\\":\\\"一站式服务\\\",\\\"imgSrc\\\":\\\"null\\\",\\\"path\\\":\\\"/pxf-portal-website-yzsfw/ywbl\\\"}]\",\"infoMaintenance\":\"/pxf-common-authority/infoMaintain/InfoMaintenance\",\"hasRobotMenu\":\"true\",\"newRegisterVersion\":\"v2\",\"tradeImgUrl\":\"/pxf-private-static/erweima.png\",\"customerAddress\":\"https://pmos.sx.sgcc.com.cn/znkf/\",\"newLogoSrc\":\"/pxf-common-static/new_image/newLogo/bannedSecret.jpg\",\"newRegisterKey\":\"true\",\"ServiceUrlJumpKey\":\"\",\"ServiceUrlJumpWhiteList\":\"[\\\"https://pmos.sx.sgcc.com.cn/pxf-phbsx-shop/#/pxf-phbsx-shop/homePage\\\",\\\"https://pmos.sx.sgcc.com.cn/pxf-portal-website/#/home/index\\\",\\\"https://pmos.sx.sgcc.com.cn/pxf-portal-website-yzsfw/#/ywbl\\\",\\\"https://pmos.sx.sgcc.com.cn/psso?service=https://pmos.sx.sgcc.com.cn/pxf-retailsettlement-appeal/#/pxf-retailsettlement-appeal/report/report\\\",\\\"https://pmos.sx.sgcc.com.cn/zn"
+  },
+  {
+   "url": "https://pmos.sx.sgcc.com.cn/px-gateway/GatewayConfig/security",
+   "post": "",
+   "status": 200,
+   "body": "{\"status\":0,\"message\":\"Success\",\"data\":{\"request\":{\"encrypt\":{\"enabled\":false,\"tsCheck\":true,\"tsTimeout\":\"PT2M\",\"passPaths\":[]}},\"response\":{\"sign\":{\"enabled\":false,\"timeout\":60,\"version\":\"v1\",\"passPaths\":[]},\"decrypt\":{\"enabled\":false,\"passPaths\":[]}}}}"
+  },
+  {
+   "url": "https://pmos.sx.sgcc.com.cn/px-common-authority/marketMapping/selectByCondition",
+   "post": "{\"data\":{\"marketName\":\"\",\"newMarketCode\":\"\",\"newUrl\":\"\",\"oldUrl\":\"\"},\"pageInfo\":{\"pageSizes1\":[\"20\",\"50\",\"100\",\"200\",\"500\",\"1000\"],\"pageSizes\":[20,50,100,200,500,1000],\"pageSize\":100,\"pageNum\":1}}",
+   "status": 200,
+   "body": "{\"status\":0,\"message\":\"Success\",\"data\":{\"total\":49,\"list\":[{\"newMarketCode\":\"PCSGD\",\"marketName\":\"广东\",\"oldMarketCode\":null,\"oldUrl\":null,\"oldEnabled\":null,\"newUrl\":null,\"newDomainName\":null,\"newEnabled\":null,\"inNetUrl\":null,\"inNetDomainName\":null},{\"newMarketCode\":\"PCSGX\",\"marketName\":\"广西\",\"oldMarketCode\":null,\"oldUrl\":null,\"oldEnabled\":null,\"newUrl\":null,\"newDomainName\":null,\"newEnabled\":null,\"inNetUrl\":null,\"inNetDomainName\":null},{\"newMarketCode\":\"PCSGZ\",\"marketName\":\"贵州\",\"oldMarketCode\":null,\"oldUrl\":null,\"oldEnabled\":null,\"newUrl\":null,\"newDomainName\":null,\"newEnabled\":null,\"inNetUrl\":null,\"inNetDomainName\":null},{\"newMarketCode\":\"PCSHN\",\"marketName\":\"海南\",\"oldMarketCode\":null,\"oldUrl\":null,\"oldEnabled\":null,\"newUrl\":null,\"newDomainName\":null,\"newEnabled\":null,\"inNetUrl\":null,\"inNetDomainName\":null},{\"newMarketCode\":\"PCSPG\",\"marketName\":\"南网\",\"oldMarketCode\":null,\"oldUrl\":null,\"oldEnabled\":null,\"newUrl\":null,\"newDomainName\":null,\"newEnabled\":null,\"inNetUrl\":null,\"inNetDomainName\":null},{\"newMarketCode\":\"PCSYN\",\"marketName\":\"云南\",\"oldMarketCode\":null,\"oldUrl\":null,\"oldEnabled\":null,\"newUrl\":null,\"newDomainName\":null,\"newEnabled\":null,\"inNetUrl\":null,\"inNetDomainName\":null},{\"newMarketCode\":\"PDBJL\",\"marketName\":\"吉林\",\"oldMarketCode\":null,\"oldUrl\":null,\"oldEnabled\":null,\"newUrl\":null,\"newDomainName\":\"https://pmos.jl.sgcc.com.cn\",\"newEnabled\":null,\"inNetUrl\":null,\"inNetDomainName\":null},{\"newMarketCode\":\"PDBLJ\",\"marketName\":\"黑龙江\",\"oldMarketCode\":null,\"oldUrl\":null,\"oldEnabled\":null,\"newUrl\":null,\"newDomainName\":\"https://pmos.hl.sgcc.com.cn/\",\"newEnabled\":null,\"inNetUrl\":null,\"inNetDomainName\":null},{\"newMarketCode\":\"PDBLN\",\"marketName\":\"辽宁\",\"oldMarketCode\":null,\"oldUrl\":null,\"oldEnabled\":null,\"newUrl\":null,\"newDomainName\":\"https://pmos.ln.sgcc.com.cn/\",\"newEnabled\":null,\"inNetUrl\":null,\"inNetDomainName\":null},{\"newMarketCode\":\"PDBMD\",\"marketName\":\"蒙东\",\"oldMarketCode\":null,\"oldUrl\":null,\"oldEnabled\":null,\"newUrl\":null,\"newDomainName\":\"https://pmos.md.sgcc.com.cn\",\"newEnabled\":null,\"inNetUrl\":null,\"inNetDomainName\":null},{\"newMarketCode\":\"PHBBJ\",\"marketName\":\"首都\",\"oldMarketCode\":null,\"oldUrl\":null,\"oldEnabled\":null,\"newUrl\":null,\"newDomainName\":\"https://pmos.bj.sgcc.com.cn\",\"newEnabled\":null,\"inNetUrl\":null,\"inNetDomainName\":null},{\"newMarketCode\":\"PHBHB\",\"marketName\":\"河北\",\"oldMarketCode\":null,\"oldUrl\":null,\"oldEnabled\":null,\"newUrl\":null,\"newDomainName\":\"https://pmos.he.sgcc.com.cn\",\"newEnabled\":null,\"inNetUrl\":null,\"inNetDomainName\":null},{\"newMarketCode\":\"PHBJB\",\"marketName\":\"冀北\",\"oldMarketCode\":null,\"oldUrl\":null,\"oldEnabled\":null,\"newUrl\":null,\"newDomainName\":\"https://pmos.jibei.sgcc.com.cn\",\"newEnabled\":null,\"inNetUrl\":null,\"inNetDomainName\":null},{\"newMarketCode\":\"PHBSD\",\"marketName\":\"山东\",\"oldMarketCode\":null,\"oldUrl\":null,\"oldEnabled\":null,\"newUrl\":null,\"newDomainName\":\"https://pmos.sd.sgcc.com.cn\",\"newEnabled\":null,\"inNetUrl\":null,\"inNetDomainName\":null},{\"newMarketCode\":\"PHBSX\",\"marketName\":\"山西\",\"oldMarketCode\":null,\"oldUrl\":null,\"oldEnabled"
+  },
+  {
+   "url": "https://pmos.sx.sgcc.com.cn/px-common-authcenter/auth/v2/verifyType/get",
+   "post": "{}",
+   "status": 200,
+   "body": "{\"status\":0,\"message\":\"Success\",\"data\":2,\"success\":true}"
+  },
+  {
+   "url": "https://pmos.sx.sgcc.com.cn/px-common-authcenter/auth/v2/captcha/get",
+   "post": "{\"captchaType\":\"blockPuzzle\"}",
+   "status": 200,
+   "body": "{\"status\":0,\"message\":\"Success\",\"data\":{\"repCode\":\"0000\",\"repMsg\":null,\"repData\":{\"captchaId\":null,\"projectCode\":null,\"captchaType\":null,\"captchaOriginalPath\":null,\"captchaFontType\":null,\"captchaFontSize\":null,\"secretKey\":\"BWvyMSEL7RUWiHv7\",\"originalImageBase64\":\"iVBORw0KGgoAAAANSUhEUgAAATYAAACbCAIAAABnKyB6AACAAElEQVR42jS7d3Cb1539DZLo5UHvvffeeycKCaITBEAQIArBTooUSXVZxbJk2ZK7LSeO07NZZ5NNNtm0zSbxptqxY1uObMvqoiSKokTJ8v7/Psz+3pkzdy7KxQxIfr7nHPABpLonV1nK1qdzrfFMO5+YzCZ2jQztbxX21gaemikeXEjkRxWeUaajRrUV8K48PTgm75+0RKeskUlbsG0Pdu3+ebt/0RSc18QX1Kl57WBXmRhXhBvSxKKpdCQ4ejpeOx3JHTTGV5iFJ8ndNwjdb/W1vgapvw6pnoNUX+sb/wq+eLavcAaSexpSPcOonfLkD5Sz+4q5Q/rYHqSjAzM0exWjfeKRXmkNIqtC5HmYpkx0z8ocszJ7VxSaksRnZclJSajOseYIukG0ZQQwjiHUFYhkGCItQBTZHsUQRJeFOKoo/RjROIa2taDWDsQ53euYRhvrWP0I2ToisObFphRPm8Cp+vuU/VD1IFKdhRpLPY4azDOK9ZZojjRTn6CLgyReiMrx4zVJpr8si1dVyWGVLy1UOAkCBVypA7whWqlAnq1i9rUIe2aYU/O8yqIyt2ZLHfIMHPMPHXUl9jsie/vjR0vZU2PVZyqFM9Xs08PDJ3LVY+nasUzpiaHIkt85azVOapRNkWJCbpvWu6cM9pbaVBErE3R+mCAOk1utwDPThddmy6/OlV6by3xnb/ntl3a/0O0/3Qyd7cbPTg/+5tzKr89Uf/VU9Z1zSx9//8kfPNk+UHC+PlPenfannMpUIUDVMdgGLlVNp8hpOD4exUBh6Cg8E41noQE2BuAABB6RxKOQuTui8KlELpkqpNLENLKMRVHxGDoRXS1iaiV0jZAq59LkXIqMRZRQcWIqWkgB+BSATcQy8BgOEcklovkUnIiOEzMIMhxNR5L55Jp+gyautwyZhW4+IEVRZASyCE8RIgl8NEFAJCmpNAdNEGVosxJ30R5I99t9XrPDojVYlRqHyRVwDvqC4x5P2+Jq26xjTlPZahjWGAs2WzEcqebTzdFsp2yJmYgyNFEKw8phKA0aMOCpFirDxmZYuTQdg6qk0JRkpprK17A5ciZNSKHwyEQuEc/GE7gAwMHh2FiiiEBR0mhaJkVNw0oABBcJ5yAQbDicAYNS+0AhqH1ISh+cAoVTYCg6EsGAw+kwOLMPxe0jStEULZ6kBfAqDF6BJ6lIZDWVKCPjhACCheil9PQRIXAKGsUnAjIKXkECpHBHFrXyDHr1JHTPSeLaCcHKUfHsHsnCfiMkP2lMd6z5dnByerieTdQTsalCaq2Z2zMan0oYji4Pletq/xjbWafby3RXgeMrSqJ1fX/XFJoyeTsmz5TROwdK55uSBzrC/pYg3hQmmsJIWxjfrR0+GqicildP+vNPiOpn6LNv4Ltv9DXfgLS/2jN+DtL+OmTyO8ixl7ClU72VZyCd1+Ddl9WVI0OpPeWhvaXsQaNvsdc6ATO1YYpRmLQCk4OIlmDiLNrc4nvmtfYZpWNKHtmlSa/pC3vNQ7s07jpLkwWMZbytidXXetRViKoEUeR75RmIMgMxlXtNDZh5vNcx0eOchDimIc45uLmJ1hYAY4ZrTLENAxjjAEwX61OEoMoYUpeBmUYgjhrEVelz5wHHAE0Vxgt9eLYbz/ORzIP8cEkZKSr8aZEhSOXrYFIV3Otj5EZEE1PitXneoUXu6gJvepE/sqSILxlCe6zBg47oflN41RLeE0kcG86fHhs7Uyk+X888UymeHB45likcHMgeSEZ3hx1TdvOETtuUy8YlhqbS1tFZOlpjTabN8iUDTGmcXqnYX1qsPllNHilHjleDL04nf/5M98Wp0Kmm8/np8GtLqV+9NPvnNyYvfHP3++cW7vzyhV89N3+qEf3O3omDlYFmyhtMmEkqCllJISkoJDkZEOCwHAyWhcHQkKBwzB1ESXwyRUCj8HZEZJPBFSSWJqTTlXy6RsQzKYUWLU+vZKpFDJWAJuNQJEyymI4R4VFCDEaAxvCRgBRD1BIpVgbbzRMGJeKQVBRggVL2K3QDOvOQURdTMfQkAgiSBE8AERWgqWIcRUFi2tiCiFiZUbvKLs+gy263GTQmlUYjEipFIq1EoVfaNK6C3T6it45ojUWdJi1XJHnSiFAWVBnjDmfab4yaWVoqQY4kKZE4JRzQo4kGPM1KZzt5bAufrmWS5WSSCE+TEFlSKlvKogloODqApeFwDADHwuNARHlYggjAy0h4ORknJaCEaDgHhuTAECwQQhhIIygkFYqgQmHgykCgOSgMF43mIJFsKJINwYuRJDWOpAGIalBEsoZC1tDIahogIyD5KBgbDp5CC7AEDZ1q5LLMbFUIMXuctHIK2HNEu/dwfPlQePWYbe8p2eFnWJBIhRKqccNV9eRctpVPTOfSc5XsnomR1cbAVNqx1E4WR039E5rAlMoxJnUVpN60NFzRhHfu0fi6Oi+4zmh80yp/W+YbE/hHuaE6r78tiC0ok3vMhWPe8tO+kVPq5ovchTcps2/AOq9BGy+jS08jWy8TVn5A2fWvhOpZaP1ZxMLr1LlzvLFT5vzBQmpffmh/qn9Z7p6B2Cdh+mavsgpTjcJBY5SnsaphpnvW4F60uhatnkVTbK89d8g1/IQ3d8AZmlNpqwxNGbC1cMaxHv0oRFvpUZf6VKU+RQGiKUGMjR7TOMTegbhBPmcgzlmY"
+  },
+  {
+   "url": "https://pmos.sx.sgcc.com.cn/px-common-authcenter/sso/token",
+   "post": "",
+   "status": 200,
+   "body": "{\"status\":0,\"message\":\"Success\",\"data\":null}"
+  },
+  {
+   "url": "https://pmos.sx.sgcc.com.cn/px-common-authcenter/sso/token",
+   "post": "",
+   "status": 200,
+   "body": "{\"status\":0,\"message\":\"Success\",\"data\":null}"
+  },
+  {
+   "url": "https://pmos.sx.sgcc.com.cn/px-common-authcenter/sso/token",
+   "post": "",
+   "status": 200,
+   "body": "{\"status\":0,\"message\":\"Success\",\"data\":null}"
+  },
+  {
+   "url": "https://pmos.sx.sgcc.com.cn/px-common-authcenter/sso/token",
+   "post": "",
+   "status": 200,
+   "body": "{\"status\":0,\"message\":\"Success\",\"data\":null}"
+  },
+  {
+   "url": "https://pmos.sx.sgcc.com.cn/px-common-authcenter/sso/token",
+   "post": "",
+   "status": 200,
+   "body": "{\"status\":0,\"message\":\"Success\",\"data\":null}"
+  },
+  {
+   "url": "https://pmos.sx.sgcc.com.cn/px-common-authcenter/sso/token",
+   "post": "",
+   "status": 200,
+   "body": "{\"status\":0,\"message\":\"Success\",\"data\":null}"
+  },
+  {
+   "url": "https://pmos.sx.sgcc.com.cn/px-common-authcenter/sso/token",
+   "post": "",
+   "status": 200,
+   "body": "{\"status\":0,\"message\":\"Success\",\"data\":null}"
+  },
+  {
+   "url": "https://pmos.sx.sgcc.com.cn/px-common-authcenter/sso/token",
+   "post": "",
+   "status": 200,
+   "body": "{\"status\":0,\"message\":\"Success\",\"data\":null}"
+  },
+  {
+   "url": "https://pmos.sx.sgcc.com.cn/px-common-authcenter/sso/token",
+   "post": "",
+   "status": 200,
+   "body": "{\"status\":0,\"message\":\"Success\",\"data\":null}"
+  },
+  {
+   "url": "https://pmos.sx.sgcc.com.cn/px-common-authcenter/sso/token",
+   "post": "",
+   "status": 200,
+   "body": "{\"status\":0,\"message\":\"Success\",\"data\":null}"
+  },
+  {
+   "url": "https://pmos.sx.sgcc.com.cn/px-common-authcenter/sso/token",
+   "post": "",
+   "status": 200,
+   "body": "{\"status\":0,\"message\":\"Success\",\"data\":null}"
+  },
+  {
+   "url": "https://pmos.sx.sgcc.com.cn/px-common-authcenter/sso/token",
+   "post": "",
+   "status": 200,
+   "body": "{\"status\":0,\"message\":\"Success\",\"data\":null}"
+  },
+  {
+   "url": "https://pmos.sx.sgcc.com.cn/px-common-authcenter/sso/token",
+   "post": "",
+   "status": 200,
+   "body": "{\"status\":0,\"message\":\"Success\",\"data\":null}"
+  },
+  {
+   "url": "https://pmos.sx.sgcc.com.cn/px-common-authcenter/auth/v2/information",
+   "post": "{}",
+   "status": 200,
+   "body": "{\"status\":0,\"message\":\"Success\",\"data\":null,\"success\":true}"
+  },
+  {
+   "url": "https://pmos.sx.sgcc.com.cn/px-common-authcenter/auth/v2/information",
+   "post": "{}",
+   "status": 200,
+   "body": "{\"status\":0,\"message\":\"Success\",\"data\":null,\"success\":true}"
+  },
+  {
+   "url": "https://pmos.sx.sgcc.com.cn/px-common-authcenter/sso/token",
+   "post": "",
+   "status": 200,
+   "body": "{\"status\":0,\"message\":\"Success\",\"data\":null}"
+  },
+  {
+   "url": "https://pmos.sx.sgcc.com.cn/px-settlement-infpubquery/ipProvinceUrl/queryProvinceUrlList",
+   "post": "{}",
+   "status": 200,
+   "body": "{\"status\":0,\"message\":\"Success\",\"data\":[{\"marketName\":\"北京\",\"menuPath\":\"/pxf-settlement-outnetpub/columnHomeLeftMenuNew\",\"menuName\":\"综合查询\",\"loginMarketId\":\"PSGCC\",\"jumpLinkAddress\":\"http://pmos.sgcc.com.cn\",\"marketId\":\"PSGCC\"},{\"marketName\":\"华北\",\"menuPath\":\"/pxf-settlement-outnetpub/columnHomeLeftMenuNew\",\"menuName\":\"综合查询\",\"loginMarketId\":\"PSGCC\",\"jumpLinkAddress\":\"http://pmos.sgcc.com.cn\",\"marketId\":\"PSGHB\"},{\"marketName\":\"华东\",\"menuPath\":\"/pxf-settlement-outnetpub/columnHomeLeftMenuNew\",\"menuName\":\"综合查询\",\"loginMarketId\":\"PSGCC\",\"jumpLinkAddress\":\"http://pmos.sgcc.com.cn\",\"marketId\":\"PSGHD\"},{\"marketName\":\"华中\",\"menuPath\":\"/pxf-settlement-outnetpub/columnHomeLeftMenuNew\",\"menuName\":\"综合查询\",\"loginMarketId\":\"PSGCC\",\"jumpLinkAddress\":\"http://pmos.sgcc.com.cn\",\"marketId\":\"PSGHZ\"},{\"marketName\":\"东北\",\"menuPath\":\"/pxf-settlement-outnetpub/columnHomeLeftMenuNew\",\"menuName\":\"综合查询\",\"loginMarketId\":\"PSGCC\",\"jumpLinkAddress\":\"http://pmos.sgcc.com.cn\",\"marketId\":\"PSGDB\"},{\"marketName\":\"西北\",\"menuPath\":\"/pxf-settlement-outnetpub/columnHomeLeftMenuNew\",\"menuName\":\"综合查询\",\"loginMarketId\":\"PSGCC\",\"jumpLinkAddress\":\"http://pmos.sgcc.com.cn\",\"marketId\":\"PSGXB\"},{\"marketName\":\"西南\",\"menuPath\":\"/pxf-settlement-outnetpub/columnHomeLeftMenuNew\",\"menuName\":\"综合查询\",\"loginMarketId\":\"PSGCC\",\"jumpLinkAddress\":\"http://pmos.sgcc.com.cn\",\"marketId\":\"PSGXN\"},{\"marketName\":\"首都\",\"menuPath\":\"/pxf-settlement-outnetpub/columnHomeLeftMenuNew\",\"menuName\":\"综合查询\",\"loginMarketId\":\"PHBBJ\",\"jumpLinkAddress\":\"https://pmos.bj.sgcc.com.cn\",\"marketId\":\"PHBBJ\"},{\"marketName\":\"天津\",\"menuPath\":\"/pxf-settlement-outnetpub/columnHomeLeftMenuNew\",\"menuName\":\"综合查询\",\"loginMarketId\":\"PHBTJ\",\"jumpLinkAddress\":\"http://60.28.54.26\",\"marketId\":\"PHBTJ\"},{\"marketName\":\"冀北\",\"menuPath\":\"/pxf-settlement-outnetpub/columnHomeLeftMenuNew\",\"menuName\":\"综合查询\",\"loginMarketId\":\"PHBJB\",\"jumpLinkAddress\":\"https://pmos.jibei.sgcc.com.cn\",\"marketId\":\"PHBJB\"},{\"marketName\":\"河北\",\"menuPath\":\"/pxf-settlement-outnetpub/columnHomeLeftMenuNew\",\"menuName\":\"综合查询\",\"loginMarketId\":\"PHBHB\",\"jumpLinkAddress\":\"https://pmos.he.sgcc.com.cn\",\"marketId\":\"PHBHB\"},{\"marketName\":\"山西\",\"menuPath\":\"/pxf-settlement-outnetpub/columnHomeLeftMenuNew\",\"menuName\":\"综合查询\",\"loginMarketId\":\"PHBSX\",\"jumpLinkAddress\":\"https://pmos.sx.sgcc.com.cn\",\"marketId\":\"PHBSX\"},{\"marketName\":\"山东\",\"menuPath\":\"/pxf-settlement-outnetpub/columnHomeLeftMenuNew\",\"menuName\":\"综合查询\",\"loginMarketId\":\"PHBSD\",\"jumpLinkAddress\":\"https://pmos.sd.sgcc.com.cn\",\"marketId\":\"PHBSD\"},{\"marketName\":\"上海\",\"menuPath\":\"/pxf-settlement-outnetpub/columnHomeLeftMenuNew\",\"menuName\":\"综合查询\",\"loginMarketId\":\"PHDSH\",\"jumpLinkAddress\":\"https://pmos.sh.sgcc.com.cn:20080\",\"marketId\":\"PHDSH\"},{\"marketName\":\"江苏\",\"menuPath\":\"/pxf-settlement-outnetpub/columnHomeLeftMenuNew\",\"menuName\":\"综合查询\",\"loginMarketId\":\"PHDJS\",\"jumpLinkAddress\":\"https://pmos.js.sgcc.com.cn\",\"marketId\":\"PHDJS\"},{\"marketName\":\"浙江\",\"menuPath\":\"/platform/tourist\",\"menuName\":\"综合查询\",\"loginMarketId\":\"PHDZJ\",\"jumpLinkAddress\":\"https://zjpx.com.cn/zjpx\",\""
+  },
+  {
+   "url": "https://pmos.sx.sgcc.com.cn/px-settlement-infpubquery/pSysparamConfig/getFootContact",
+   "post": "{}",
+   "status": 200,
+   "body": "{\"status\":0,\"message\":\"Success\",\"data\":[{\"id\":null,\"paramTypeId\":null,\"paramTypeName\":null,\"paramCode\":\"telephone\",\"paramName\":\"信息披露反馈电话\",\"paramValue\":\"\",\"remark\":null,\"sn\":null,\"paramStatus\":null,\"expand1\":null,\"expand2\":null,\"isDelete\":null},{\"id\":null,\"paramTypeId\":null,\"paramTypeName\":null,\"paramCode\":\"email\",\"paramName\":\"信息披露反馈邮箱\",\"paramValue\":\"\",\"remark\":null,\"sn\":null,\"paramStatus\":null,\"expand1\":null,\"expand2\":null,\"isDelete\":null}]}"
+  },
+  {
+   "url": "https://pmos.sx.sgcc.com.cn/px-settlement-infpubquery/ipMemberFolder/queryMemberFolders",
+   "post": "{\"marketId\":\"PHBSX\"}",
+   "status": 200,
+   "body": "{\"status\":0,\"message\":\"用户未登录\",\"data\":null}"
+  },
+  {
+   "url": "https://pmos.sx.sgcc.com.cn/px-settlement-infpubquery/ipMemberFolder/queryMemberFoldersAndMenus",
+   "post": "{\"marketId\":\"PHBSX\"}",
+   "status": 200,
+   "body": "{\"status\":0,\"message\":\"用户未登录\",\"data\":null}"
+  },
+  {
+   "url": "https://pmos.sx.sgcc.com.cn/px-settlement-infpubquery/pSysparamConfig/getZxMenuConfig",
+   "post": "{}",
+   "status": 200,
+   "body": "{\"status\":0,\"message\":\"Success\",\"data\":\"0\"}"
+  },
+  {
+   "url": "https://pmos.sx.sgcc.com.cn/px-settlement-infpubquery/pSysparamConfig/getFootProg",
+   "post": "{\"marketId\":\"PHBSX\"}",
+   "status": 200,
+   "body": "{\"status\":0,\"message\":\"Success\",\"data\":{}}"
+  },
+  {
+   "url": "https://pmos.sx.sgcc.com.cn/px-common-authcenter/sso/token",
+   "post": "",
+   "status": 200,
+   "body": "{\"status\":0,\"message\":\"Success\",\"data\":null}"
+  },
+  {
+   "url": "https://pmos.sx.sgcc.com.cn/px-common-authcenter/sso/token",
+   "post": "",
+   "status": 200,
+   "body": "{\"status\":0,\"message\":\"Success\",\"data\":null}"
+  },
+  {
+   "url": "https://pmos.sx.sgcc.com.cn/px-settlement-infpubquery/ipHomeMenu/queryParent",
+   "post": "{\"marketId\":\"PHBSX\",\"pid\":\"1\"}",
+   "status": 200,
+   "body": "{\"status\":0,\"message\":\"Success\",\"data\":[{\"guid\":\"bc4081a2-da48-442d-8745-81bfb0d03cd8\",\"label\":\"首页\",\"orderId\":1,\"viewname\":\"\",\"viewnameChiphertext\":\"7fdf2143e2c494615e05295cb881442dd25f6867744d3eed9058c59f1951ed404dd9989d05603f98ac2968c415e6d60a4cf136c90134aca673b3308fb67bcf6e686846821561073ceb03330f67c0d2c411b799377c1e78301cade671dd1ae89a\",\"pid\":\"\",\"isDelete\":\"\",\"network\":\"\",\"statistics\":\"\",\"publishMember\":\"\",\"infoCode\":\"\",\"infoCodeChiphertext\":null,\"informationTypeName\":\"\",\"isFile\":\"\",\"openWay\":\"\",\"isSpot\":\"\",\"isMenu\":\"\",\"isSupportRemind\":\"0\",\"uploadDepartment\":null,\"uploadDepartmentId\":null,\"menuShortIntroduction\":null,\"explanationIllustration\":null},{\"guid\":\"f7e12f64-a706-4f41-9add-57d976bea066\",\"label\":\"政策规则\",\"orderId\":102,\"viewname\":\"\",\"viewnameChiphertext\":null,\"pid\":\"\",\"isDelete\":\"\",\"network\":\"\",\"statistics\":\"\",\"publishMember\":\"\",\"infoCode\":\"\",\"infoCodeChiphertext\":null,\"informationTypeName\":\"\",\"isFile\":\"\",\"openWay\":\"\",\"isSpot\":\"\",\"isMenu\":\"\",\"isSupportRemind\":\"0\",\"uploadDepartment\":null,\"uploadDepartmentId\":null,\"menuShortIntroduction\":null,\"explanationIllustration\":null},{\"guid\":\"cdff096b-ce2f-494c-8cf7-f56768412bf4\",\"label\":\"标准规范\",\"orderId\":103,\"viewname\":\"\",\"viewnameChiphertext\":null,\"pid\":\"\",\"isDelete\":\"\",\"network\":\"\",\"statistics\":\"\",\"publishMember\":\"\",\"infoCode\":\"\",\"infoCodeChiphertext\":null,\"informationTypeName\":\"\",\"isFile\":\"\",\"openWay\":\"\",\"isSpot\":\"\",\"isMenu\":\"\",\"isSupportRemind\":\"0\",\"uploadDepartment\":null,\"uploadDepartmentId\":null,\"menuShortIntroduction\":null,\"explanationIllustration\":null},{\"guid\":\"d07cbc99-4a2d-4330-8514-c424dd6d8574\",\"label\":\"市场运营\",\"orderId\":107,\"viewname\":\"\",\"viewnameChiphertext\":null,\"pid\":\"\",\"isDelete\":\"\",\"network\":\"\",\"statistics\":\"\",\"publishMember\":\"\",\"infoCode\":\"\",\"infoCodeChiphertext\":null,\"informationTypeName\":\"\",\"isFile\":\"\",\"openWay\":\"\",\"isSpot\":\"\",\"isMenu\":\"\",\"isSupportRemind\":\"0\",\"uploadDepartment\":null,\"uploadDepartmentId\":null,\"menuShortIntroduction\":null,\"explanationIllustration\":null},{\"guid\":\"6c8804a3-165f-4b55-85c5-d2c13e598e26\",\"label\":\"成员信息\",\"orderId\":109,\"viewname\":\"\",\"viewnameChiphertext\":null,\"pid\":\"\",\"isDelete\":\"\",\"network\":\"\",\"statistics\":\"\",\"publishMember\":\"\",\"infoCode\":\"\",\"infoCodeChiphertext\":null,\"informationTypeName\":\"\",\"isFile\":\"\",\"openWay\":\"\",\"isSpot\":\"\",\"isMenu\":\"\",\"isSupportRemind\":\"0\",\"uploadDepartment\":null,\"uploadDepartmentId\":null,\"menuShortIntroduction\":null,\"explanationIllustration\":null},{\"guid\":\"eb82f89d-4de2-4a55-8ce6-017a0a98198b\",\"label\":\"服务专栏\",\"orderId\":112,\"viewname\":\"\",\"viewnameChiphertext\":null,\"pid\":\"\",\"isDelete\":\"\",\"network\":\"\",\"statistics\":\"\",\"publishMember\":\"\",\"infoCode\":\"\",\"infoCodeChiphertext\":null,\"informationTypeName\":\"\",\"isFile\":\"\",\"openWay\":\"\",\"isSpot\":\"\",\"isMenu\":\"\",\"isSupportRemind\":\"0\",\"uploadDepartment\":null,\"uploadDepartmentId\":null,\"menuShortIntroduction\":null,\"explanationIllustration\":null},{\"guid\":\"e511867a-03df-41ac-ae10-f8c8674adb48\",\"label\":\"其他\",\"orderId\":113,\"viewname\":\"\",\"viewnameChiphertext\":\"d8a03c5f2ceca3337c8b6d9e6278848d69a31ac7f36e412"
+  },
+  {
+   "url": "https://pmos.sx.sgcc.com.cn/px-common-authcenter/sso/token",
+   "post": "",
+   "status": 200,
+   "body": "{\"status\":0,\"message\":\"Success\",\"data\":null}"
+  },
+  {
+   "url": "https://pmos.sx.sgcc.com.cn/px-common-authcenter/sso/token",
+   "post": "",
+   "status": 200,
+   "body": "{\"status\":0,\"message\":\"Success\",\"data\":null}"
+  },
+  {
+   "url": "https://pmos.sx.sgcc.com.cn/px-settlement-infpubquery/ipHomeMenu/changeInformationTypeIdNew",
+   "post": "{\"publicKey\":\"9b484b02e000b116cc90f8f011c39d70\",\"authKey\":{\"sm4\":\"0404567fc2f0a9ad387c983285668b4ac4096342a1a0d296efa18a6f97e84208140a88e3af895a894641237050c646cf3ca239a198bbaaaa4d42d7d0233e9031969692964be303d6cc6086159319fdda0f80a848cf03d78a4bf38d7a5fbbf1aef97c1d77ecdbd4ed0e8366d403d3431cf0a871a46e",
+   "status": 200,
+   "body": "{\"status\":0,\"message\":\"Success\",\"data\":[{\"guid\":\"bc4081a2-da48-442d-8745-81bfb0d03cd8\",\"label\":\"首页\",\"orderId\":1,\"viewname\":\"7fdf2143e2c494615e05295cb881442dd25f6867744d3eed9058c59f1951ed404dd9989d05603f98ac2968c415e6d60a4cf136c90134aca673b3308fb67bcf6e686846821561073ceb03330f67c0d2c411b799377c1e78301cade671dd1ae89a\",\"viewnameChiphertext\":null,\"pid\":\"03262824-003e-f286-cf43-8cea339d0100\",\"isDelete\":\"1\",\"network\":\"1\",\"statistics\":null,\"publishMember\":\"\",\"infoCode\":null,\"infoCodeChiphertext\":null,\"informationTypeName\":\"\",\"isFile\":\"0\",\"openWay\":\"1\",\"isSpot\":\"0\",\"isMenu\":\"1\",\"isSupportRemind\":\"0\",\"uploadDepartment\":null,\"uploadDepartmentId\":null,\"menuShortIntroduction\":null,\"explanationIllustration\":null,\"children\":[],\"parent\":null,\"tips\":\"0\",\"showDate\":null,\"count\":0,\"isRemind\":\"1\",\"menuId\":null},{\"guid\":\"f7e12f64-a706-4f41-9add-57d976bea066\",\"label\":\"政策规则\",\"orderId\":102,\"viewname\":null,\"viewnameChiphertext\":null,\"pid\":\"03262824-003e-f286-cf43-8cea339d0100\",\"isDelete\":\"1\",\"network\":\"1\",\"statistics\":null,\"publishMember\":\"\",\"infoCode\":null,\"infoCodeChiphertext\":null,\"informationTypeName\":null,\"isFile\":null,\"openWay\":\"1\",\"isSpot\":\"0\",\"isMenu\":\"1\",\"isSupportRemind\":\"0\",\"uploadDepartment\":null,\"uploadDepartmentId\":null,\"menuShortIntroduction\":null,\"explanationIllustration\":null,\"children\":[{\"guid\":\"5d325c19-99d3-4087-9a01-44a5f17659b6\",\"label\":\"电力市场相关法律法规、政策文件\",\"orderId\":1,\"viewname\":\"d8a03c5f2ceca3337c8b6d9e6278848d69a31ac7f36e412653fd39e5bdbdec2e151ff588984e1dccc6809d9e03532f92a46fbf2b2645fc4bda75a31655d1f08f04d7e2d4ebcc716679009154f4968e9dade506b887a2d5e45d82afe31689a4ac\",\"viewnameChiphertext\":null,\"pid\":\"f7e12f64-a706-4f41-9add-57d976bea066\",\"isDelete\":\"1\",\"network\":\"1\",\"statistics\":null,\"publishMember\":\"10,30,20,40,50,60,70,99\",\"infoCode\":\"9958abd74903b6672784550148b4bb0bd0e550797364999595771f1caed37412f6ef47b00ced39c10b3f48c5e56447ec3bf129e80fc9fc985e66732d2cefaec9ef26acd1cd673686b3c3e15a6935d7cd\",\"infoCodeChiphertext\":null,\"informationTypeName\":\"7\",\"isFile\":null,\"openWay\":\"1\",\"isSpot\":\"0\",\"isMenu\":\"1\",\"isSupportRemind\":\"0\",\"uploadDepartment\":\"电力交易机构\",\"uploadDepartmentId\":\"SCYYJG_SCYYJG_JYJG\",\"menuShortIntroduction\":null,\"explanationIllustration\":null,\"children\":[],\"parent\":null,\"tips\":\"0\",\"showDate\":null,\"count\":0,\"isRemind\":\"1\",\"menuId\":null},{\"guid\":\"fd32eaae-a331-448c-aa04-3a73c18fb517\",\"label\":\"电力市场规则及细则\",\"orderId\":2,\"viewname\":null,\"viewnameChiphertext\":null,\"pid\":\"f7e12f64-a706-4f41-9add-57d976bea066\",\"isDelete\":\"1\",\"network\":\"1\",\"statistics\":null,\"publishMember\":\"10,20,30,40,50,60,70,99\",\"infoCode\":null,\"infoCodeChiphertext\":null,\"informationTypeName\":\"7\",\"isFile\":null,\"openWay\":\"1\",\"isSpot\":\"0\",\"isMenu\":\"1\",\"isSupportRemind\":\"0\",\"uploadDepartment\":\"电力交易机构\",\"uploadDepartmentId\":\"SCYYJG_SCYYJG_JYJG\",\"menuShortIntroduction\":null,\"explanationIllustration\":null,\"children\":[],\"parent\":null,\"tips\":\"0\",\"showDate\":null,\"count\":0,\"isRemind\":\"1\",\"menuId\":null},{\"guid\":\"78ea2dd4-3dab-4b60-9d67-e833338ac9ae\",\"label\":\"政府定价信息\",\"orderId\":3,\"viewname\":\"d8a0"
+  },
+  {
+   "url": "https://pmos.sx.sgcc.com.cn/px-settlement-infpubquery/ipHomeMenu/changeInformationTypeIdNew",
+   "post": "{\"publicKey\":\"2c870b156ae3bf038cd52d333dec8084\",\"authKey\":{\"sm4\":\"0406b9e08cc72a5e9f03d67d1c07c3edcf2ef54d0217654f37ccf2cba011c4701520a68ab6d8e44fc8f083921676d5a3c0a6d76276d3272597b695f8235d89f1b8b9258f9af5536fec258b8b18da3ea5be606def1120319eeed35b235a88b3df7c0e7d6891fc0ed4e8b53571b67e5dc84cf756bf70",
+   "status": 200,
+   "body": "{\"status\":0,\"message\":\"Success\",\"data\":[{\"guid\":\"bc4081a2-da48-442d-8745-81bfb0d03cd8\",\"label\":\"首页\",\"orderId\":1,\"viewname\":\"7fdf2143e2c494615e05295cb881442dd25f6867744d3eed9058c59f1951ed404dd9989d05603f98ac2968c415e6d60a4cf136c90134aca673b3308fb67bcf6e686846821561073ceb03330f67c0d2c411b799377c1e78301cade671dd1ae89a\",\"viewnameChiphertext\":null,\"pid\":\"03262824-003e-f286-cf43-8cea339d0100\",\"isDelete\":\"1\",\"network\":\"1\",\"statistics\":null,\"publishMember\":\"\",\"infoCode\":null,\"infoCodeChiphertext\":null,\"informationTypeName\":\"\",\"isFile\":\"0\",\"openWay\":\"1\",\"isSpot\":\"0\",\"isMenu\":\"1\",\"isSupportRemind\":\"0\",\"uploadDepartment\":null,\"uploadDepartmentId\":null,\"menuShortIntroduction\":null,\"explanationIllustration\":null,\"children\":[],\"parent\":null,\"tips\":\"0\",\"showDate\":null,\"count\":0,\"isRemind\":\"1\",\"menuId\":null},{\"guid\":\"f7e12f64-a706-4f41-9add-57d976bea066\",\"label\":\"政策规则\",\"orderId\":102,\"viewname\":null,\"viewnameChiphertext\":null,\"pid\":\"03262824-003e-f286-cf43-8cea339d0100\",\"isDelete\":\"1\",\"network\":\"1\",\"statistics\":null,\"publishMember\":\"\",\"infoCode\":null,\"infoCodeChiphertext\":null,\"informationTypeName\":null,\"isFile\":null,\"openWay\":\"1\",\"isSpot\":\"0\",\"isMenu\":\"1\",\"isSupportRemind\":\"0\",\"uploadDepartment\":null,\"uploadDepartmentId\":null,\"menuShortIntroduction\":null,\"explanationIllustration\":null,\"children\":[{\"guid\":\"5d325c19-99d3-4087-9a01-44a5f17659b6\",\"label\":\"电力市场相关法律法规、政策文件\",\"orderId\":1,\"viewname\":\"d8a03c5f2ceca3337c8b6d9e6278848d69a31ac7f36e412653fd39e5bdbdec2e151ff588984e1dccc6809d9e03532f92a46fbf2b2645fc4bda75a31655d1f08f04d7e2d4ebcc716679009154f4968e9dade506b887a2d5e45d82afe31689a4ac\",\"viewnameChiphertext\":null,\"pid\":\"f7e12f64-a706-4f41-9add-57d976bea066\",\"isDelete\":\"1\",\"network\":\"1\",\"statistics\":null,\"publishMember\":\"10,30,20,40,50,60,70,99\",\"infoCode\":\"9958abd74903b6672784550148b4bb0bd0e550797364999595771f1caed37412f6ef47b00ced39c10b3f48c5e56447ec3bf129e80fc9fc985e66732d2cefaec9ef26acd1cd673686b3c3e15a6935d7cd\",\"infoCodeChiphertext\":null,\"informationTypeName\":\"7\",\"isFile\":null,\"openWay\":\"1\",\"isSpot\":\"0\",\"isMenu\":\"1\",\"isSupportRemind\":\"0\",\"uploadDepartment\":\"电力交易机构\",\"uploadDepartmentId\":\"SCYYJG_SCYYJG_JYJG\",\"menuShortIntroduction\":null,\"explanationIllustration\":null,\"children\":[],\"parent\":null,\"tips\":\"0\",\"showDate\":null,\"count\":0,\"isRemind\":\"1\",\"menuId\":null},{\"guid\":\"fd32eaae-a331-448c-aa04-3a73c18fb517\",\"label\":\"电力市场规则及细则\",\"orderId\":2,\"viewname\":null,\"viewnameChiphertext\":null,\"pid\":\"f7e12f64-a706-4f41-9add-57d976bea066\",\"isDelete\":\"1\",\"network\":\"1\",\"statistics\":null,\"publishMember\":\"10,20,30,40,50,60,70,99\",\"infoCode\":null,\"infoCodeChiphertext\":null,\"informationTypeName\":\"7\",\"isFile\":null,\"openWay\":\"1\",\"isSpot\":\"0\",\"isMenu\":\"1\",\"isSupportRemind\":\"0\",\"uploadDepartment\":\"电力交易机构\",\"uploadDepartmentId\":\"SCYYJG_SCYYJG_JYJG\",\"menuShortIntroduction\":null,\"explanationIllustration\":null,\"children\":[],\"parent\":null,\"tips\":\"0\",\"showDate\":null,\"count\":0,\"isRemind\":\"1\",\"menuId\":null},{\"guid\":\"78ea2dd4-3dab-4b60-9d67-e833338ac9ae\",\"label\":\"政府定价信息\",\"orderId\":3,\"viewname\":\"d8a0"
+  },
+  {
+   "url": "https://pmos.sx.sgcc.com.cn/px-settlement-infpubquery/ipNoticeApply/getRollNoticeApplyData",
+   "post": "{\"marketId\":\"PHBSX\"}",
+   "status": 200,
+   "body": "{\"status\":0,\"message\":\"Success\",\"data\":[]}"
+  },
+  {
+   "url": "https://pmos.sx.sgcc.com.cn/px-common-authcenter/sso/token",
+   "post": "",
+   "status": 200,
+   "body": "{\"status\":0,\"message\":\"Success\",\"data\":null}"
+  },
+  {
+   "url": "https://pmos.sx.sgcc.com.cn/px-settlement-infpubquery/ipHomeMenu/changeInformationTypeIdNew",
+   "post": "{\"publicKey\":\"3215eaa8da9141fec327ee5df87f0560\",\"authKey\":{\"sm4\":\"04146ffe92892702b82aa276e0358f82687d5264039c31308129e43417b1a24ea1b3bc2261faeb39fd416b13021c46c67da754e4a988809ac3bc6c280da837f828bcf4ea0aea38452af48204ed8da06d91e4300d132b2d83b95387e1b9349f605c7a96a4e4805d5528ea6e3289678375285b2eb78b",
+   "status": 200,
+   "body": "{\"status\":0,\"message\":\"Success\",\"data\":[{\"guid\":\"bc4081a2-da48-442d-8745-81bfb0d03cd8\",\"label\":\"首页\",\"orderId\":1,\"viewname\":\"7fdf2143e2c494615e05295cb881442dd25f6867744d3eed9058c59f1951ed404dd9989d05603f98ac2968c415e6d60a4cf136c90134aca673b3308fb67bcf6e686846821561073ceb03330f67c0d2c411b799377c1e78301cade671dd1ae89a\",\"viewnameChiphertext\":null,\"pid\":\"03262824-003e-f286-cf43-8cea339d0100\",\"isDelete\":\"1\",\"network\":\"1\",\"statistics\":null,\"publishMember\":\"\",\"infoCode\":null,\"infoCodeChiphertext\":null,\"informationTypeName\":\"\",\"isFile\":\"0\",\"openWay\":\"1\",\"isSpot\":\"0\",\"isMenu\":\"1\",\"isSupportRemind\":\"0\",\"uploadDepartment\":null,\"uploadDepartmentId\":null,\"menuShortIntroduction\":null,\"explanationIllustration\":null,\"children\":[],\"parent\":null,\"tips\":\"0\",\"showDate\":null,\"count\":0,\"isRemind\":\"1\",\"menuId\":null},{\"guid\":\"f7e12f64-a706-4f41-9add-57d976bea066\",\"label\":\"政策规则\",\"orderId\":102,\"viewname\":null,\"viewnameChiphertext\":null,\"pid\":\"03262824-003e-f286-cf43-8cea339d0100\",\"isDelete\":\"1\",\"network\":\"1\",\"statistics\":null,\"publishMember\":\"\",\"infoCode\":null,\"infoCodeChiphertext\":null,\"informationTypeName\":null,\"isFile\":null,\"openWay\":\"1\",\"isSpot\":\"0\",\"isMenu\":\"1\",\"isSupportRemind\":\"0\",\"uploadDepartment\":null,\"uploadDepartmentId\":null,\"menuShortIntroduction\":null,\"explanationIllustration\":null,\"children\":[{\"guid\":\"5d325c19-99d3-4087-9a01-44a5f17659b6\",\"label\":\"电力市场相关法律法规、政策文件\",\"orderId\":1,\"viewname\":\"d8a03c5f2ceca3337c8b6d9e6278848d69a31ac7f36e412653fd39e5bdbdec2e151ff588984e1dccc6809d9e03532f92a46fbf2b2645fc4bda75a31655d1f08f04d7e2d4ebcc716679009154f4968e9dade506b887a2d5e45d82afe31689a4ac\",\"viewnameChiphertext\":null,\"pid\":\"f7e12f64-a706-4f41-9add-57d976bea066\",\"isDelete\":\"1\",\"network\":\"1\",\"statistics\":null,\"publishMember\":\"10,30,20,40,50,60,70,99\",\"infoCode\":\"9958abd74903b6672784550148b4bb0bd0e550797364999595771f1caed37412f6ef47b00ced39c10b3f48c5e56447ec3bf129e80fc9fc985e66732d2cefaec9ef26acd1cd673686b3c3e15a6935d7cd\",\"infoCodeChiphertext\":null,\"informationTypeName\":\"7\",\"isFile\":null,\"openWay\":\"1\",\"isSpot\":\"0\",\"isMenu\":\"1\",\"isSupportRemind\":\"0\",\"uploadDepartment\":\"电力交易机构\",\"uploadDepartmentId\":\"SCYYJG_SCYYJG_JYJG\",\"menuShortIntroduction\":null,\"explanationIllustration\":null,\"children\":[],\"parent\":null,\"tips\":\"0\",\"showDate\":null,\"count\":0,\"isRemind\":\"1\",\"menuId\":null},{\"guid\":\"fd32eaae-a331-448c-aa04-3a73c18fb517\",\"label\":\"电力市场规则及细则\",\"orderId\":2,\"viewname\":null,\"viewnameChiphertext\":null,\"pid\":\"f7e12f64-a706-4f41-9add-57d976bea066\",\"isDelete\":\"1\",\"network\":\"1\",\"statistics\":null,\"publishMember\":\"10,20,30,40,50,60,70,99\",\"infoCode\":null,\"infoCodeChiphertext\":null,\"informationTypeName\":\"7\",\"isFile\":null,\"openWay\":\"1\",\"isSpot\":\"0\",\"isMenu\":\"1\",\"isSupportRemind\":\"0\",\"uploadDepartment\":\"电力交易机构\",\"uploadDepartmentId\":\"SCYYJG_SCYYJG_JYJG\",\"menuShortIntroduction\":null,\"explanationIllustration\":null,\"children\":[],\"parent\":null,\"tips\":\"0\",\"showDate\":null,\"count\":0,\"isRemind\":\"1\",\"menuId\":null},{\"guid\":\"78ea2dd4-3dab-4b60-9d67-e833338ac9ae\",\"label\":\"政府定价信息\",\"orderId\":3,\"viewname\":\"d8a0"
+  },
+  {
+   "url": "https://pmos.sx.sgcc.com.cn/px-common-authcenter/sso/token",
+   "post": "",
+   "status": 200,
+   "body": "{\"status\":0,\"message\":\"Success\",\"data\":null}"
+  },
+  {
+   "url": "https://pmos.sx.sgcc.com.cn/px-common-authcenter/sso/token",
+   "post": "",
+   "status": 200,
+   "body": "{\"status\":0,\"message\":\"Success\",\"data\":null}"
+  },
+  {
+   "url": "https://pmos.sx.sgcc.com.cn/px-common-authcenter/sso/token",
+   "post": "",
+   "status": 200,
+   "body": "{\"status\":0,\"message\":\"Success\",\"data\":null}"
+  },
+  {
+   "url": "https://pmos.sx.sgcc.com.cn/px-common-authcenter/sso/token",
+   "post": "",
+   "status": 200,
+   "body": "{\"status\":0,\"message\":\"Success\",\"data\":null}"
+  },
+  {
+   "url": "https://pmos.sx.sgcc.com.cn/px-common-authcenter/sso/token",
+   "post": "",
+   "status": 200,
+   "body": "{\"status\":0,\"message\":\"Success\",\"data\":null}"
+  },
+  {
+   "url": "https://pmos.sx.sgcc.com.cn/px-common-authcenter/sso/token",
+   "post": "",
+   "status": 200,
+   "body": "{\"status\":0,\"message\":\"Success\",\"data\":null}"
+  },
+  {
+   "url": "https://pmos.sx.sgcc.com.cn/px-common-authcenter/sso/token",
+   "post": "",
+   "status": 200,
+   "body": "{\"status\":0,\"message\":\"Success\",\"data\":null}"
+  },
+  {
+   "url": "https://pmos.sx.sgcc.com.cn/px-settlement-infpubquery/ipDisclosureApply/getLatest",
+   "post": "{\"pageInfo\":{\"pageNum\":1,\"pageSize\":10},\"data\":{\"marketId\":\"PHBSX\",\"title\":\"\"}}",
+   "status": 200,
+   "body": "{\"status\":0,\"message\":\"Success\",\"data\":{\"total\":755,\"list\":[{\"guid\":\"cf690721-2279-454a-a406-b5e3a4cf314d\",\"title\":\"苏晋朔州煤矸石发电有限公司发电企业-企业基本信息\",\"operateTime\":\"2026-12-03 16:36:22\",\"operateDate\":\"2026-12-03\",\"uploadDepartmentFather\":null,\"publishType\":\"公众\",\"readAmount\":16,\"keywords\":null,\"attachment\":null,\"content\":null,\"isLatest\":\"1\",\"isLatestTop\":\"0\",\"latestTopDate\":null,\"sourceData\":3,\"sourceType\":3,\"viewWayCode\":\"1009\",\"infoCode\":\"n_fdqyjbxx\",\"indexOf\":null,\"browsecount\":null,\"isTop\":null,\"informationId\":\"af939934-43e8-11ef-8129-fa163e48c33d\",\"ipParameterConfiguration\":{\"editComponent\":\"Gh_Fd_Enterprise\",\"detailComponent\":\"Fd_Dialog\",\"viewWay\":\"2\"},\"smParamBo\":null,\"menuGuid\":null,\"hotLevel\":null,\"viewName\":\"basicInfo\"},{\"guid\":\"46b6db9d-3f8a-4161-a631-c462c089baf0\",\"title\":\"中电建西北售电有限公司售电公司-基本信息\",\"operateTime\":\"2026-12-03 11:27:20\",\"operateDate\":\"2026-12-03\",\"uploadDepartmentFather\":null,\"publishType\":\"公众\",\"readAmount\":34,\"keywords\":null,\"attachment\":null,\"content\":null,\"isLatest\":\"1\",\"isLatestTop\":\"0\",\"latestTopDate\":null,\"sourceData\":3,\"sourceType\":5,\"viewWayCode\":\"1009\",\"infoCode\":\"n_sdgsjbxx\",\"indexOf\":null,\"browsecount\":null,\"isTop\":null,\"informationId\":\"afa18222-43e8-11ef-8129-fa163e48c33d\",\"ipParameterConfiguration\":{\"editComponent\":null,\"detailComponent\":null,\"viewWay\":\"2\"},\"smParamBo\":null,\"menuGuid\":null,\"hotLevel\":null,\"viewName\":\"sdgsBasicInfo\"},{\"guid\":\"6a10d561-8b41-497a-bb14-e08f7c23e590\",\"title\":\"大同利创新能光伏电力有限公司发电企业-企业基本信息\",\"operateTime\":\"2026-12-03 10:51:02\",\"operateDate\":\"2026-12-03\",\"uploadDepartmentFather\":null,\"publishType\":\"公众\",\"readAmount\":15,\"keywords\":null,\"attachment\":null,\"content\":null,\"isLatest\":\"1\",\"isLatestTop\":\"0\",\"latestTopDate\":null,\"sourceData\":3,\"sourceType\":3,\"viewWayCode\":\"1009\",\"infoCode\":\"n_fdqyjbxx\",\"indexOf\":null,\"browsecount\":null,\"isTop\":null,\"informationId\":\"af939934-43e8-11ef-8129-fa163e48c33d\",\"ipParameterConfiguration\":{\"editComponent\":\"Gh_Fd_Enterprise\",\"detailComponent\":\"Fd_Dialog\",\"viewWay\":\"2\"},\"smParamBo\":null,\"menuGuid\":null,\"hotLevel\":null,\"viewName\":\"basicInfo\"},{\"guid\":\"e2dcf48d-ca29-43df-9e26-479568d7cd05\",\"title\":\"中电投古交新能源有限公司发电企业-企业基本信息\",\"operateTime\":\"2026-12-03 10:16:49\",\"operateDate\":\"2026-12-03\",\"uploadDepartmentFather\":null,\"publishType\":\"公众\",\"readAmount\":17,\"keywords\":null,\"attachment\":null,\"content\":null,\"isLatest\":\"1\",\"isLatestTop\":\"0\",\"latestTopDate\":null,\"sourceData\":3,\"sourceType\":3,\"viewWayCode\":\"1009\",\"infoCode\":\"n_fdqyjbxx\",\"indexOf\":null,\"browsecount\":null,\"isTop\":null,\"informationId\":\"af939934-43e8-11ef-8129-fa163e48c33d\",\"ipParameterConfiguration\":{\"editComponent\":\"Gh_Fd_Enterprise\",\"detailComponent\":\"Fd_Dialog\",\"viewWay\":\"2\"},\"smParamBo\":null,\"menuGuid\":null,\"hotLevel\":null,\"viewName\":\"basicInfo\"},{\"guid\":\"3550459c-cf06-41a5-875a-f8c21e7f899b\",\"title\":\"山西京能吕临发电有限公司发电企业-企业基本信息\",\"operateTime\":\"2026-12-03 09:51:50\",\"operateDate\":\"2026-12-03\",\"uploadDepartmentFather\":null,\"publishType\":\"公众\",\"readAmount\":27,\"keywords\":null,\"attachment\":null,\"content\":null,\"isLatest\":\"1\",\"isL"
+  },
+  {
+   "url": "https://pmos.sx.sgcc.com.cn/px-settlement-infpubquery/pSysparamConfig/getMemberNewInfoCode",
+   "post": "{}",
+   "status": 200,
+   "body": "{\"status\":0,\"message\":\"Success\",\"data\":[\"n_fdqycxjzxx\",\"n_sdgslstccp\",\"n_fdqypjcnxx\",\"n_fdqyjbxx\",\"n_sdgsqtxx\",\"n_fdqyqtxxg\",\"n_xxztgqglxx\",\"n_sdgsjbxx\",\"n_fdqybgqk\",\"n_fdqydcjzxx\",\"n_sdgscyryxx\",\"n_fdqygqglxx\",\"n_sdgslybhxx\",\"n_sdgsnb\",\"n_fdqyjzclsxqk\",\"n_xxztqtxx\",\"n_fdqyjzjxjsbgzjh\",\"n_sdgscwsjbg\",\"n_sdgsbgqk\",\"n_xxztbgqk\",\"n_dlyhjbxx\",\"n_dlyhbgqk\",\"n_dlyhgqglgx\",\"n_dlyhydxx\",\"n_dlyhpjcnxx\",\"n_dlyhqtxx\",\"n_xxztjscs\",\"n_sdgsgqglgx\",\"n_xxztjnxx\",\"n_sdgszcxx\",\"n_xxztcnsbxx\",\"n_sdgszlpdgsqk\"]}"
+  },
+  {
+   "url": "https://pmos.sx.sgcc.com.cn/px-settlement-infpubquery/intelligentRecommend/getRecommendDatas",
+   "post": "{\"marketId\":\"PHBSX\",\"lastGuid\":-1,\"pageNum\":1,\"pageSize\":9}",
+   "status": 200,
+   "body": "{\"status\":0,\"message\":\"Success\",\"data\":{\"status\":0,\"message\":\"未获取到当前登陆人信息\",\"data\":[]}}"
+  },
+  {
+   "url": "https://pmos.sx.sgcc.com.cn/px-settlement-infpubquery/intelligentRecommend/getTzggFwznDatas",
+   "post": "{\"pageInfo\":{\"pageNum\":1,\"pageSize\":10},\"data\":{\"title\":\"\",\"typeCode\":\"fwzn\",\"marketId\":\"PHBSX\"}}",
+   "status": 200,
+   "body": "{\"status\":0,\"message\":\"Success\",\"data\":{\"status\":0,\"message\":\"Success\",\"data\":{\"total\":13,\"list\":[{\"attachment\":\"[{\\\"id\\\":\\\"n35427afa784a40fa9ef4446cda8db6b0\\\",\\\"name\\\":\\\"信息披露“一次登录全域通行”电力交易平台跳转操作指南.pdf\\\"}]\",\"content\":\"<p><span style=\\\"background-color: rgb(255, 255, 255); color: rgb(96, 98, 102);\\\">“信息披露“一次登录全域通行”电力交易平台跳转操作指南”见附件，平台使用过程中如有问题欢迎电联4001895598咨询。</span></p>\",\"keywords\":\"\",\"guid\":\"ddf3363b-aaf8-4257-924d-badb108d666f\",\"infoCode\":\"xxfb_yhsc\",\"informationTypeId\":\"7\",\"marketId\":\"PHBSX\",\"operateDate\":\"2026-10-23 10:35:25\",\"publicType\":\"1\",\"readAmount\":940,\"sourceData\":1,\"sourceName\":\"电力交易机构\",\"title\":\"信息披露“一次登录、全域通行”电力交易平台跳转操作指南\",\"uploadDepartmentFather\":\"电力交易机构\",\"validDate\":\"2026-10-19 15:58:54\",\"viewWayCode\":\"1002\"},{\"attachment\":\"[{\\\"id\\\":\\\"nf57bbff7833e4bf594c95da21355a533\\\",\\\"name\\\":\\\"12如何获得电力市场服务.jpg\\\"},{\\\"id\\\":\\\"n6fee21692e6341d7946f37f590498a2e\\\",\\\"name\\\":\\\"11如何查看电力市场信息.jpg\\\"},{\\\"id\\\":\\\"nb498dcb86be5480bbcfc80c018765574\\\",\\\"name\\\":\\\"13为什么要节约用电.jpg\\\"},{\\\"id\\\":\\\"n6d083a05bb664161ae033bc6c2e1532f\\\",\\\"name\\\":\\\"14电力交易平台及e交易App介绍.jpg\\\"},{\\\"id\\\":\\\"nb34c2f3b1fc24462a0931d731e27ada8\\\",\\\"name\\\":\\\"15经营主体账号数字证书申请及使用.jpg\\\"}]\",\"content\":\"\",\"keywords\":\"\",\"guid\":\"741ffb22-c915-4681-8811-9b4e7a9192f1\",\"infoCode\":\"xxfb_yhsc\",\"informationTypeId\":\"7\",\"marketId\":\"PHBSX\",\"operateDate\":\"2026-06-22 10:30:38\",\"publicType\":\"1\",\"readAmount\":3305,\"sourceData\":1,\"sourceName\":\"电力交易机构\",\"title\":\"一图读懂电力市场（11-15）\",\"uploadDepartmentFather\":\"电力交易机构\",\"validDate\":\"2026-06-02 09:56:06\",\"viewWayCode\":\"1002\"},{\"attachment\":\"[{\\\"id\\\":\\\"n4a1a0365684d48eda9ff2a82e4daa4ff\\\",\\\"name\\\":\\\"1什么是电力市场.jpg\\\"},{\\\"id\\\":\\\"n1b7d8c39563f465ab190ad177cb0c6db\\\",\\\"name\\\":\\\"3如何参与绿色电力交易.jpg\\\"},{\\\"id\\\":\\\"n4b0620a9fa9c4ad58946a1df01c8bea1\\\",\\\"name\\\":\\\"2如何参与电力市场.jpg\\\"},{\\\"id\\\":\\\"n0824e711d1b34691b10cc8f0ac35fa2b\\\",\\\"name\\\":\\\"4什么是绿色电力证书交易.jpg\\\"},{\\\"id\\\":\\\"n78cc6d53afe9429ba13a60ec2efc98e0\\\",\\\"name\\\":\\\"5什么是电网企业代理购电.jpg\\\"}]\",\"content\":\"<p><br></p>\",\"keywords\":\"\",\"guid\":\"089db62f-802f-4eef-9a02-7efd448c3548\",\"infoCode\":\"xxfb_yhsc\",\"informationTypeId\":\"7\",\"marketId\":\"PHBSX\",\"operateDate\":\"2026-06-22 10:30:38\",\"publicType\":\"1\",\"readAmount\":4313,\"sourceData\":1,\"sourceName\":\"电力交易机构\",\"title\":\"一图读懂电力市场（1-5）\",\"uploadDepartmentFather\":\"电力交易机构\",\"validDate\":\"2026-06-02 09:53:36\",\"viewWayCode\":\"1002\"},{\"attachment\":\"[{\\\"id\\\":\\\"n2365f86588b04e3ab133e6320c057b0d\\\",\\\"name\\\":\\\"19如何读懂售电公司电费账单.jpg\\\"},{\\\"id\\\":\\\"n51dfb0787bf5499ca0fb50e008d10f9a\\\",\\\"name\\\":\\\"18如何读懂发电客户电费账单.jpg\\\"},{\\\"id\\\":\\\"n9455d0b1643e45c19815828d7d763e86\\\",\\\"name\\\":\\\"20如何读懂工商业用户电费账单.jpg\\\"},{\\\"id\\\":\\\"nb89f94275ac54a01a77c0f878e5493ed\\\",\\\"name\\\":\\\"17绿证主体如何注册.jpg\\\"},{\\\"id\\\":\\\"nead6ca821b7e457d9f0f6d2884f693b2\\\",\\\"name\\\":\\\"16关于完善全国统一电力市场体系的实施意见.jpg\\\"}]\",\"content\":\"\",\"keywords\":\"\",\"guid\":\"baffa582-37c1-40a2-932f-bfbc0f80bdcf\",\"infoCode\":\"xxfb_yhsc\",\"informationTypeId\":\"7\",\"marketId\":\"PHBSX\",\"operateDate\":\"2026-06-22 10:30:38\",\"publicType\":\"1\",\"readAmount\":3137,\"sourceData\":1,\"sourceName\":\"电力交易机构\",\"title\":\"一图读懂电力市场（16-20）\",\"uploadDepartmentFather\":\"电力交易机构\",\""
+  },
+  {
+   "url": "https://pmos.sx.sgcc.com.cn/px-settlement-infpubquery/intelligentRecommend/getTzggFwznDatas",
+   "post": "{\"pageInfo\":{\"pageNum\":1,\"pageSize\":10},\"data\":{\"title\":\"\",\"typeCode\":\"tzgg\",\"marketId\":\"PHBSX\"}}",
+   "status": 200,
+   "body": "{\"status\":0,\"message\":\"Success\",\"data\":{\"status\":0,\"message\":\"Success\",\"data\":{\"total\":772,\"list\":[{\"attachment\":\"[{\\\"id\\\":\\\"nf499afa4a9b042c0a9084429568d46d9\\\",\\\"name\\\":\\\"关于公示业务范围变更售电公司相关信息的公告.pdf\\\"},{\\\"id\\\":\\\"n5d98843e97344907afbbba7d6260f992\\\",\\\"name\\\":\\\"公示异议反馈售电公司模板.docx\\\"}]\",\"content\":\"\",\"keywords\":\"\",\"guid\":\"75ef5fc1-5d3f-490a-bc26-9f6d14cb4b51\",\"infoCode\":\"jyjg_scztzczxbggs\",\"informationTypeId\":\"7\",\"marketId\":\"PHBSX\",\"operateDate\":\"2026-12-01 17:02:25\",\"publicType\":\"1\",\"readAmount\":202,\"sourceData\":1,\"sourceName\":\"电力交易机构\",\"title\":\"关于公示业务范围变更售电公司相关信息的公告\",\"uploadDepartmentFather\":\"电力交易机构\",\"validDate\":\"2026-12-01 16:21:45\",\"viewWayCode\":\"1002\"},{\"attachment\":\"[{\\\"id\\\":\\\"nd16652734fb149eea8089ba1218fdf41\\\",\\\"name\\\":\\\"山西电力交易中心关于公示售电公司市场注销的公告.pdf\\\"},{\\\"id\\\":\\\"n2c89631a56834676ab2abd2482c39f2f\\\",\\\"name\\\":\\\"公示异议反馈售电公司模板.docx\\\"}]\",\"content\":\"\",\"keywords\":\"\",\"guid\":\"3a87a31c-5bc3-44ff-ba5a-5af2fd113760\",\"infoCode\":\"jyjg_scztzczxbggs\",\"informationTypeId\":\"7\",\"marketId\":\"PHBSX\",\"operateDate\":\"2026-12-01 17:02:19\",\"publicType\":\"1\",\"readAmount\":246,\"sourceData\":1,\"sourceName\":\"电力交易机构\",\"title\":\"山西电力交易中心关于公示售电公司市场注销的公告\",\"uploadDepartmentFather\":\"电力交易机构\",\"validDate\":\"2026-12-01 16:23:18\",\"viewWayCode\":\"1002\"},{\"attachment\":\"[{\\\"id\\\":\\\"n6749abed97ac4e62ba2850c2170c50b2\\\",\\\"name\\\":\\\"关于新型经营主体参与2027年1月电力响应交易注册资源聚合等有关事项的公告.pdf\\\"}]\",\"content\":\"\",\"keywords\":\"\",\"guid\":\"f10eb53e-d676-4aa4-820d-86a6c6cdef7d\",\"infoCode\":\"jyjg_scztzczxbggs\",\"informationTypeId\":\"7\",\"marketId\":\"PHBSX\",\"operateDate\":\"2026-11-30 15:42:57\",\"publicType\":\"1\",\"readAmount\":253,\"sourceData\":1,\"sourceName\":\"电力交易机构\",\"title\":\"关于新型经营主体参与2027年1月电力响应交易注册资源聚合等有关事项的公告\",\"uploadDepartmentFather\":\"电力交易机构\",\"validDate\":\"2026-11-30 10:23:41\",\"viewWayCode\":\"1001\"},{\"attachment\":\"[{\\\"id\\\":\\\"nbb8f855241874a64bf90ebec4936989b\\\",\\\"name\\\":\\\"关于公布参与山西电力市场售电公司（2026年第十六批）名单的通知.pdf\\\"}]\",\"content\":\"\",\"keywords\":\"\",\"guid\":\"8cda700c-992a-4d99-bd59-57984d5a880b\",\"infoCode\":\"jyjg_scztzczxbggs\",\"informationTypeId\":\"7\",\"marketId\":\"PHBSX\",\"operateDate\":\"2026-11-23 17:46:39\",\"publicType\":\"1\",\"readAmount\":263,\"sourceData\":1,\"sourceName\":\"电力交易机构\",\"title\":\"关于公布参与山西电力市场售电公司（2026年第十六批）名单的通知\",\"uploadDepartmentFather\":\"电力交易机构\",\"validDate\":\"2026-11-23 15:22:37\",\"viewWayCode\":\"1001\"},{\"attachment\":\"[{\\\"id\\\":\\\"n84e8998564204bcf959dea7ecbde64ca\\\",\\\"name\\\":\\\"关于公示业务范围变更售电公司相关信息的公告.pdf\\\"},{\\\"id\\\":\\\"nfcffe505226640a09c853f983526b7dc\\\",\\\"name\\\":\\\"公示异议反馈售电公司模板.docx\\\"}]\",\"content\":\"\",\"keywords\":\"\",\"guid\":\"64e81adf-ff82-4a6d-9070-feae012982c4\",\"infoCode\":\"jyjg_scztzczxbggs\",\"informationTypeId\":\"7\",\"marketId\":\"PHBSX\",\"operateDate\":\"2026-11-20 18:29:09\",\"publicType\":\"1\",\"readAmount\":198,\"sourceData\":1,\"sourceName\":\"电力交易机构\",\"title\":\"关于公示业务范围变更售电公司相关信息的公告\",\"uploadDepartmentFather\":\"电力交易机构\",\"validDate\":\"2026-11-20 10:16:24\",\"viewWayCode\":\"1002\"},{\"attachment\":\"[{\\\"id\\\":\\\"ne5b8309aa03a42dbba88047a78cc079d\\\",\\\"name\\\":\\\"关于公示2026年11月第二批增加业务范围售电公司相关信息的公告.pdf\\\"},{\\\"id\\\":\\\"nc7b10e72c84349d39a7341668143cf09\\\",\\\"name\\\":\\\"公示异议反馈售电公司模板.docx\\\"}]\",\"content\":\"\",\"ke"
+  },
+  {
+   "url": "https://pmos.sx.sgcc.com.cn/px-settlement-infpubquery/ipDisclosureApply/getHot",
+   "post": "{\"pageInfo\":{\"pageNum\":1,\"pageSize\":10},\"data\":{\"marketId\":\"PHBSX\"}}",
+   "status": 200,
+   "body": "{\"status\":0,\"message\":\"Success\",\"data\":{\"total\":32,\"list\":[{\"guid\":\"0ea8023b-00b5-4f75-ad6a-07258c7822af\",\"title\":\"关于规范山西电力交易平台在册经营主体注册档案信息的通知\",\"operateTime\":\"2026-11-18 16:25:27\",\"operateDate\":\"2026-11-18\",\"uploadDepartmentFather\":\"电力交易机构\",\"publishType\":\"公众\",\"readAmount\":914,\"keywords\":\"\",\"attachment\":\"[{\\\"id\\\":\\\"n33b0f19953f943f78c39a65442083047\\\",\\\"name\\\":\\\"关于规范山西电力交易平台在册经营主体注册档案信息的通知.pdf\\\"}]\",\"content\":\"\",\"isLatest\":null,\"isLatestTop\":null,\"latestTopDate\":null,\"sourceData\":1,\"sourceType\":null,\"viewWayCode\":\"1001\",\"infoCode\":\"jyjg_scztzczxbggs\",\"indexOf\":1,\"browsecount\":\"908\",\"isTop\":\"0\",\"informationId\":\"d715ae41-56d2-43e1-a15a-9d16da4f1b2e\",\"ipParameterConfiguration\":{\"editComponent\":\"unstructedDisclosure\",\"detailComponent\":\"unstructedMessage\",\"viewWay\":\"2\"},\"smParamBo\":null,\"menuGuid\":null,\"hotLevel\":\"3\",\"viewName\":null},{\"guid\":\"8330fcad-a14e-4562-b58a-e1a7409ee24e\",\"title\":\"2026年10月售电公司零售市场结算公告\",\"operateTime\":\"2026-11-17 12:09:24\",\"operateDate\":\"2026-11-17\",\"uploadDepartmentFather\":\"电力交易机构\",\"publishType\":\"公众\",\"readAmount\":602,\"keywords\":\"\",\"attachment\":\"[{\\\"id\\\":\\\"nfd172a3271024f33b41278336bfc968f\\\",\\\"name\\\":\\\"2026年10月售电公司零售市场结算公告.pdf\\\"}]\",\"content\":\"\",\"isLatest\":null,\"isLatestTop\":null,\"latestTopDate\":null,\"sourceData\":1,\"sourceType\":null,\"viewWayCode\":\"1001\",\"infoCode\":\"xxpl_gz\",\"indexOf\":2,\"browsecount\":\"597\",\"isTop\":\"0\",\"informationId\":\"1515b542-354f-4ea1-98ce-2e5b8e2bb2f4\",\"ipParameterConfiguration\":{\"editComponent\":\"unstructedDisclosure\",\"detailComponent\":\"unstructedMessage\",\"viewWay\":\"2\"},\"smParamBo\":null,\"menuGuid\":null,\"hotLevel\":\"3\",\"viewName\":null},{\"guid\":\"7dadc43b-9942-4e3f-9710-448359761035\",\"title\":\"关于推进经营主体信息披露工作的通知\",\"operateTime\":\"2026-10-23 09:17:28\",\"operateDate\":\"2026-10-23\",\"uploadDepartmentFather\":\"电力交易机构\",\"publishType\":\"公众\",\"readAmount\":1606,\"keywords\":\"\",\"attachment\":\"[{\\\"id\\\":\\\"n55a201b74017440f8039cfced4282f8b\\\",\\\"name\\\":\\\"关于推进经营主体信息披露工作的通知.pdf\\\"}]\",\"content\":\"\",\"isLatest\":null,\"isLatestTop\":null,\"latestTopDate\":null,\"sourceData\":1,\"sourceType\":null,\"viewWayCode\":\"1001\",\"infoCode\":\"xxpl_gz\",\"indexOf\":3,\"browsecount\":\"427\",\"isTop\":\"0\",\"informationId\":\"1515b542-354f-4ea1-98ce-2e5b8e2bb2f4\",\"ipParameterConfiguration\":{\"editComponent\":\"unstructedDisclosure\",\"detailComponent\":\"unstructedMessage\",\"viewWay\":\"2\"},\"smParamBo\":null,\"menuGuid\":null,\"hotLevel\":\"3\",\"viewName\":null},{\"guid\":\"22eea4dd-46cd-4f07-b31b-d89de7cb02a7\",\"title\":\"关于售电公司强制退出山西电力市场的公告\",\"operateTime\":\"2026-11-18 19:00:26\",\"operateDate\":\"2026-11-18\",\"uploadDepartmentFather\":\"电力交易机构\",\"publishType\":\"公众\",\"readAmount\":431,\"keywords\":\"\",\"attachment\":\"[{\\\"id\\\":\\\"ndb2af37f60324ba0869ea5a522325c7a\\\",\\\"name\\\":\\\"关于售电公司强制退出山西电力市场的公告.pdf\\\"},{\\\"id\\\":\\\"n9b8a61b312654164856d3e8092b473aa\\\",\\\"name\\\":\\\"公示异议反馈售电公司模板.docx\\\"}]\",\"content\":\"\",\"isLatest\":null,\"isLatestTop\":null,\"latestTopDate\":null,\"sourceData\":1,\"sourceType\":null,\"viewWayCode\":\"1002\",\"infoCode\":\"jyjg_scztzczxbggs\",\"indexOf\":4,\"browsecount\":\"403\",\"isTop\":\"0\",\"informationId\":\"d715ae41-56d2-43e1-a15a-9d16da4f1b2e\",\""
+  },
+  {
+   "url": "https://pmos.sx.sgcc.com.cn/px-common-authcenter/sso/token",
+   "post": "",
+   "status": 200,
+   "body": "{\"status\":0,\"message\":\"Success\",\"data\":null}"
+  },
+  {
+   "url": "https://pmos.sx.sgcc.com.cn/px-common-authcenter/sso/token",
+   "post": "",
+   "status": 200,
+   "body": "{\"status\":0,\"message\":\"Success\",\"data\":null}"
+  },
+  {
+   "url": "https://pmos.sx.sgcc.com.cn/px-common-authcenter/sso/token",
+   "post": "",
+   "status": 200,
+   "body": "{\"status\":0,\"message\":\"Success\",\"data\":null}"
+  },
+  {
+   "url": "https://pmos.sx.sgcc.com.cn/px-common-authcenter/sso/token",
+   "post": "",
+   "status": 200,
+   "body": "{\"status\":0,\"message\":\"Success\",\"data\":null}"
+  },
+  {
+   "url": "https://pmos.sx.sgcc.com.cn/px-settlement-infpubquery/ipHomeMenu/changeInformationTypeIdNew",
+   "post": "{\"publicKey\":\"1b11e02bd0f5c025cd78774a2d95edae\",\"authKey\":{\"sm4\":\"0484382d8ccc8439782b39a13a1f42656553d185cf835b349ae4882215bbcb6163143c0bf102cb9232bd349859441cae237d25fc6743c3faa502083a2c828e3515d2edac55ae58b4969435f71693c0ff2ae8693a3c8ca6651cdb4bc98d9e7c7e8ad9535a13b63c0ad26ca2573604bb35e2af50d81f",
+   "status": 200,
+   "body": "{\"status\":0,\"message\":\"Success\",\"data\":[{\"guid\":\"d07cbc99-4a2d-4330-8514-c424dd6d8574\",\"label\":\"市场运营\",\"orderId\":107,\"viewname\":null,\"viewnameChiphertext\":null,\"pid\":\"03262824-003e-f286-cf43-8cea339d0100\",\"isDelete\":\"1\",\"network\":\"1\",\"statistics\":null,\"publishMember\":\"\",\"infoCode\":null,\"infoCodeChiphertext\":null,\"informationTypeName\":\"\",\"isFile\":null,\"openWay\":\"1\",\"isSpot\":\"0\",\"isMenu\":\"1\",\"isSupportRemind\":\"0\",\"uploadDepartment\":null,\"uploadDepartmentId\":null,\"menuShortIntroduction\":null,\"explanationIllustration\":null,\"children\":[{\"guid\":\"45d24908-89c4-48c3-abac-7881e0eb9579\",\"label\":\"电力市场运行情况\",\"orderId\":1,\"viewname\":\"d8a03c5f2ceca3337c8b6d9e6278848d69a31ac7f36e412653fd39e5bdbdec2e151ff588984e1dccc6809d9e03532f92a46fbf2b2645fc4bda75a31655d1f08f04d7e2d4ebcc716679009154f4968e9dade506b887a2d5e45d82afe31689a4ac\",\"viewnameChiphertext\":null,\"pid\":\"d07cbc99-4a2d-4330-8514-c424dd6d8574\",\"isDelete\":\"1\",\"network\":\"1\",\"statistics\":null,\"publishMember\":\"10,20,30,40,50,60,70,99\",\"infoCode\":\"993abf50c491450b79201e96889b855e43e1bd34aa063b7ed168de7f081c1b07b8ed1efc4cc7386629861e28b0376483e012596b95bc848c622a49b1091dafd297656b0c5bded12a63a34152290e25c8\",\"infoCodeChiphertext\":null,\"informationTypeName\":\"1\",\"isFile\":\"0\",\"openWay\":\"1\",\"isSpot\":\"0\",\"isMenu\":\"1\",\"isSupportRemind\":\"0\",\"uploadDepartment\":\"电力交易机构\",\"uploadDepartmentId\":\"SCYYJG_SCYYJG_JYJG\",\"menuShortIntroduction\":null,\"explanationIllustration\":null,\"children\":[],\"parent\":null,\"tips\":\"0\",\"showDate\":null,\"count\":0,\"isRemind\":\"1\",\"menuId\":null},{\"guid\":\"1c90b73e-7979-4f3b-a35c-4acd5b7751d2\",\"label\":\"电网代理购电信息\",\"orderId\":3,\"viewname\":\"d8a03c5f2ceca3337c8b6d9e6278848d69a31ac7f36e412653fd39e5bdbdec2e151ff588984e1dccc6809d9e03532f92a46fbf2b2645fc4bda75a31655d1f08f04d7e2d4ebcc716679009154f4968e9dade506b887a2d5e45d82afe31689a4ac\",\"viewnameChiphertext\":null,\"pid\":\"d07cbc99-4a2d-4330-8514-c424dd6d8574\",\"isDelete\":\"1\",\"network\":\"1\",\"statistics\":null,\"publishMember\":\"10,20,30,40,50,60,70\",\"infoCode\":\"4143100c5d986c00e88126f5ed400b7a67fb3e211b5368d2b6b4328a1354aea4446656895e8d892046c926d756a0c70c2fd88678082de4c1ad433d2f680520dc66c89105d7a24fef17a3b0340a4ba0c8\",\"infoCodeChiphertext\":null,\"informationTypeName\":\"7\",\"isFile\":\"0\",\"openWay\":\"1\",\"isSpot\":\"0\",\"isMenu\":\"1\",\"isSupportRemind\":\"0\",\"uploadDepartment\":\"国网山西省电力公司\",\"uploadDepartmentId\":\"SCZT_SCZT_DWQY\",\"menuShortIntroduction\":null,\"explanationIllustration\":null,\"children\":[],\"parent\":null,\"tips\":\"0\",\"showDate\":null,\"count\":0,\"isRemind\":\"1\",\"menuId\":null},{\"guid\":\"03dae357-97d3-4d7e-a241-65564c1a5ae9\",\"label\":\"主体注册及商业运营管理\",\"orderId\":4,\"viewname\":null,\"viewnameChiphertext\":null,\"pid\":\"d07cbc99-4a2d-4330-8514-c424dd6d8574\",\"isDelete\":\"1\",\"network\":\"1\",\"statistics\":null,\"publishMember\":\"10,20,30,40,50,60,70,99\",\"infoCode\":null,\"infoCodeChiphertext\":null,\"informationTypeName\":\"\",\"isFile\":null,\"openWay\":\"1\",\"isSpot\":\"0\",\"isMenu\":\"1\",\"isSupportRemind\":\"0\",\"uploadDepartment\":null,\"uploadDepartmentId\":null,\"menuShortIntroduction\":null,\"explanationIllustration\":null,\"children\":["
+  },
+  {
+   "url": "https://pmos.sx.sgcc.com.cn/px-common-authcenter/sso/token",
+   "post": "",
+   "status": 200,
+   "body": "{\"status\":0,\"message\":\"Success\",\"data\":null}"
+  },
+  {
+   "url": "https://pmos.sx.sgcc.com.cn/px-common-authcenter/sso/token",
+   "post": "",
+   "status": 200,
+   "body": "{\"status\":0,\"message\":\"Success\",\"data\":null}"
+  },
+  {
+   "url": "https://pmos.sx.sgcc.com.cn/px-settlement-infpubquery/ipSearchApply/readingAdd",
+   "post": "{\"guid\":\"a52ab693-d6b4-4120-80cd-9cde2c4ba7c1\",\"sourceData\":1}",
+   "status": 200,
+   "body": "{\"status\":0,\"message\":\"Success\",\"data\":null}"
+  },
+  {
+   "url": "https://pmos.sx.sgcc.com.cn/px-settlement-infpubmeex/ipMemberBrowseHistory/addOne",
+   "post": "{\"applyId\":\"a52ab693-d6b4-4120-80cd-9cde2c4ba7c1\",\"applyLocation\":\"1\",\"title\":\"2026年12月电网企业代理购电工商业用户电价价格表\",\"informationId\":\"7af78dd6-7255-4184-8b99-1d035f20f3ea\",\"browseDeviceFlag\":\"1\"}",
+   "status": 200,
+   "body": "{\"status\":0,\"message\":\"Success\",\"data\":null}"
+  },
+  {
+   "url": "https://pmos.sx.sgcc.com.cn/px-common-authcenter/sso/token",
+   "post": "",
+   "status": 200,
+   "body": "{\"status\":0,\"message\":\"Success\",\"data\":null}"
+  },
+  {
+   "url": "https://pmos.sx.sgcc.com.cn/px-common-authcenter/sso/token",
+   "post": "",
+   "status": 200,
+   "body": "{\"status\":0,\"message\":\"Success\",\"data\":null}"
+  },
+  {
+   "url": "https://pmos.sx.sgcc.com.cn/px-settlement-infpubmeex/ipMemberBrowseHistory/addOne",
+   "post": "{\"applyId\":\"6e1acf16-4de4-439d-ad8a-82ba56a1696b\",\"applyLocation\":\"1\",\"title\":\"2026年11月电网企业代理购电工商业用户电价价格表\",\"informationId\":\"7af78dd6-7255-4184-8b99-1d035f20f3ea\",\"browseDeviceFlag\":\"1\"}",
+   "status": 200,
+   "body": "{\"status\":0,\"message\":\"Success\",\"data\":null}"
+  },
+  {
+   "url": "https://pmos.sx.sgcc.com.cn/px-settlement-infpubquery/ipSearchApply/readingAdd",
+   "post": "{\"guid\":\"6e1acf16-4de4-439d-ad8a-82ba56a1696b\",\"sourceData\":1}",
+   "status": 200,
+   "body": "{\"status\":0,\"message\":\"Success\",\"data\":null}"
+  },
+  {
+   "url": "https://pmos.sx.sgcc.com.cn/px-common-authcenter/sso/token",
+   "post": "",
+   "status": 200,
+   "body": "{\"status\":0,\"message\":\"Success\",\"data\":null}"
+  },
+  {
+   "url": "https://pmos.sx.sgcc.com.cn/px-common-authcenter/sso/token",
+   "post": "",
+   "status": 200,
+   "body": "{\"status\":0,\"message\":\"Success\",\"data\":null}"
+  },
+  {
+   "url": "https://pmos.sx.sgcc.com.cn/px-settlement-infpubquery/ipSearchApply/readingAdd",
+   "post": "{\"guid\":\"a52ab693-d6b4-4120-80cd-9cde2c4ba7c1\",\"sourceData\":1}",
+   "status": 200,
+   "body": "{\"status\":0,\"message\":\"Success\",\"data\":null}"
+  },
+  {
+   "url": "https://pmos.sx.sgcc.com.cn/px-settlement-infpubmeex/ipMemberBrowseHistory/addOne",
+   "post": "{\"applyId\":\"a52ab693-d6b4-4120-80cd-9cde2c4ba7c1\",\"applyLocation\":\"1\",\"title\":\"2026年12月电网企业代理购电工商业用户电价价格表\",\"informationId\":\"7af78dd6-7255-4184-8b99-1d035f20f3ea\",\"browseDeviceFlag\":\"1\"}",
+   "status": 200,
+   "body": "{\"status\":0,\"message\":\"Success\",\"data\":null}"
+  },
+  {
+   "url": "https://pmos.sx.sgcc.com.cn/px-common-authcenter/sso/token",
+   "post": "",
+   "status": 200,
+   "body": "{\"status\":0,\"message\":\"Success\",\"data\":null}"
+  },
+  {
+   "url": "https://pmos.sx.sgcc.com.cn/px-common-authcenter/sso/token",
+   "post": "",
+   "status": 200,
+   "body": "{\"status\":0,\"message\":\"Success\",\"data\":null}"
+  },
+  {
+   "url": "https://pmos.sx.sgcc.com.cn/px-settlement-infpubquery/ipSearchApply/readingAdd",
+   "post": "{\"guid\":\"6e1acf16-4de4-439d-ad8a-82ba56a1696b\",\"sourceData\":1}",
+   "status": 200,
+   "body": "{\"status\":0,\"message\":\"Success\",\"data\":null}"
+  },
+  {
+   "url": "https://pmos.sx.sgcc.com.cn/px-settlement-infpubmeex/ipMemberBrowseHistory/addOne",
+   "post": "{\"applyId\":\"6e1acf16-4de4-439d-ad8a-82ba56a1696b\",\"applyLocation\":\"1\",\"title\":\"2026年11月电网企业代理购电工商业用户电价价格表\",\"informationId\":\"7af78dd6-7255-4184-8b99-1d035f20f3ea\",\"browseDeviceFlag\":\"1\"}",
+   "status": 200,
+   "body": "{\"status\":0,\"message\":\"Success\",\"data\":null}"
+  }
+ ],
+ "Beijing": [
+  {
+   "url": "https://pmos.sgcc.com.cn/px-gateway/GatewayConfig/getGatewayConfig",
+   "post": "",
+   "status": 200,
+   "body": "{\"status\":0,\"message\":\"Success\",\"data\":{\"marketIpMap\":{\"pxf-outnet-PSGCC\":\"https://pmos.sgcc.com.cn\"},\"extendFieldMap\":{\"authorityFilePasswordShow\":\"true\",\"scanCodeTestKey\":\"false\",\"QRcodeListRight\":\"[{\\\"src\\\": \\\"/pxf-common-static/new_image/QR_others/12398.jpg\\\",\\\"description\\\": \\\"12398能源监管局微信公众号\\\"}, {\\\"src\\\": \\\"/pxf-common-static/new_image/QR_others/loginApp.jpg\\\",\\\"description\\\": \\\"12398能源监管局app\\\"}]\",\"certificateRealNameDisabled\":\"true\",\"customerLoginImgSrc\":\"/pxf-common-asset/systemImg/customerImg.png\",\"customerLoginShow\":\"true\",\"bayMessage\":\"诚挚邀请参与北京电力交易中心及各省电力交易中心2026年市场服务满意度调查\",\"bayImgShow\":\"true\",\"openNewInterfaceSwitch\":\"false\",\"registerAuthMethodTypeFile\":\"true\",\"registerVerifyTestKey\":\"false\",\"registerAuthMethodTypeLink\":\"true\",\"openCaSwitch\":\"true\",\"systemManageRoleCode\":\"2024_N_XTGLY\",\"newRegisterVersion\":\"v2\",\"customerAddress\":\"aHR0cHM6Ly8xMDMuMTIwLjE5OC42OToyMTAwOC8jL25ld1BsYXRmb3Jt\",\"newRegisterKey\":\"true\",\"ServiceUrlJumpKey\":\"\",\"historyTodoListKey\":\"false\",\"ServiceUrlJumpWhiteList\":\"[\\\"https://pmos.jl.sgcc.com.cn\\\",\\\"https://pmos.hl.sgcc.com.cn/\\\",\\\"https://pmos.ln.sgcc.com.cn/\\\",\\\"https://pmos.md.sgcc.com.cn/\\\",\\\"https://pmos.bj.sgcc.com.cn\\\",\\\"https://pmos.he.sgcc.com.cn\\\",\\\"https://pmos.jibei.sgcc.com.cn/\\\",\\\"https://pmos.sd.sgcc.com.cn\\\",\\\"https://pmos.sx.sgcc.com.cn/\\\",\\\"https://pmos.tj.sgcc.com.cn\\\",\\\"https://pmos.ah.sgcc.com.cn:20080\\\",\\\"https://pmos.fj.sgcc.com.cn\\\",\\\"https://www.jspec.com.cn\\\",\\\"https://pmos.sh.sgcc.com.cn\\\",\\\"https://zjpx.com.cn/zjpx/\\\",\\\"https://newpmos.hb.sgcc.com.cn\\\",\\\"https://pmos.ha.sgcc.com.cn\\\",\\\"https://pmos.hn.sgcc.cn\\\",\\\"https://pmos.jx.sgcc.com.cn\\\",\\\"http://pmos.sgcc.com.cn\\\",\\\"https://pmos.gs.sgcc.com.cn\\\",\\\"https://pmos.nx.sgcc.com.cn:10443\\\",\\\"https://pmos.qh.sgcc.com.cn\\\",\\\"https://pmos.sn.sgcc.com.cn\\\",\\\"https://pmos.xj.sgcc.com.cn:20080/\\\",\\\"https://pmos.cq.sgcc.com.cn/\\\",\\\"https://pmos.sc.sgcc.com.cn\\\",\\\"https://pmos.xz.sgcc.com.cn:20081\\\",\\\"https://pmos.sgcc.com.cn/px-lxjy-outerfrontuser/login/ssoLoginCallback/*\\\",\\\"https://103.120.198.69:21008/pxf-question-bank/*\\\",\\\"https://103.120.198.69:21008/*\\\",\\\"https://103.120.198.69:21008/pxf-zb-knowledge-ai-out/*\\\",\\\"https://211.99.9.96\\\",\\\"https://bj-px.net\\\",\\\"https://sso.poweremarket.com/supt/sr/pt/*\\\",\\\"http://103.120.198.33:21004/pxf-green-out-new/homepage\\\",\\\"http://103.120.198.33:21004/pxf-accounting-out-new/homePage\\\"]\",\"realNameVerifyShowV3\":\"true\",\"accessManualUrl\":\"https://pmos.sgcc.com.cn/px-settlement-infpubmeex/fileService/preview?fileId=nec685b56d92740ce8551c030b8edadfc&eventContent=%E4%BF%A1%E6%81%AF%E6%8A%AB%E9%9C%B2-%E7%BB%BC%E5%90%88%E6%9F%A5%E8%AF%A2-%E6%96%87%E4%BB%B6%E9%A2%84%E8%A7%88#toolbar=1\",\"realNameVerifyShowV2\":\"true\",\"realNameVerifyShowV1\":\"true\",\"QRTipLeft\":\"服务热线：4001895598\",\"registerAuthMethodTypeThree\":\"true\",\"loginSwitchPlatformShow\":\"true\",\"bayAddress\":\"https://pmos.sgcc.com.cn/pxf-settlement-outnetpub/#/pxf-settlement-outnetpub/unstructedInfo?infoCodes=jyjg_jykstzgz&marketId=PSGCC&guid=acbef3ee-2789-4ebd"
+  },
+  {
+   "url": "https://pmos.sgcc.com.cn/px-gateway/GatewayConfig/security",
+   "post": "",
+   "status": 200,
+   "body": "{\"status\":0,\"message\":\"Success\",\"data\":{\"request\":{\"encrypt\":{\"enabled\":false,\"tsCheck\":true,\"tsTimeout\":\"PT2M\",\"passPaths\":[]}},\"response\":{\"sign\":{\"enabled\":false,\"timeout\":60,\"version\":\"v1\",\"passPaths\":[]},\"decrypt\":{\"enabled\":false,\"passPaths\":[]}}}}"
+  },
+  {
+   "url": "https://pmos.sgcc.com.cn/px-common-authcenter/auth/v2/verifyType/get",
+   "post": "{}",
+   "status": 200,
+   "body": "{\"status\":0,\"message\":\"Success\",\"data\":2,\"success\":true}"
+  },
+  {
+   "url": "https://pmos.sgcc.com.cn/px-common-authority/marketMapping/selectByCondition",
+   "post": "{\"data\":{\"marketName\":\"\",\"newMarketCode\":\"\",\"newUrl\":\"\",\"oldUrl\":\"\"},\"pageInfo\":{\"pageSizes1\":[\"20\",\"50\",\"100\",\"200\",\"500\",\"1000\"],\"pageSizes\":[20,50,100,200,500,1000],\"pageSize\":100,\"pageNum\":1}}",
+   "status": 200,
+   "body": "{\"status\":0,\"message\":\"Success\",\"data\":{\"total\":49,\"list\":[{\"newMarketCode\":\"PCSGD\",\"marketName\":\"广东\",\"oldMarketCode\":null,\"oldUrl\":null,\"oldEnabled\":null,\"newUrl\":null,\"newDomainName\":null,\"newEnabled\":null,\"inNetUrl\":null,\"inNetDomainName\":null},{\"newMarketCode\":\"PCSGX\",\"marketName\":\"广西\",\"oldMarketCode\":null,\"oldUrl\":null,\"oldEnabled\":null,\"newUrl\":null,\"newDomainName\":null,\"newEnabled\":null,\"inNetUrl\":null,\"inNetDomainName\":null},{\"newMarketCode\":\"PCSGZ\",\"marketName\":\"贵州\",\"oldMarketCode\":null,\"oldUrl\":null,\"oldEnabled\":null,\"newUrl\":null,\"newDomainName\":null,\"newEnabled\":null,\"inNetUrl\":null,\"inNetDomainName\":null},{\"newMarketCode\":\"PCSHN\",\"marketName\":\"海南\",\"oldMarketCode\":null,\"oldUrl\":null,\"oldEnabled\":null,\"newUrl\":null,\"newDomainName\":null,\"newEnabled\":null,\"inNetUrl\":null,\"inNetDomainName\":null},{\"newMarketCode\":\"PCSPG\",\"marketName\":\"南网\",\"oldMarketCode\":null,\"oldUrl\":null,\"oldEnabled\":null,\"newUrl\":null,\"newDomainName\":null,\"newEnabled\":null,\"inNetUrl\":null,\"inNetDomainName\":null},{\"newMarketCode\":\"PCSYN\",\"marketName\":\"云南\",\"oldMarketCode\":null,\"oldUrl\":null,\"oldEnabled\":null,\"newUrl\":null,\"newDomainName\":null,\"newEnabled\":null,\"inNetUrl\":null,\"inNetDomainName\":null},{\"newMarketCode\":\"PDBJL\",\"marketName\":\"吉林\",\"oldMarketCode\":null,\"oldUrl\":null,\"oldEnabled\":null,\"newUrl\":null,\"newDomainName\":\"https://pmos.jl.sgcc.com.cn\",\"newEnabled\":null,\"inNetUrl\":null,\"inNetDomainName\":null},{\"newMarketCode\":\"PDBLJ\",\"marketName\":\"黑龙江\",\"oldMarketCode\":null,\"oldUrl\":null,\"oldEnabled\":null,\"newUrl\":null,\"newDomainName\":\"https://pmos.hl.sgcc.com.cn/\",\"newEnabled\":null,\"inNetUrl\":null,\"inNetDomainName\":null},{\"newMarketCode\":\"PDBLN\",\"marketName\":\"辽宁\",\"oldMarketCode\":null,\"oldUrl\":null,\"oldEnabled\":null,\"newUrl\":null,\"newDomainName\":\"https://pmos.ln.sgcc.com.cn/\",\"newEnabled\":null,\"inNetUrl\":null,\"inNetDomainName\":null},{\"newMarketCode\":\"PDBMD\",\"marketName\":\"蒙东\",\"oldMarketCode\":null,\"oldUrl\":null,\"oldEnabled\":null,\"newUrl\":null,\"newDomainName\":\"https://pmos.md.sgcc.com.cn/\",\"newEnabled\":null,\"inNetUrl\":null,\"inNetDomainName\":null},{\"newMarketCode\":\"PHBBJ\",\"marketName\":\"首都\",\"oldMarketCode\":null,\"oldUrl\":null,\"oldEnabled\":null,\"newUrl\":null,\"newDomainName\":\"https://pmos.bj.sgcc.com.cn\",\"newEnabled\":null,\"inNetUrl\":null,\"inNetDomainName\":null},{\"newMarketCode\":\"PHBHB\",\"marketName\":\"河北\",\"oldMarketCode\":null,\"oldUrl\":null,\"oldEnabled\":null,\"newUrl\":null,\"newDomainName\":\"https://pmos.he.sgcc.com.cn\",\"newEnabled\":null,\"inNetUrl\":null,\"inNetDomainName\":null},{\"newMarketCode\":\"PHBJB\",\"marketName\":\"冀北\",\"oldMarketCode\":null,\"oldUrl\":null,\"oldEnabled\":null,\"newUrl\":null,\"newDomainName\":\"https://pmos.jibei.sgcc.com.cn/\",\"newEnabled\":null,\"inNetUrl\":null,\"inNetDomainName\":null},{\"newMarketCode\":\"PHBSD\",\"marketName\":\"山东\",\"oldMarketCode\":null,\"oldUrl\":null,\"oldEnabled\":null,\"newUrl\":null,\"newDomainName\":\"https://pmos.sd.sgcc.com.cn\",\"newEnabled\":null,\"inNetUrl\":null,\"inNetDomainName\":null},{\"newMarketCode\":\"PHBSX\",\"marketName\":\"山西\",\"oldMarketCode\":null,\"oldUrl\":null,\"oldEnabl"
+  },
+  {
+   "url": "https://pmos.sgcc.com.cn/px-common-authcenter/auth/v2/captcha/get",
+   "post": "{\"captchaType\":\"blockPuzzle\"}",
+   "status": 200,
+   "body": ""
+  },
+  {
+   "url": "https://pmos.sgcc.com.cn/px-common-authcenter/sso/token",
+   "post": "",
+   "status": 200,
+   "body": "{\"status\":0,\"message\":\"Success\",\"data\":null}"
+  },
+  {
+   "url": "https://pmos.sgcc.com.cn/px-settlement-infpubquery/pSysparamConfig/getFootContact",
+   "post": "{}",
+   "status": 200,
+   "body": "{\"status\":0,\"message\":\"Success\",\"data\":[{\"id\":null,\"paramTypeId\":null,\"paramTypeName\":null,\"paramCode\":\"telephone\",\"paramName\":\"信息披露反馈电话\",\"paramValue\":\"4001895598\",\"remark\":null,\"sn\":null,\"paramStatus\":null,\"expand1\":null,\"expand2\":null,\"isDelete\":null,\"publicType\":null},{\"id\":null,\"paramTypeId\":null,\"paramTypeName\":null,\"paramCode\":\"email\",\"paramName\":\"信息披露反馈邮箱\",\"paramValue\":\"jy-xxpl@sgcc.com.cn\",\"remark\":null,\"sn\":null,\"paramStatus\":null,\"expand1\":null,\"expand2\":null,\"isDelete\":null,\"publicType\":null}]}"
+  },
+  {
+   "url": "https://pmos.sgcc.com.cn/px-common-authcenter/sso/token",
+   "post": "",
+   "status": 200,
+   "body": "{\"status\":0,\"message\":\"Success\",\"data\":null}"
+  },
+  {
+   "url": "https://pmos.sgcc.com.cn/px-common-authcenter/sso/token",
+   "post": "",
+   "status": 200,
+   "body": "{\"status\":0,\"message\":\"Success\",\"data\":null}"
+  },
+  {
+   "url": "https://pmos.sgcc.com.cn/px-settlement-infpubquery/pSysparamConfig/getFootProg",
+   "post": "{\"marketId\":\"PSGCC\"}",
+   "status": 200,
+   "body": "{\"status\":0,\"message\":\"Success\",\"data\":{\"sccy\":[{\"paramCode\":\"sccy_dwqy\",\"paramName\":\"电网企业\",\"sn\":\"1\",\"paramValue\":\"a5a9078e-bc68-4f2d-9448-3817a6c778b5\"},{\"paramCode\":\"sccy_fdqy\",\"paramName\":\"发电企业\",\"sn\":\"2\",\"paramValue\":\"74ac6756-bde7-4f4e-b40e-d55ddb7e8fe5\"},{\"paramCode\":\"sccy_sdgs\",\"paramName\":\"售电公司\",\"sn\":\"3\",\"paramValue\":\"50351b3b-f079-47e5-aaa2-00f9a607153b\"},{\"paramCode\":\"sccy_dlyh\",\"paramName\":\"电力用户\",\"sn\":\"4\",\"paramValue\":\"61624568-4857-4567-b608-f4158a215629\"},{\"paramCode\":\"sccy_xxzt\",\"paramName\":\"新型主体\",\"sn\":\"5\",\"paramValue\":\"1c800bd9-f232-48e3-a7d3-4e2bf1eae12c\"}],\"gywm\":[{\"paramCode\":\"gywm_jyjg\",\"paramName\":\"交易机构\",\"sn\":\"1\",\"paramValue\":\"48efc0cc-25c9-4e2a-b34f-f3b9b87b40ca\"}],\"zhcx\":[{\"paramCode\":\"zhcx_zcgz\",\"paramName\":\"政策规则\",\"sn\":\"1\",\"paramValue\":\"f7e12f64-a706-4f41-9add-57d976bea066\"},{\"paramCode\":\"zhcx_bzgf\",\"paramName\":\"标准规范\",\"sn\":\"2\",\"paramValue\":\"cdff096b-ce2f-494c-8cf7-f56768412bf4\"},{\"paramCode\":\"zhcx_dlscyy\",\"paramName\":\"市场运营\",\"sn\":\"4\",\"paramValue\":\"d07cbc99-4a2d-4330-8514-c424dd6d8574\"}]}}"
+  },
+  {
+   "url": "https://pmos.sgcc.com.cn/px-settlement-infpubquery/ipProvinceUrl/queryProvinceUrlList",
+   "post": "{}",
+   "status": 200,
+   "body": "{\"status\":0,\"message\":\"Success\",\"data\":[{\"marketName\":\"北京\",\"menuPath\":\"/pxf-settlement-outnetpub/columnHomeLeftMenuNew\",\"menuName\":\"综合查询\",\"loginMarketId\":\"PSGCC\",\"jumpLinkAddress\":\"https://pmos.sgcc.com.cn\",\"marketId\":\"PSGCC\"},{\"marketName\":\"华北\",\"menuPath\":\"/pxf-settlement-outnetpub/columnHomeLeftMenuNew\",\"menuName\":\"综合查询\",\"loginMarketId\":\"PSGCC\",\"jumpLinkAddress\":\"https://pmos.sgcc.com.cn\",\"marketId\":\"PSGHB\"},{\"marketName\":\"华东\",\"menuPath\":\"/pxf-settlement-outnetpub/columnHomeLeftMenuNew\",\"menuName\":\"综合查询\",\"loginMarketId\":\"PSGCC\",\"jumpLinkAddress\":\"https://pmos.sgcc.com.cn\",\"marketId\":\"PSGHD\"},{\"marketName\":\"华中\",\"menuPath\":\"/pxf-settlement-outnetpub/columnHomeLeftMenuNew\",\"menuName\":\"综合查询\",\"loginMarketId\":\"PSGCC\",\"jumpLinkAddress\":\"https://pmos.sgcc.com.cn\",\"marketId\":\"PSGHZ\"},{\"marketName\":\"东北\",\"menuPath\":\"/pxf-settlement-outnetpub/columnHomeLeftMenuNew\",\"menuName\":\"综合查询\",\"loginMarketId\":\"PSGCC\",\"jumpLinkAddress\":\"https://pmos.sgcc.com.cn\",\"marketId\":\"PSGDB\"},{\"marketName\":\"西北\",\"menuPath\":\"/pxf-settlement-outnetpub/columnHomeLeftMenuNew\",\"menuName\":\"综合查询\",\"loginMarketId\":\"PSGCC\",\"jumpLinkAddress\":\"https://pmos.sgcc.com.cn\",\"marketId\":\"PSGXB\"},{\"marketName\":\"西南\",\"menuPath\":\"/pxf-settlement-outnetpub/columnHomeLeftMenuNew\",\"menuName\":\"综合查询\",\"loginMarketId\":\"PSGCC\",\"jumpLinkAddress\":\"https://pmos.sgcc.com.cn\",\"marketId\":\"PSGXN\"},{\"marketName\":\"首都\",\"menuPath\":\"/pxf-settlement-outnetpub/columnHomeLeftMenuNew\",\"menuName\":\"综合查询\",\"loginMarketId\":\"PHBBJ\",\"jumpLinkAddress\":\"https://pmos.bj.sgcc.com.cn\",\"marketId\":\"PHBBJ\"},{\"marketName\":\"天津\",\"menuPath\":\"/pxf-settlement-outnetpub/columnHomeLeftMenuNew\",\"menuName\":\"综合查询\",\"loginMarketId\":\"PHBTJ\",\"jumpLinkAddress\":\"https://pmos.tj.sgcc.com.cn\",\"marketId\":\"PHBTJ\"},{\"marketName\":\"冀北\",\"menuPath\":\"/pxf-settlement-outnetpub/columnHomeLeftMenuNew\",\"menuName\":\"综合查询\",\"loginMarketId\":\"PHBJB\",\"jumpLinkAddress\":\"https://pmos.jibei.sgcc.com.cn\",\"marketId\":\"PHBJB\"},{\"marketName\":\"河北\",\"menuPath\":\"/pxf-settlement-outnetpub/columnHomeLeftMenuNew\",\"menuName\":\"综合查询\",\"loginMarketId\":\"PHBHB\",\"jumpLinkAddress\":\"https://pmos.he.sgcc.com.cn\",\"marketId\":\"PHBHB\"},{\"marketName\":\"山西\",\"menuPath\":\"/pxf-settlement-outnetpub/columnHomeLeftMenuNew\",\"menuName\":\"综合查询\",\"loginMarketId\":\"PHBSX\",\"jumpLinkAddress\":\"https://pmos.sx.sgcc.com.cn\",\"marketId\":\"PHBSX\"},{\"marketName\":\"山东\",\"menuPath\":\"/pxf-settlement-outnetpub/columnHomeLeftMenuNew\",\"menuName\":\"综合查询\",\"loginMarketId\":\"PHBSD\",\"jumpLinkAddress\":\"https://pmos.sd.sgcc.com.cn\",\"marketId\":\"PHBSD\"},{\"marketName\":\"上海\",\"menuPath\":\"/pxf-settlement-outnetpub/columnHomeLeftMenuNew\",\"menuName\":\"综合查询\",\"loginMarketId\":\"PHDSH\",\"jumpLinkAddress\":\"https://pmos.sh.sgcc.com.cn\",\"marketId\":\"PHDSH\"},{\"marketName\":\"江苏\",\"menuPath\":\"/pxf-settlement-outnetpub/columnHomeLeftMenuNew\",\"menuName\":\"综合查询\",\"loginMarketId\":\"PHDJS\",\"jumpLinkAddress\":\"https://www.jspec.com.cn/pxf-common-portal\",\"marketId\":\"PHDJS\"},{\"marketName\":\"浙江\",\"menuPath\":\"/pxf-settlement-outnetpub-phbzj/columnHomeLeftMenuNew\",\"menuName\":\"综合查询\",\"loginMar"
+  },
+  {
+   "url": "https://pmos.sgcc.com.cn/px-settlement-infpubquery/ipHomeMenu/changeInformationTypeIdNew",
+   "post": "{\"publicKey\":\"78133a7d38384186a1e93be40ba7666e\",\"authKey\":{\"sm4\":\"04b5a97b4d2640c664e69710949050575807d759d0b07beee5fcc83198501da906e1da7f0330f037fc15c8d3f007663c8870d00f94cfe01b3e9c429de09e18a905e905772a4c0b1b8f2be04654f3123dc8a25a6948b9676e982224c2d302f5d5cd67f453c8bb753152fbad041f5471ab68c8053afa",
+   "status": 200,
+   "body": "{\"status\":0,\"message\":\"Success\",\"data\":[{\"guid\":\"bc4081a2-da48-442d-8745-81bfb0d03cd8\",\"label\":\"首页\",\"orderId\":1,\"viewname\":\"7fdf2143e2c494615e05295cb881442dd25f6867744d3eed9058c59f1951ed404dd9989d05603f98ac2968c415e6d60a4cf136c90134aca673b3308fb67bcf6e686846821561073ceb03330f67c0d2c411b799377c1e78301cade671dd1ae89a\",\"viewnameChiphertext\":null,\"pid\":\"03262824-003e-f286-cf43-8cea339d0100\",\"isDelete\":\"1\",\"network\":\"1\",\"statistics\":null,\"publishMember\":\"\",\"infoCode\":\"\",\"infoCodeChiphertext\":null,\"informationTypeName\":\"\",\"isFile\":null,\"openWay\":\"1\",\"isSpot\":\"0\",\"isMenu\":\"1\",\"isSupportRemind\":null,\"uploadDepartment\":\"\",\"uploadDepartmentId\":\"\",\"menuShortIntroduction\":null,\"explanationIllustration\":null,\"marketId\":null,\"children\":[],\"parent\":null,\"tips\":\"0\",\"showDate\":null,\"count\":0,\"isRemind\":\"1\",\"menuId\":null},{\"guid\":\"f7e12f64-a706-4f41-9add-57d976bea066\",\"label\":\"政策规则\",\"orderId\":4,\"viewname\":\"\",\"viewnameChiphertext\":null,\"pid\":\"03262824-003e-f286-cf43-8cea339d0100\",\"isDelete\":\"1\",\"network\":\"1\",\"statistics\":null,\"publishMember\":\"\",\"infoCode\":\"\",\"infoCodeChiphertext\":null,\"informationTypeName\":\"\",\"isFile\":null,\"openWay\":\"1\",\"isSpot\":\"0\",\"isMenu\":\"0\",\"isSupportRemind\":null,\"uploadDepartment\":\"\",\"uploadDepartmentId\":\"\",\"menuShortIntroduction\":null,\"explanationIllustration\":null,\"marketId\":null,\"children\":[{\"guid\":\"8f0aa257-b115-44ea-a352-44b743b62bc8\",\"label\":\"电力市场相关法律法规\",\"orderId\":4,\"viewname\":\"1812892f479dc9294a2436e77cda3197b570bdb38d8863ba313e84d255e40fdc8191058e82c03a38faa40974a656e534f9153abbbc6688da65a70142592b228c7bafd79fc383701df07f7a90e35fe7ed9199571ecda14e3fb3b5ad14d5c9d0f1\",\"viewnameChiphertext\":null,\"pid\":\"f7e12f64-a706-4f41-9add-57d976bea066\",\"isDelete\":\"1\",\"network\":\"1\",\"statistics\":null,\"publishMember\":\"\",\"infoCode\":\"9958abd74903b6672784550148b4bb0bd0e550797364999595771f1caed37412f6ef47b00ced39c10b3f48c5e56447ec3bf129e80fc9fc985e66732d2cefaec9ef26acd1cd673686b3c3e15a6935d7cd\",\"infoCodeChiphertext\":null,\"informationTypeName\":\"7\",\"isFile\":null,\"openWay\":\"1\",\"isSpot\":\"0\",\"isMenu\":\"1\",\"isSupportRemind\":\"1\",\"uploadDepartment\":\"北京电力交易中心\",\"uploadDepartmentId\":\"SCYYJG_SCYYJG_JYJG\",\"menuShortIntroduction\":null,\"explanationIllustration\":\"\",\"marketId\":null,\"children\":[],\"parent\":null,\"tips\":\"0\",\"showDate\":null,\"count\":0,\"isRemind\":\"1\",\"menuId\":null},{\"guid\":\"57ced0e2-c585-4819-ae71-5cccc1b58035\",\"label\":\"电力市场规则及细则\",\"orderId\":5,\"viewname\":\"1812892f479dc9294a2436e77cda3197b570bdb38d8863ba313e84d255e40fdc8191058e82c03a38faa40974a656e534f9153abbbc6688da65a70142592b228c7bafd79fc383701df07f7a90e35fe7ed9199571ecda14e3fb3b5ad14d5c9d0f1\",\"viewnameChiphertext\":null,\"pid\":\"f7e12f64-a706-4f41-9add-57d976bea066\",\"isDelete\":\"1\",\"network\":\"1\",\"statistics\":null,\"publishMember\":\"\",\"infoCode\":\"b71471400be93fa105594b80a737225576bb8fbc557abbded3719113025cfbd18843169f5a7395b4d54ca71278e58a04b70622c4121e085eb59034ceaf704d604b45e3baf1f76ae5e8014beb9723d407\",\"infoCodeChiphertext\":null,\"informationTypeName\":\"7\",\"isFile\":null,\"openWay\":\"1\",\"isSpot\":\"0\",\"isMenu\":\"1\",\"isSuppor"
+  },
+  {
+   "url": "https://pmos.sgcc.com.cn/px-settlement-infpubquery/ipHomeMenu/insertMenuRecord",
+   "post": "{\"publicKey\":\"9c9af91a02ff36e468c83c254516efe5\",\"authKey\":{\"sm4\":\"04197ac9063f733d6d443cdc8504620241542f3dc71595656b0153ea1fecc95c6a9874e34b7a5365c3cf4fd320873db16970ed0a1ec1cf834f47f04f6fee1c60d15d609717fc8eebff26745d7b357f8b9fce7d994f6d5d18b461aa747fe90d51973ca92a29940b55478ccb5611fc6e749876b27e71",
+   "status": 200,
+   "body": "{\"status\":0,\"message\":\"Success\",\"data\":null}"
+  },
+  {
+   "url": "https://pmos.sgcc.com.cn/px-settlement-infpubquery/ipNoticeApply/getRollNoticeApplyData",
+   "post": "{\"marketId\":\"PSGCC\"}",
+   "status": 200,
+   "body": "{\"status\":0,\"message\":\"Success\",\"data\":[{\"guid\":\"acbef3ee-2789-4ebd-ad53-1e5879b0df3e\",\"informationId\":\"726beae7-4620-4290-9c0f-c4db99241900\",\"informationTypeId\":\"7\",\"title\":\"诚挚邀请参与北京电力交易中心及各省电力交易中心2026年市场服务满意度调查\",\"content\":\"<p class=\\\"ql-align-center\\\"><strong>诚挚邀请参与北京电力交易中心及各省电力交易中心2026年市场服务满意度调查</strong></p><p><br></p><p>\\t\\t为客观评估北京电力交易中心及各省电力交易中心市场服务质量，助力提升优质服务水平，收集有关意见建议，北京电力交易中心设计了市场主体服务满意度调查问卷，诚邀广大市场主体积极参与调查。本次调查采用网络问卷形式，调查截止时间为2026年12月6日，您可选择以下任意一种方式参与：</p><p class=\\\"ql-align-justify\\\"><br></p><h1>方式一</h1><p>通过手机扫描下方调查问卷二维码或点击下方链接参与答题。</p><p class=\\\"ql-align-center\\\"><strong>省间调查二维码</strong></p><p class=\\\"ql-align-center\\\"><img src=\\\"/px-settlement-infpubgrid/file/download?fileId=nf765e518a9c24011ad0211d009bca5f8\\\"></p><p class=\\\"ql-align-center\\\"><u style=\\\"color: rgb(128, 0, 128);\\\"><a href=\\\"https://v.wjx.cn/vm/mQgpiwJ.aspx\\\" rel=\\\"noopener noreferrer\\\" target=\\\"_blank\\\">https://v.wjx.cn/vm/mQgpiwJ.aspx# </a></u></p><p class=\\\"ql-align-center\\\"><br></p><p class=\\\"ql-align-center\\\"><strong>省内调查二维码</strong></p><p class=\\\"ql-align-center\\\"><img src=\\\"/px-settlement-infpubgrid/file/download?fileId=n5ac0a49852c9421294706770d86d8b3e\\\"></p><p class=\\\"ql-align-center\\\"><u style=\\\"color: rgb(128, 0, 128);\\\"><a href=\\\"https://v.wjx.cn/vm/ehccOxa.aspx\\\" rel=\\\"noopener noreferrer\\\" target=\\\"_blank\\\">https://v.wjx.cn/vm/ehccOxa.aspx#</a> </u></p><p class=\\\"ql-align-center\\\"><br></p><p class=\\\"ql-align-center\\\"><img src=\\\"/px-settlement-infpubgrid/file/download?fileId=nf6dd1a9314504bbf9611acee1b206079\\\"></p><p class=\\\"ql-align-center\\\"><u style=\\\"color: rgb(128, 0, 128);\\\"><a href=\\\"https://v.wjx.cn/vm/wFYzF1B.aspx\\\" rel=\\\"noopener noreferrer\\\" target=\\\"_blank\\\">https://v.wjx.cn/vm/wFYzF1B.aspx#</a></u> </p><h1><br></h1><h1>方式二</h1><p><span style=\\\"color: rgb(51, 51, 51);\\\">访问</span>“<span style=\\\"color: rgb(51, 51, 51);\\\">北京电力交易中心</span>”<span style=\\\"color: rgb(51, 51, 51);\\\">微信公众号(未关注的请扫描下方二维码)，进入</span>“<span style=\\\"color: rgb(51, 51, 51);\\\">北京电力交易中心邀请您参加市场主体服务满意度调查</span>”<span style=\\\"color: rgb(51, 51, 51);\\\">信息，分别</span>点击“省间市场问卷”、“省内批发问卷”和“零售用户问卷”参与<span style=\\\"color: rgb(51, 51, 51);\\\">答题。</span></p><p class=\\\"ql-align-center\\\"><img src=\\\"/px-settlement-infpubgrid/file/download?fileId=n5bfa4b852a8f4a398a4e4bb9b2224b57\\\"></p><p><br></p><h1>方式三</h1><p>访问北京电力交易中心电力交易平台（https://pmos.sgcc.com.cn），进入首页飘窗及“信息披露”栏目“<span style=\\\"color: rgb(78, 66, 58);\\\">诚挚</span>邀请参与北京电力交易中心及各省电力交易中心2026年市场主体服务满意度调查”信息，<span style=\\\"color: rgb(51, 51, 51);\\\">分别</span>点击“省间市场问卷”、“省内批发问卷”和“零售用户问卷”参与<span style=\\\"color: rgb(51, 51, 51);\\\">答题</span>。</p><p class=\\\"ql-align-justify\\\"><br></p><p>答题过程中如有疑问，请及时与我们联系。</p><p>联系电话：</p><p>4001895598，010-63413395；</p><p>您的客观评价和宝贵意见建议对我们非常重要，请您抽出宝贵时间作答。<span style=\\\"color: rgb(78, 66, 58);\\\">诚挚</span>感谢您的参与！</p><p><br></p><p class=\\\"ql-align-right\\\"><span style=\\\"color: rgb(51, 51, 51);\\\">北京电力交易中心有限公司</span></p><p class=\\\"ql-align-right\\\"><span style=\\\"color: rgb(51, 51, 51);\\\">2026年11月30日</span></p><p><br></p>\",\"marketId\":\""
+  },
+  {
+   "url": "https://pmos.sgcc.com.cn/px-common-authcenter/sso/token",
+   "post": "",
+   "status": 200,
+   "body": "{\"status\":0,\"message\":\"Success\",\"data\":null}"
+  },
+  {
+   "url": "https://pmos.sgcc.com.cn/px-settlement-infpubquery/pSysparamConfig/getMemberNewInfoCode",
+   "post": "{}",
+   "status": 200,
+   "body": "{\"status\":0,\"message\":\"Success\",\"data\":[\"n_fdqycxjzxx\",\"n_sdgslstccp\",\"n_fdqypjcnxx\",\"n_fdqyjbxx\",\"n_sdgsqtxx\",\"n_fdqyqtxxg\",\"n_xxztgqglxx\",\"n_sdgsjbxx\",\"n_fdqybgqk\",\"n_fdqydcjzxx\",\"n_sdgscyryxx\",\"n_fdqygqglxx\",\"n_sdgslybhxx\",\"n_sdgsnb\",\"n_fdqyjzclsxqk\",\"n_xxztqtxx\",\"n_fdqyjzjxjsbgzjh\",\"n_sdgscwsjbg\",\"n_sdgsbgqk\",\"n_xxztbgqk\",\"n_dlyhjbxx\",\"n_dlyhbgqk\",\"n_dlyhgqglgx\",\"n_dlyhydxx\",\"n_dlyhpjcnxx\",\"n_dlyhqtxx\",\"n_xxztjscs\",\"n_sdgsgqglgx\",\"n_xxztjnxx\",\"n_sdgszcxx\",\"n_xxztcnsbxx\",\"n_sdgszlpdgsqk\"]}"
+  },
+  {
+   "url": "https://pmos.sgcc.com.cn/px-settlement-infpubquery/intelligentRecommend/getTzggFwznDatas",
+   "post": "{\"pageInfo\":{\"pageNum\":1,\"pageSize\":10},\"data\":{\"title\":\"\",\"typeCode\":\"tzgg\",\"marketId\":\"PSGCC\"}}",
+   "status": 200,
+   "body": "{\"status\":0,\"message\":\"Success\",\"data\":{\"status\":0,\"message\":\"Success\",\"data\":{\"total\":93,\"list\":[{\"attachment\":\"\",\"content\":\"<p class=\\\"ql-align-justify\\\"><span class=\\\"ql-size-large\\\">各经营主体：</span></p><p class=\\\"ql-align-justify\\\"><span class=\\\"ql-size-large\\\">     根据工作安排，新一代省间电力交易平台拟于2026年12月3日18:30至21:30、12月6日18:30至21:30开展系统升级工作。升级期间，平台无法访问。</span></p><p class=\\\"ql-align-justify\\\"><span class=\\\"ql-size-large\\\">     请各经营主体提前做好相关业务安排。如遇平台使用问题，可及时拨打服务热线400-1895598咨询处理。</span></p><p class=\\\"ql-align-justify\\\"><span class=\\\"ql-size-large\\\">      特此通知。</span></p><p class=\\\"ql-align-right\\\"><span class=\\\"ql-size-large\\\"> 北京电力交易中心有限公司</span></p><p class=\\\"ql-align-right\\\"><span class=\\\"ql-size-large\\\">2026年12月2日</span></p><p><br></p>\",\"keywords\":\"\",\"guid\":\"4c91e972-4e74-4681-acd9-b3855d17f536\",\"infoCode\":\"jyjg_jykstzgz\",\"informationTypeId\":\"7\",\"marketId\":\"PSGCC\",\"operateDate\":\"2026-12-02 20:43:45\",\"publicType\":\"1\",\"readAmount\":153,\"sourceData\":1,\"sourceName\":\"北京电力交易中心\",\"title\":\"新一代省间电力交易平台检修的通知\",\"uploadDepartmentFather\":\"北京电力交易中心\",\"validDate\":\"2026-12-02 20:43:01\",\"viewWayCode\":\"1002\"},{\"attachment\":\"\",\"content\":\"<p class=\\\"ql-align-center\\\"><strong>诚挚邀请参与北京电力交易中心及各省电力交易中心2026年市场服务满意度调查</strong></p><p><br></p><p>\\t\\t为客观评估北京电力交易中心及各省电力交易中心市场服务质量，助力提升优质服务水平，收集有关意见建议，北京电力交易中心设计了市场主体服务满意度调查问卷，诚邀广大市场主体积极参与调查。本次调查采用网络问卷形式，调查截止时间为2026年12月6日，您可选择以下任意一种方式参与：</p><p class=\\\"ql-align-justify\\\"><br></p><h1>方式一</h1><p>通过手机扫描下方调查问卷二维码或点击下方链接参与答题。</p><p class=\\\"ql-align-center\\\"><strong>省间调查二维码</strong></p><p class=\\\"ql-align-center\\\"><img src=\\\"/px-settlement-infpubgrid/file/download?fileId=nf765e518a9c24011ad0211d009bca5f8\\\"></p><p class=\\\"ql-align-center\\\"><u style=\\\"color: rgb(128, 0, 128);\\\"><a href=\\\"https://v.wjx.cn/vm/mQgpiwJ.aspx\\\" rel=\\\"noopener noreferrer\\\" target=\\\"_blank\\\">https://v.wjx.cn/vm/mQgpiwJ.aspx# </a></u></p><p class=\\\"ql-align-center\\\"><br></p><p class=\\\"ql-align-center\\\"><strong>省内调查二维码</strong></p><p class=\\\"ql-align-center\\\"><img src=\\\"/px-settlement-infpubgrid/file/download?fileId=n5ac0a49852c9421294706770d86d8b3e\\\"></p><p class=\\\"ql-align-center\\\"><u style=\\\"color: rgb(128, 0, 128);\\\"><a href=\\\"https://v.wjx.cn/vm/ehccOxa.aspx\\\" rel=\\\"noopener noreferrer\\\" target=\\\"_blank\\\">https://v.wjx.cn/vm/ehccOxa.aspx#</a> </u></p><p class=\\\"ql-align-center\\\"><br></p><p class=\\\"ql-align-center\\\"><img src=\\\"/px-settlement-infpubgrid/file/download?fileId=nf6dd1a9314504bbf9611acee1b206079\\\"></p><p class=\\\"ql-align-center\\\"><u style=\\\"color: rgb(128, 0, 128);\\\"><a href=\\\"https://v.wjx.cn/vm/wFYzF1B.aspx\\\" rel=\\\"noopener noreferrer\\\" target=\\\"_blank\\\">https://v.wjx.cn/vm/wFYzF1B.aspx#</a></u> </p><h1><br></h1><h1>方式二</h1><p><span style=\\\"color: rgb(51, 51, 51);\\\">访问</span>“<span style=\\\"color: rgb(51, 51, 51);\\\">北京电力交易中心</span>”<span style=\\\"color: rgb(51, 51, 51);\\\">微信公众号(未关注的请扫描下方二维码)，进入</span>“<span style=\\\"color: rgb(51, 51, 51);\\\">北京电力交易中心邀请您参加市场主体服务满意度调查</span>”<span style=\\\"color: rgb(51, 51, 51);\\\">信息，分别</span>点击“省间市场问卷”、“省内批发问卷”和“零售用户问卷”参与<span "
+  },
+  {
+   "url": "https://pmos.sgcc.com.cn/px-settlement-infpubquery/intelligentRecommend/getTzggFwznDatas",
+   "post": "{\"pageInfo\":{\"pageNum\":1,\"pageSize\":10},\"data\":{\"title\":\"\",\"typeCode\":\"fwzn\",\"marketId\":\"PSGCC\"}}",
+   "status": 200,
+   "body": "{\"status\":0,\"message\":\"Success\",\"data\":{\"status\":0,\"message\":\"Success\",\"data\":{\"total\":37,\"list\":[{\"attachment\":\"[{\\\"id\\\":\\\"n06d010d97e444098a1fc7ee405581508\\\",\\\"name\\\":\\\"信息披露“一次登录全域通行”电力交易平台跳转操作指南.pdf\\\"}]\",\"content\":\"<p><span style=\\\"color: rgb(96, 98, 102); background-color: rgba(0, 0, 0, 0);\\\" class=\\\"ql-size-large\\\">         “信息披露“一次登录全域通行”电力交易平台跳转操作指南”见附件，平台使用过程中如有问题欢迎电联4001895598咨询。</span></p>\",\"keywords\":\"\",\"guid\":\"00c4cab6-58c4-4290-b94b-1589670dd806\",\"infoCode\":\"jyjg_ptyyczsc\",\"informationTypeId\":\"7\",\"marketId\":\"PSGCC\",\"operateDate\":\"2026-10-19 16:13:24\",\"publicType\":\"1\",\"readAmount\":759,\"sourceData\":1,\"sourceName\":\"北京电力交易中心\",\"title\":\"信息披露“一次登录、全域通行”电力交易平台跳转操作指南\",\"uploadDepartmentFather\":\"北京电力交易中心\",\"validDate\":\"2026-10-19 15:46:52\",\"viewWayCode\":\"1002\"},{\"attachment\":\"[{\\\"id\\\":\\\"na7a6a2afc292420d9d569efcf1a614b4\\\",\\\"name\\\":\\\"信息披露检修通知（2026-08-07）.pdf\\\"}]\",\"content\":\"\",\"keywords\":\"\",\"guid\":\"c8eda9f5-430d-4cdb-89ed-11592cf3d027\",\"infoCode\":\"jyjg_ptyyczsc\",\"informationTypeId\":\"7\",\"marketId\":\"PSGCC\",\"operateDate\":\"2026-08-07 00:31:01\",\"publicType\":\"1\",\"readAmount\":805,\"sourceData\":1,\"sourceName\":\"北京电力交易中心\",\"title\":\"信息披露检修通知（2026-08-07）\",\"uploadDepartmentFather\":\"北京电力交易中心\",\"validDate\":\"2026-08-07 00:30:37\",\"viewWayCode\":\"1001\"},{\"attachment\":\"[{\\\"id\\\":\\\"n8ac488710a88422e92d50f2bc80309d9\\\",\\\"name\\\":\\\"一图读懂易问智能客服.pdf\\\"}]\",\"content\":\"\",\"keywords\":\"\",\"guid\":\"319ba3c1-21ee-4bff-bd93-867e6dfd81bf\",\"infoCode\":\"jyjg_ptyyczsc\",\"informationTypeId\":\"7\",\"marketId\":\"PSGCC\",\"operateDate\":\"2026-07-28 11:49:17\",\"publicType\":\"1\",\"readAmount\":662,\"sourceData\":1,\"sourceName\":\"北京电力交易中心\",\"title\":\"一图读懂“易问”智能客服\",\"uploadDepartmentFather\":\"北京电力交易中心\",\"validDate\":\"2026-07-28 11:49:13\",\"viewWayCode\":\"1001\"},{\"attachment\":\"[{\\\"id\\\":\\\"nc4afb9f5fc3648a5aa56057b7134be79\\\",\\\"name\\\":\\\"信息披露检修通知（2026-06-12）.pdf\\\"}]\",\"content\":\"\",\"keywords\":\"\",\"guid\":\"96e8e7e6-4844-4bd6-ba82-16dbae33f0db\",\"infoCode\":\"jyjg_ptyyczsc\",\"informationTypeId\":\"7\",\"marketId\":\"PSGCC\",\"operateDate\":\"2026-06-12 00:21:56\",\"publicType\":\"1\",\"readAmount\":430,\"sourceData\":1,\"sourceName\":\"北京电力交易中心\",\"title\":\"信息披露检修通知（2026-06-12）\",\"uploadDepartmentFather\":\"北京电力交易中心\",\"validDate\":\"2026-06-12 00:21:46\",\"viewWayCode\":\"1001\"},{\"attachment\":\"[{\\\"id\\\":\\\"n25050583488646c5959185d6675ad481\\\",\\\"name\\\":\\\"绿证交易用户手册202606.pdf\\\"}]\",\"content\":\"\",\"keywords\":\"\",\"guid\":\"7ed5bba5-a85a-4da7-b225-b9ff081e302f\",\"infoCode\":\"jyjg_ptyyczsc\",\"informationTypeId\":\"7\",\"marketId\":\"PSGCC\",\"operateDate\":\"2026-06-05 17:35:54\",\"publicType\":\"1\",\"readAmount\":953,\"sourceData\":1,\"sourceName\":\"北京电力交易中心\",\"title\":\"绿色电力证书交易用户手册\",\"uploadDepartmentFather\":\"北京电力交易中心\",\"validDate\":\"2026-06-05 17:35:40\",\"viewWayCode\":\"1001\"},{\"attachment\":\"[{\\\"id\\\":\\\"nef60b87279914e81a81f32c7aac6de4c\\\",\\\"name\\\":\\\"信息披露检修通知（2026-05-28）.pdf\\\"}]\",\"content\":\"\",\"keywords\":\"\",\"guid\":\"0acd10e6-0191-4c7d-9d51-bc23b2721855\",\"infoCode\":\"jyjg_ptyyczsc\",\"informationTypeId\":\"7\",\"marketId\":\"PSGCC\",\"operateDate\":\"2026-05-29 00:07:24\",\"publicType\":\"1\",\"readAmount\":423,\"sourceData\":1,\"sourceName\":\"北京"
+  },
+  {
+   "url": "https://pmos.sgcc.com.cn/px-settlement-infpubquery/ipDisclosureApply/getHot",
+   "post": "{\"pageInfo\":{\"pageNum\":1,\"pageSize\":10},\"data\":{\"marketId\":\"PSGCC\"}}",
+   "status": 200,
+   "body": "{\"status\":0,\"message\":\"Success\",\"data\":{\"total\":9,\"list\":[{\"guid\":\"885864e9-226c-49bb-a906-7e433cb570a9\",\"title\":\"关于2027年年度市场省间数年期绿电交易需求收集及交易组织有关安排的通知\",\"operateTime\":\"2026-10-27 18:14:38\",\"operateDate\":\"2026-10-27\",\"uploadDepartmentFather\":\"北京电力交易中心\",\"publishType\":\"公众\",\"readAmount\":2316,\"keywords\":\"\",\"attachment\":\"\",\"content\":\"<p><span style=\\\"background-color: rgb(255, 255, 255);\\\" class=\\\"ql-size-large\\\">各经营主体：</span></p><p><span class=\\\"ql-size-large\\\">\\t     </span><span class=\\\"ql-size-large\\\" style=\\\"background-color: rgb(255, 255, 255);\\\">2027年年度市场省间数年期绿电交易（PPA）相关工作预计于10月底正式启动，为做好交易组织，促进交易流程有序开展，现将需求收集及交易申报等有关事项通知如下。请各经营主体详细了解有关内容，提前规划时间安排并熟悉交易平台相关操作。</span></p><h2><span class=\\\"ql-size-large\\\">\\t</span><span class=\\\"ql-size-large\\\" style=\\\"background-color: rgb(255, 255, 255); color: rgb(15, 17, 21);\\\">一、时间安排</span></h2><p><span class=\\\"ql-size-large\\\">\\t     </span><span class=\\\"ql-size-large\\\" style=\\\"background-color: rgb(255, 255, 255); color: rgb(15, 17, 21);\\\">年度数年期绿电交易组织时间情况安排如下：</span></p><p><span class=\\\"ql-size-large\\\">\\t     </span><span class=\\\"ql-size-large\\\" style=\\\"background-color: rgb(255, 255, 255); color: rgb(15, 17, 21);\\\">10月28日起，发布省间数年期绿电交易申报序列。</span><span class=\\\"ql-size-large\\\" style=\\\"background-color: rgb(255, 255, 255);\\\">在交易平台陆续发布PPA申报序列（前期用于收集交易需求，后续将转为用于正式申报），序列按照交易路径（送出省-省间通道-受入省）分别发布，经营主体可结合自身意向查看。各序列的具体发布时间可咨询各省级电力交易机构。</span></p><p><span class=\\\"ql-size-large\\\">\\t     </span><span class=\\\"ql-size-large\\\" style=\\\"background-color: rgb(255, 255, 255); color: rgb(15, 17, 21);\\\">11月8日前，主体申报需求。</span><span class=\\\"ql-size-large\\\" style=\\\"background-color: rgb(255, 255, 255);\\\">自序列发布起，</span><span class=\\\"ql-size-large\\\" style=\\\"background-color: rgb(255, 255, 255); color: rgb(0, 0, 0);\\\">平台开放申报，经营主体可按照签订的PPA协议</span><span class=\\\"ql-size-large\\\" style=\\\"background-color: rgb(255, 255, 255);\\\">开展需求申报。由</span><span class=\\\"ql-size-large\\\" style=\\\"background-color: rgb(255, 255, 255); color: rgb(0, 0, 0);\\\">购电方经营主体（含售电公司）选择对侧发电企业和绑定的零售用户，填写申报信息并以附件形式上传协议，由零售用户、发电企业进行确认。填报要求详见第二部分。</span></p><p><span class=\\\"ql-size-large\\\">\\t     </span><span class=\\\"ql-size-large\\\" style=\\\"background-color: rgb(255, 255, 255); color: rgb(15, 17, 21);\\\">11月9日前，发布正式交易通知。</span><span class=\\\"ql-size-large\\\" style=\\\"background-color: rgb(255, 255, 255); color: rgb(0, 0, 0);\\\">根据交易需求收集情况，在前期已有的交易序列中，发布省间绿色电力交易通知，其中包括送端省份送出能力、受端省份受入能力等信息，供经营主体参考，未收集到需求的序列不再发布交易通知。经营主体已填报的需求信息自动转为交易申报数据保留。</span></p><p><span class=\\\"ql-size-large\\\">\\t     </span><span class=\\\"ql-size-large\\\" style=\\\"background-color: rgb(255, 255, 255); color: rgb(15, 17, 21);\\\">11月13日前，主体可调整及新增申报。</span><span class=\\\"ql-size-large\\\" style=\\\"background-color: rgb(255, 255, 255); color: rgb(0, 0, 0);\\\">经营主体可登录平台，对已申报数据进行调整（调整后数据须各方再次确认），也可发起新的申报。经营主体申报数据以在平台上最终完成各方确认的数据为准。一般情况下，11月13日为申报截止日，具体以</span><span class=\\\"ql-size-large\\\" style=\\\"background-color: rgb(255, 255, 255); color: rgb(15, 17, 21);\\\">在平台序列中实际发布的交易通知内容为准</span><span class=\\\"ql-size-large\\\" style=\\\"backg"
+  },
+  {
+   "url": "https://pmos.sgcc.com.cn/px-settlement-infpubquery/ipDisclosureApply/getLatest",
+   "post": "{\"pageInfo\":{\"pageNum\":1,\"pageSize\":10},\"data\":{\"marketId\":\"PSGCC\",\"title\":\"\"}}",
+   "status": 200,
+   "body": "{\"status\":0,\"message\":\"Success\",\"data\":{\"total\":258,\"list\":[{\"guid\":\"4c91e972-4e74-4681-acd9-b3855d17f536\",\"title\":\"新一代省间电力交易平台检修的通知\",\"operateTime\":\"2026-12-02 20:43:45\",\"operateDate\":\"2026-12-02\",\"uploadDepartmentFather\":\"北京电力交易中心\",\"publishType\":\"公众\",\"readAmount\":153,\"keywords\":\"\",\"attachment\":\"\",\"content\":\"<p class=\\\"ql-align-justify\\\"><span class=\\\"ql-size-large\\\">各经营主体：</span></p><p class=\\\"ql-align-justify\\\"><span class=\\\"ql-size-large\\\">     根据工作安排，新一代省间电力交易平台拟于2026年12月3日18:30至21:30、12月6日18:30至21:30开展系统升级工作。升级期间，平台无法访问。</span></p><p class=\\\"ql-align-justify\\\"><span class=\\\"ql-size-large\\\">     请各经营主体提前做好相关业务安排。如遇平台使用问题，可及时拨打服务热线400-1895598咨询处理。</span></p><p class=\\\"ql-align-justify\\\"><span class=\\\"ql-size-large\\\">      特此通知。</span></p><p class=\\\"ql-align-right\\\"><span class=\\\"ql-size-large\\\"> 北京电力交易中心有限公司</span></p><p class=\\\"ql-align-right\\\"><span class=\\\"ql-size-large\\\">2026年12月2日</span></p><p><br></p>\",\"isLatest\":\"1\",\"isLatestTop\":null,\"latestTopDate\":null,\"sourceData\":1,\"sourceType\":0,\"viewWayCode\":\"1002\",\"infoCode\":\"jyjg_jykstzgz\",\"indexOf\":null,\"browsecount\":null,\"isTop\":null,\"informationId\":\"726beae7-4620-4290-9c0f-c4db99241900\",\"ipParameterConfiguration\":{\"editComponent\":\"unstructedDisclosure\",\"detailComponent\":\"unstructedMessage\",\"viewWay\":\"2\"},\"smParamBo\":null,\"menuGuid\":null,\"hotLevel\":null,\"viewName\":null},{\"guid\":\"d3ef7f12-0b60-405a-9e31-ea1136249d0d\",\"title\":\"山西国际能源集团宏光发电有限公司发电企业基本信息\",\"operateTime\":\"2026-12-01 11:50:08\",\"operateDate\":\"2026-12-01\",\"uploadDepartmentFather\":null,\"publishType\":\"公众\",\"readAmount\":94,\"keywords\":null,\"attachment\":null,\"content\":null,\"isLatest\":\"1\",\"isLatestTop\":null,\"latestTopDate\":null,\"sourceData\":3,\"sourceType\":3,\"viewWayCode\":null,\"infoCode\":\"n_fdqyjbxx\",\"indexOf\":null,\"browsecount\":null,\"isTop\":null,\"informationId\":\"24e23628-3bdd-43f4-86fa-73e82919075e\",\"ipParameterConfiguration\":{\"editComponent\":\"unstructedDisclosure\",\"detailComponent\":\"unstructedMessage\",\"viewWay\":\"2\"},\"smParamBo\":null,\"menuGuid\":null,\"hotLevel\":null,\"viewName\":\"basicInfo\"},{\"guid\":\"acbef3ee-2789-4ebd-ad53-1e5879b0df3e\",\"title\":\"诚挚邀请参与北京电力交易中心及各省电力交易中心2026年市场服务满意度调查\",\"operateTime\":\"2026-11-30 11:35:02\",\"operateDate\":\"2026-11-30\",\"uploadDepartmentFather\":\"北京电力交易中心\",\"publishType\":\"公众\",\"readAmount\":200,\"keywords\":\"\",\"attachment\":\"\",\"content\":\"<p class=\\\"ql-align-center\\\"><strong>诚挚邀请参与北京电力交易中心及各省电力交易中心2026年市场服务满意度调查</strong></p><p><br></p><p>\\t\\t为客观评估北京电力交易中心及各省电力交易中心市场服务质量，助力提升优质服务水平，收集有关意见建议，北京电力交易中心设计了市场主体服务满意度调查问卷，诚邀广大市场主体积极参与调查。本次调查采用网络问卷形式，调查截止时间为2026年12月6日，您可选择以下任意一种方式参与：</p><p class=\\\"ql-align-justify\\\"><br></p><h1>方式一</h1><p>通过手机扫描下方调查问卷二维码或点击下方链接参与答题。</p><p class=\\\"ql-align-center\\\"><strong>省间调查二维码</strong></p><p class=\\\"ql-align-center\\\"><img src=\\\"/px-settlement-infpubgrid/file/download?fileId=nf765e518a9c24011ad0211d009bca5f8\\\"></p><p class=\\\"ql-align-center\\\"><u style=\\\"color: rgb(128, 0, 128);\\\"><a href=\\\"https://v.wjx.cn/vm/mQgpiwJ.aspx\\\" rel=\\\"noopener noreferrer\\\" target=\\\"_blank\\\">https://v.wjx.cn/vm/mQgpiwJ.asp"
+  },
+  {
+   "url": "https://pmos.sgcc.com.cn/px-common-authcenter/sso/token",
+   "post": "",
+   "status": 200,
+   "body": "{\"status\":0,\"message\":\"Success\",\"data\":null}"
+  },
+  {
+   "url": "https://pmos.sgcc.com.cn/px-common-authcenter/sso/token",
+   "post": "",
+   "status": 200,
+   "body": "{\"status\":0,\"message\":\"Success\",\"data\":null}"
+  },
+  {
+   "url": "https://pmos.sgcc.com.cn/px-settlement-infpubquery/ipHomeMenu/insertMenuRecord",
+   "post": "{\"publicKey\":\"1da3f0c8edf4ce93ec36cc25ea73461d\",\"authKey\":{\"sm4\":\"043e3a3e9d948c3d692a63fdac310859b89c79b0db0fc2067b75abb4736d534e97235660887cb7981ef5ffe4dcf3b05413227d93b40dadefa33466d6b5e87279e0b52dfb442880355a985a3c448b5786e7c8e4c0388c4ec3fb21e3a019297a92962429f6df3c0a9d0d8d0fee67cf1eaace49f1ce7c",
+   "status": 200,
+   "body": "{\"status\":0,\"message\":\"Success\",\"data\":null}"
+  },
+  {
+   "url": "https://pmos.sgcc.com.cn/px-settlement-infpubquery/ipParameterConfiguration/getByCondition",
+   "post": "{\"publicKey\":\"c2c396f45c0571c9cb96c0306f5165b2\",\"authKey\":{\"sm4\":\"04f2925427c3aa9c7c67a8f6ef1ca9dcb20d11afc4b167d14b0853a93ec4f196aad09dbc1718cedc7bfccb7c4cc1b7d2a4e6a6aaf85a0ff76c736c04be13450442270a8405441b491edd9937ff24bc3b9ebde0af421393176a5615d2e4013ec37c7153fa4e80eb0ee7e54581466181cb2265d8faf4",
+   "status": 200,
+   "body": "{\"status\":0,\"message\":\"Success\",\"data\":[{\"informationTypeId\":\"1\",\"detailComponent\":\"unstructedMessage\",\"offset\":\"1\",\"infoCode\":\"jyzx_dljyztcjdljdj\",\"editComponent\":\"unstructedDisclosure\",\"guid\":\"06605484-7587-41c7-abe8-6c499c82dc5f\",\"remark\":\"\",\"memberType\":null,\"marketId\":\"PSGCC\"}]}"
+  },
+  {
+   "url": "https://pmos.sgcc.com.cn/px-settlement-infpubquery/ipDisclosureApply/getData",
+   "post": "{\"publicKey\":\"74fbe8129fa237e339a33840260f70e6\",\"authKey\":{\"sm4\":\"0486cb2de7384f9660f3804a06a41445e79d2e3b3801439fe26ddbbd9eb9ed4046162759bc8b280a4f369267466e8e7d0062d0b77ba82a5354c223188a637348c0b06aa20f3c915a4f1c617b8106abb844bbcf51a425d04bf4d73c556096045aebaf1a8b0d15da279d89fc51ca9817351c21cb168b",
+   "status": 200,
+   "body": "{\"status\":0,\"message\":\"Success\",\"data\":{\"total\":8,\"list\":[{\"detailComponent\":\"unstructedMessage\",\"keywords\":\"\",\"validDate\":1769735871000,\"informationId\":\"06605484-7587-41c7-abe8-6c499c82dc5f\",\"uploadDepartmentFather\":\"北京电力交易中心\",\"title\":\"截至2025年底各类经营主体注册情况\",\"marketId\":\"PSGCC\",\"publishObjectType\":\"\",\"informationTypeId\":\"1\",\"attachment\":\"[{\\\"id\\\":\\\"n329b79ce75a5484b87cb8900c2795406\\\",\\\"name\\\":\\\"截至2025年底各类经营主体注册情况.pdf\\\"}]\",\"publishType\":\"公众\",\"sourceType\":\"0\",\"viewWayCode\":\"1001\",\"fyear\":\"2025\",\"isTop\":\"0\",\"mergeCondition\":[],\"editComponent\":\"unstructedDisclosure\",\"guid\":\"1f925cee-7faf-4392-a36a-176b186c85b0\",\"readAmount\":970,\"sourceData\":1,\"uploadDepartment\":\"市场部\",\"operateDate\":1769757809000},{\"detailComponent\":\"unstructedMessage\",\"keywords\":\"\",\"validDate\":1769678863000,\"informationId\":\"06605484-7587-41c7-abe8-6c499c82dc5f\",\"uploadDepartmentFather\":\"北京电力交易中心\",\"title\":\"2025年省间电力交易电量价格\",\"content\":\"\",\"marketId\":\"PSGCC\",\"publishObjectType\":\"\",\"informationTypeId\":\"1\",\"attachment\":\"[{\\\"id\\\":\\\"n5ef286e0261046b59119ddf5a0dffba7\\\",\\\"name\\\":\\\"2025年省间电力交易电量价格.pdf\\\"}]\",\"publishType\":\"公众\",\"sourceType\":\"0\",\"viewWayCode\":\"1001\",\"fyear\":\"2025\",\"isTop\":\"0\",\"mergeCondition\":[],\"editComponent\":\"unstructedDisclosure\",\"guid\":\"d21027ba-5a1c-4b41-8c03-758222ad2f6d\",\"readAmount\":2851,\"sourceData\":1,\"uploadDepartment\":\"结算部\",\"operateDate\":1769753818000},{\"keywords\":\"\",\"validDate\":1738912017000,\"informationId\":\"06605484-7587-41c7-abe8-6c499c82dc5f\",\"uploadDepartmentFather\":\"北京电力交易中心\",\"title\":\"截至2024年底各类经营主体注册情况\",\"marketId\":\"PSGCC\",\"publishObjectType\":\"\",\"informationTypeId\":\"1\",\"attachment\":\"[{\\\"id\\\":\\\"n13b54292974745af99dc14bb781de3da\\\",\\\"name\\\":\\\"截至2024年底各类经营主体注册情况.pdf\\\"}]\",\"publishType\":\"公众\",\"sourceType\":\"0\",\"viewWayCode\":\"1001\",\"fyear\":\"2024\",\"isTop\":\"0\",\"mergeCondition\":[],\"guid\":\"5e3b113b-bb3a-48f7-a2dd-41ec3feddbf7\",\"readAmount\":918,\"sourceData\":1,\"uploadDepartment\":\"市场部\",\"operateDate\":1762303335000},{\"keywords\":\"\",\"validDate\":1747375984000,\"informationId\":\"06605484-7587-41c7-abe8-6c499c82dc5f\",\"uploadDepartmentFather\":\"北京电力交易中心\",\"title\":\"2024年省间电力交易电量价格\",\"marketId\":\"PSGCC\",\"publishObjectType\":\"\",\"informationTypeId\":\"1\",\"attachment\":\"[{\\\"id\\\":\\\"nc3c7ba833a394642a2efc44193dbf7d0\\\",\\\"name\\\":\\\"2024年省间电力交易电量价格.pdf\\\"}]\",\"publishType\":\"公众\",\"sourceType\":\"0\",\"viewWayCode\":\"1001\",\"fyear\":\"2024\",\"isTop\":\"0\",\"mergeCondition\":[],\"guid\":\"c28f5dd9-016c-4c99-a897-38a976bca953\",\"readAmount\":2138,\"sourceData\":1,\"uploadDepartment\":\"结算部\",\"operateDate\":1762303264000},{\"keywords\":\"\",\"validDate\":1714957333000,\"informationId\":\"06605484-7587-41c7-abe8-6c499c82dc5f\",\"uploadDepartmentFather\":\"北京电力交易中心\",\"title\":\"2023年省间电力交易电量价格\",\"content\":\"\",\"marketId\":\"PSGCC\",\"publishObjectType\":\"\",\"informationTypeId\":\"1\",\"attachment\":\"[{\\\"id\\\":\\\"nb9b2d0bc36b24c1487cca88e25c14108\\\",\\\"name\\\":\\\"2023年省间电力交易电量价格.pdf\\\"}]\",\"publishType\":\"公众\",\"sourceType\":\"1\",\"viewWayCode\":\"1001\",\"fyear\":\"2024\",\"isTop\":\"0\",\"mergeCondition\":[],\"guid\":\"eab19f85-b82d-4b78-9d69-8b1bc94ccb76\",\"readAmount\":9406,\"sourceData\":1,\"uploadDepartmen"
+  },
+  {
+   "url": "https://pmos.sgcc.com.cn/px-settlement-infpubquery/ipMemberBrowseHistory/addOne",
+   "post": "{\"applyId\":\"d21027ba-5a1c-4b41-8c03-758222ad2f6d\",\"applyLocation\":\"1\",\"title\":\"2025年省间电力交易电量价格\",\"informationId\":\"06605484-7587-41c7-abe8-6c499c82dc5f\",\"browseDeviceFlag\":\"1\",\"businessMarketId\":\"PSGCC\"}",
+   "status": 200,
+   "body": "{\"status\":401,\"message\":\"请求未授权！\"}"
+  },
+  {
+   "url": "https://pmos.sgcc.com.cn/px-settlement-infpubquery/ipSearchApply/readingAdd",
+   "post": "{\"guid\":\"d21027ba-5a1c-4b41-8c03-758222ad2f6d\",\"sourceData\":1}",
+   "status": 200,
+   "body": "{\"status\":0,\"message\":\"Success\",\"data\":null}"
+  },
+  {
+   "url": "https://pmos.sgcc.com.cn/px-common-authcenter/sso/token",
+   "post": "",
+   "status": 200,
+   "body": "{\"status\":0,\"message\":\"Success\",\"data\":null}"
+  },
+  {
+   "url": "https://pmos.sgcc.com.cn/px-settlement-infpubquery/ipMemberBrowseHistory/addOne",
+   "post": "{\"applyId\":\"c28f5dd9-016c-4c99-a897-38a976bca953\",\"applyLocation\":\"1\",\"title\":\"2024年省间电力交易电量价格\",\"informationId\":\"06605484-7587-41c7-abe8-6c499c82dc5f\",\"browseDeviceFlag\":\"1\",\"businessMarketId\":\"PSGCC\"}",
+   "status": 200,
+   "body": "{\"status\":401,\"message\":\"请求未授权！\"}"
+  },
+  {
+   "url": "https://pmos.sgcc.com.cn/px-settlement-infpubquery/ipSearchApply/readingAdd",
+   "post": "{\"guid\":\"c28f5dd9-016c-4c99-a897-38a976bca953\",\"sourceData\":1}",
+   "status": 200,
+   "body": "{\"status\":0,\"message\":\"Success\",\"data\":null}"
+  },
+  {
+   "url": "https://pmos.sgcc.com.cn/px-common-authcenter/sso/token",
+   "post": "",
+   "status": 200,
+   "body": "{\"status\":0,\"message\":\"Success\",\"data\":null}"
+  },
+  {
+   "url": "https://pmos.sgcc.com.cn/px-settlement-infpubquery/ipMemberBrowseHistory/addOne",
+   "post": "{\"applyId\":\"eab19f85-b82d-4b78-9d69-8b1bc94ccb76\",\"applyLocation\":\"1\",\"title\":\"2023年省间电力交易电量价格\",\"informationId\":\"06605484-7587-41c7-abe8-6c499c82dc5f\",\"browseDeviceFlag\":\"1\",\"businessMarketId\":\"PSGCC\"}",
+   "status": 200,
+   "body": "{\"status\":401,\"message\":\"请求未授权！\"}"
+  },
+  {
+   "url": "https://pmos.sgcc.com.cn/px-settlement-infpubquery/ipSearchApply/readingAdd",
+   "post": "{\"guid\":\"eab19f85-b82d-4b78-9d69-8b1bc94ccb76\",\"sourceData\":1}",
+   "status": 200,
+   "body": "{\"status\":0,\"message\":\"Success\",\"data\":null}"
+  },
+  {
+   "url": "https://pmos.sgcc.com.cn/px-common-authcenter/sso/token",
+   "post": "",
+   "status": 200,
+   "body": "{\"status\":0,\"message\":\"Success\",\"data\":null}"
+  },
+  {
+   "url": "https://pmos.sgcc.com.cn/px-settlement-infpubquery/ipMemberBrowseHistory/addOne",
+   "post": "{\"applyId\":\"39ed12f8-49e4-49e8-bd6b-b126ed71b508\",\"applyLocation\":\"1\",\"title\":\"2022年省间电力交易电量价格\",\"informationId\":\"06605484-7587-41c7-abe8-6c499c82dc5f\",\"browseDeviceFlag\":\"1\",\"businessMarketId\":\"PSGCC\"}",
+   "status": 200,
+   "body": "{\"status\":401,\"message\":\"请求未授权！\"}"
+  },
+  {
+   "url": "https://pmos.sgcc.com.cn/px-settlement-infpubquery/ipSearchApply/readingAdd",
+   "post": "{\"guid\":\"39ed12f8-49e4-49e8-bd6b-b126ed71b508\",\"sourceData\":1}",
+   "status": 200,
+   "body": "{\"status\":0,\"message\":\"Success\",\"data\":null}"
+  },
+  {
+   "url": "https://pmos.sgcc.com.cn/px-common-authcenter/sso/token",
+   "post": "",
+   "status": 200,
+   "body": "{\"status\":0,\"message\":\"Success\",\"data\":null}"
+  },
+  {
+   "url": "https://pmos.sgcc.com.cn/px-settlement-infpubquery/ipHomeMenu/insertMenuRecord",
+   "post": "{\"publicKey\":\"a93ce2f3c43ce123fc110c0615b615ca\",\"authKey\":{\"sm4\":\"04468f7cbdd5790fa2d0ab5227c91ceff9d41cd1bd72f874edc8be2722eff56ca9f37e7672d9078131c2d586de16f3f5981354209a3e7da2da0c76d55fb2fd3ccf54112453fa53e054166a3a3d6b16fa4b8b2cfd4b0ba1e30267eda51e3f5d741bf8da06b1b6ae8e9c14f6fadd61961cda239c14f1",
+   "status": 200,
+   "body": "{\"status\":0,\"message\":\"Success\",\"data\":null}"
+  }
+ ]
+}
