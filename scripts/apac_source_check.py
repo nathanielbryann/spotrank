@@ -873,10 +873,104 @@ def cn_explore():
         attempt(u, a)
 
 
+def cn_stategrid():
+    """Round 3: the State Grid platforms' public disclosure section: is there a spot price page without a login?"""
+    section("China round 3: State Grid public disclosure (Shanxi, Beijing)")
+    from playwright.sync_api import sync_playwright
+    PUB = "/pxf-settlement-outnetpub/#/pxf-settlement-outnetpub/columnHomeLeftMenuNew"
+    out = {}
+    with sync_playwright() as p:
+        b = p.chromium.launch(channel="chrome", headless=True)
+        ctx = b.new_context(user_agent=UA, viewport={"width": 1500, "height": 1100}, locale="zh-CN", ignore_https_errors=True)
+        for label, host in (("Shanxi", "https://pmos.sx.sgcc.com.cn"), ("Beijing", "https://pmos.sgcc.com.cn")):
+            caps = []
+            pg = ctx.new_page()
+
+            def on_resp(r, caps=caps):
+                if r.request.resource_type in ("xhr", "fetch"):
+                    try:
+                        body = r.text()[:200000]
+                    except Exception:  # noqa
+                        body = ""
+                    caps.append({"url": r.url, "post": (r.request.post_data or "")[:300], "status": r.status, "body": body})
+            pg.on("response", on_resp)
+            try:
+                pg.goto(host + "/#/outNet", wait_until="domcontentloaded", timeout=60000)
+                pg.wait_for_timeout(4000)
+                pg.goto(host + PUB, wait_until="domcontentloaded", timeout=60000)
+                try:
+                    pg.wait_for_load_state("networkidle", timeout=15000)
+                except Exception:  # noqa
+                    pass
+                pg.wait_for_timeout(3000)
+                log(f"- {label}: {pg.url[:120]}")
+                # the automation notice, if the notice list carries it
+                for c in caps:
+                    if "getTzggFwznDatas" in c["url"] and "自动化" in c["body"]:
+                        try:
+                            for it in json.loads(c["body"])["data"]["data"]["list"]:
+                                if "自动化" in it.get("title", ""):
+                                    log(f"  NOTICE {it.get('title')}: " + re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", it.get("content") or "")))[:1500])
+                        except Exception as e:  # noqa
+                            log(f"  notice parse failed: {e}")
+                for top in ("市场运营", "信息披露", "综合查询"):
+                    el = pg.get_by_text(top, exact=True)
+                    if el.count() == 0:
+                        continue
+                    n0 = len(caps)
+                    try:
+                        el.first.click(timeout=5000)
+                    except Exception as e:  # noqa
+                        log(f"  click {top} failed: {e}")
+                        continue
+                    pg.wait_for_timeout(5000)
+                    tx = pg.inner_text("body")
+                    log(f"  click {top!r}: text {len(tx)}: " + re.sub(r"\s+", " ", tx)[:1500])
+                    for c in caps[n0:n0 + 10]:
+                        if "sso/token" in c["url"] or "security" in c["url"]:
+                            continue
+                        log(f"    XHR {c['status']} {c['url'][:140]} {c['post'][:100]!r} -> {c['body'][:400]!r}")
+                    # spot-price items under it
+                    tried = 0
+                    for w in ("现货", "出清", "电价", "价格", "日前", "实时", "运行"):
+                        items = pg.get_by_text(re.compile(w))
+                        for i in range(min(items.count(), 4)):
+                            if tried >= 8:
+                                break
+                            it = items.nth(i)
+                            try:
+                                t = it.inner_text(timeout=1500).strip()
+                            except Exception:  # noqa
+                                continue
+                            if not t or len(t) > 40:
+                                continue
+                            tried += 1
+                            n1 = len(caps)
+                            try:
+                                it.click(timeout=4000)
+                            except Exception:  # noqa
+                                continue
+                            pg.wait_for_timeout(5000)
+                            tx2 = pg.inner_text("body")
+                            log(f"    > {t!r}: text {len(tx2)}; login words {bool(re.search(r'请登录|用户名|密码|验证码', tx2))}: "
+                                + re.sub(r"\s+", " ", tx2)[:900])
+                            for c in caps[n1:n1 + 8]:
+                                if "sso/token" in c["url"] or "security" in c["url"] or "insertMenuRecord" in c["url"]:
+                                    continue
+                                log(f"      XHR {c['status']} {c['url'][:140]} {c['post'][:120]!r} -> {c['body'][:500]!r}")
+                    break
+            except Exception as e:  # noqa
+                log(f"- {label}: FAILED {type(e).__name__}: {str(e)[:200]}")
+            out[label] = [{k: (v[:3000] if isinstance(v, str) else v) for k, v in c.items()} for c in caps]
+            pg.close()
+        b.close()
+    save("china_xhr3.json", json.dumps(out, ensure_ascii=False, indent=1).encode())
+
+
 def main():
     log(f"# APAC source check {datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC")
     which = sys.argv[1] if len(sys.argv) > 1 else "gen"
-    fns = {"gen": (jkm, gen_nem, gen_wem, gen_nz, gen_sg), "prices": (jepx, nem, wem, nz, sg, ecb), "nemscada": (nem_scada,), "wafac": (wa_fac,), "wadpv": (wa_dpv,), "china": (cn_discover, cn_sites), "chinatwo": (cn_explore,)}[which]
+    fns = {"gen": (jkm, gen_nem, gen_wem, gen_nz, gen_sg), "prices": (jepx, nem, wem, nz, sg, ecb), "nemscada": (nem_scada,), "wafac": (wa_fac,), "wadpv": (wa_dpv,), "china": (cn_discover, cn_sites), "chinatwo": (cn_explore,), "chinathree": (cn_stategrid,)}[which]
     for fn in fns:
         try:
             fn()
