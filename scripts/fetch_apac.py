@@ -1,0 +1,524 @@
+"""Asia-Pacific spot prices for the Asia-Pacific Spot Price Daily: site/data/apac_prices.json.
+
+One daily baseload price per zone and delivery day (local calendar day, local currency), plus the day's
+lowest and highest interval price and the share of intervals below zero. Sources (all public):
+
+- Japan, JEPX day-ahead (spot) market: system price and the nine area prices, 48 half-hours, JPY/kWh.
+  Fiscal-year CSV from jepx.jp (the site's own download). Day-ahead, so today and tomorrow are known too.
+- Australia, AEMO NEM: regional reference price (RRP) of QLD, NSW, VIC, SA and TAS, 5-minute intervals,
+  AUD/MWh, from AEMO's aggregated price and demand files (one CSV per region and month). Market time
+  (AEST, UTC+10, no daylight saving); an interval belongs to the day it starts in.
+- Australia, AEMO WEM (Western Australia): Reference Trading Price, 30-minute trading intervals, AUD/MWh,
+  from AEMO's WA market data site (one CSV per year, from the 1 Oct 2023 market reform).
+- New Zealand, Electricity Authority: final (or interim, not yet final) energy prices by trading period
+  at two reference nodes, Otahuhu OTA2201 (North Island) and Benmore BEN2201 (South Island), NZD/MWh,
+  from the Authority's public dataset storage (CC BY 4.0).
+- Singapore, EMC (NEMS): Uniform Singapore Energy Price (USEP), 48 half-hours, SGD/MWh. Final prices come
+  six business days after the trading day; until then the day uses EMC's real-time (provisional) prices.
+- ECB euro reference rates for JPY, AUD, NZD and SGD (conversion is done by the issue builder).
+
+    python scripts/fetch_apac.py                       # recent days for every market (the daily run)
+    python scripts/fetch_apac.py --from 2022-01-01     # backfill
+    python scripts/fetch_apac.py --markets NEMS,JEPX   # some markets only
+
+A market that fails leaves its stored days alone; the run summary says what happened.
+"""
+import argparse
+import csv
+import gzip
+import io
+import json
+import os
+import re
+import statistics as st
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from collections import defaultdict
+from datetime import date, datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+OUT = os.path.join(HERE, "..", "site", "data", "apac_prices.json")
+UA = ("Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) "
+      "Chrome/131.0 Safari/537.36 (spotrank apac daily; github.com/nathanielbryann/spotrank)")
+
+ZONES = [
+    # id, name, short label, market, currency, unit as published, country
+    ("JP-SYS", "Japan system price", "Japan (system)", "JEPX", "JPY", "JPY/kWh", "JP"),
+    ("JP-HKD", "Hokkaido", "Hokkaido", "JEPX", "JPY", "JPY/kWh", "JP"),
+    ("JP-THK", "Tohoku", "Tohoku", "JEPX", "JPY", "JPY/kWh", "JP"),
+    ("JP-TKY", "Tokyo", "Tokyo", "JEPX", "JPY", "JPY/kWh", "JP"),
+    ("JP-CHB", "Chubu", "Chubu", "JEPX", "JPY", "JPY/kWh", "JP"),
+    ("JP-HKR", "Hokuriku", "Hokuriku", "JEPX", "JPY", "JPY/kWh", "JP"),
+    ("JP-KNS", "Kansai", "Kansai", "JEPX", "JPY", "JPY/kWh", "JP"),
+    ("JP-CGK", "Chugoku", "Chugoku", "JEPX", "JPY", "JPY/kWh", "JP"),
+    ("JP-SKK", "Shikoku", "Shikoku", "JEPX", "JPY", "JPY/kWh", "JP"),
+    ("JP-KYS", "Kyushu", "Kyushu", "JEPX", "JPY", "JPY/kWh", "JP"),
+    ("AU-QLD", "Queensland", "QLD", "NEM", "AUD", "AUD/MWh", "AU"),
+    ("AU-NSW", "New South Wales", "NSW", "NEM", "AUD", "AUD/MWh", "AU"),
+    ("AU-VIC", "Victoria", "VIC", "NEM", "AUD", "AUD/MWh", "AU"),
+    ("AU-SA", "South Australia", "SA", "NEM", "AUD", "AUD/MWh", "AU"),
+    ("AU-TAS", "Tasmania", "TAS", "NEM", "AUD", "AUD/MWh", "AU"),
+    ("AU-WA", "Western Australia", "WA", "WEM", "AUD", "AUD/MWh", "AU"),
+    ("NZ-NI", "North Island (Otahuhu)", "NZ North", "NZEM", "NZD", "NZD/MWh", "NZ"),
+    ("NZ-SI", "South Island (Benmore)", "NZ South", "NZEM", "NZD", "NZD/MWh", "NZ"),
+    ("SG", "Singapore (USEP)", "Singapore", "NEMS", "SGD", "SGD/MWh", "SG"),
+]
+ZID = [z[0] for z in ZONES]
+MARKETS = {
+    "JEPX": {"name": "JEPX day-ahead market (Japan)", "tz": "Asia/Tokyo", "kind": "day-ahead auction",
+             "interval": "30 min", "source": "Japan Electric Power Exchange (JEPX), jepx.jp",
+             "url": "https://www.jepx.jp/electricpower/market-data/spot/"},
+    "NEM": {"name": "National Electricity Market (eastern Australia)", "tz": "Etc/GMT-10", "kind": "real-time",
+            "interval": "5 min", "source": "AEMO aggregated price and demand data",
+            "url": "https://aemo.com.au/energy-systems/electricity/national-electricity-market-nem/data-nem/aggregated-data"},
+    "WEM": {"name": "Wholesale Electricity Market (Western Australia)", "tz": "Australia/Perth", "kind": "real-time",
+            "interval": "30 min", "source": "AEMO WA market data, Reference Trading Price",
+            "url": "https://data.wa.aemo.com.au/"},
+    "NZEM": {"name": "New Zealand wholesale market", "tz": "Pacific/Auckland", "kind": "real-time",
+             "interval": "30 min", "source": "Electricity Authority, final and interim energy prices (CC BY 4.0)",
+             "url": "https://www.ea.govt.nz/data-and-insights/datasets/wholesale/dispatch-and-pricing/final-energy-prices/"},
+    "NEMS": {"name": "National Electricity Market of Singapore", "tz": "Asia/Singapore", "kind": "real-time",
+             "interval": "30 min", "source": "Energy Market Company (EMC), NEMS prices",
+             "url": "https://www.nems.emcsg.com/nems-prices"},
+}
+NEM_REGIONS = {"QLD1": "AU-QLD", "NSW1": "AU-NSW", "VIC1": "AU-VIC", "SA1": "AU-SA", "TAS1": "AU-TAS"}
+NZ_NODES = {"OTA2201": "NZ-NI", "BEN2201": "NZ-SI"}
+JP_COLS = {5: "JP-SYS", 6: "JP-HKD", 7: "JP-THK", 8: "JP-TKY", 9: "JP-CHB", 10: "JP-HKR", 11: "JP-KNS",
+           12: "JP-CGK", 13: "JP-SKK", 14: "JP-KYS"}
+WEM_FROM = date(2023, 10, 1)   # Reference Trading Price starts with the market reform
+NZ_BLOB = "https://emidatasets.blob.core.windows.net/publicdata"
+NZ_PREFIX = "Datasets/Wholesale/DispatchAndPricing/FinalEnergyPrices/"
+EMC = "https://www.nems.emcsg.com"
+ECB = "https://data-api.ecb.europa.eu/service/data/EXR/D.JPY+AUD+NZD+SGD.EUR.SP00.A"
+SUMMARY = []
+
+
+def note(msg):
+    print(msg, flush=True)
+    SUMMARY.append(msg)
+
+
+def get(url, data=None, headers=None, timeout=90, tries=3):
+    h = {"User-Agent": UA, "Accept": "*/*", "Accept-Encoding": "gzip"}
+    h.update(headers or {})
+    if isinstance(data, dict):
+        data = urllib.parse.urlencode(data).encode()
+    last = None
+    for i in range(tries):
+        try:
+            req = urllib.request.Request(url, data=data, headers=h)
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                body = r.read()
+                if r.headers.get("Content-Encoding") == "gzip":
+                    body = gzip.decompress(body)
+                return r.status, body
+        except urllib.error.HTTPError as e:
+            if e.code in (404, 403, 400):
+                raise
+            last = e
+        except Exception as e:  # noqa
+            last = e
+        time.sleep(3 * (i + 1))
+    raise last
+
+
+def day_stats(values):
+    """(mean, min, max, share below zero) of a day's interval prices."""
+    return (round(st.fmean(values), 4), round(min(values), 2), round(max(values), 2),
+            round(sum(v < 0 for v in values) / len(values), 4))
+
+
+# ---------------------------------------------------------------- JEPX
+def fiscal_year(d):
+    return d.year if d.month >= 4 else d.year - 1
+
+
+def fetch_jepx(start, end):
+    page = "https://www.jepx.jp/electricpower/market-data/spot/"
+    out = {}
+    for fy in range(fiscal_year(start), fiscal_year(end) + 1):
+        name = f"spot_summary_{fy}.csv"
+        body = None
+        for how in ("post", "excel"):
+            try:
+                if how == "post":
+                    _, body = get("https://www.jepx.jp/_download.php", data={"dir": "spot_summary", "file": name},
+                                  headers={"Referer": page, "Origin": "https://www.jepx.jp"})
+                else:
+                    _, body = get(f"https://www.jepx.jp/market/excel/spot_{fy}.csv", headers={"Referer": page})
+                if len(body) > 1000:
+                    break
+            except Exception as e:  # noqa
+                note(f"  JEPX FY{fy} ({how}): {type(e).__name__} {e}")
+                body = None
+        if not body:
+            continue
+        text = body.decode("cp932", "replace")
+        per = defaultdict(lambda: defaultdict(list))
+        for row in csv.reader(io.StringIO(text)):
+            if not row or not re.match(r"\d{4}/\d{2}/\d{2}$", row[0]):
+                continue
+            d = row[0].replace("/", "-")
+            for col, zid in JP_COLS.items():
+                try:
+                    per[d][zid].append(float(row[col]))
+                except (ValueError, IndexError):
+                    pass
+        for d, zs in per.items():
+            if not (start.isoformat() <= d <= end.isoformat()):
+                continue
+            for zid, vals in zs.items():
+                if len(vals) == 48:
+                    out.setdefault(d, {})[zid] = day_stats(vals)
+    return out, {}
+
+
+# ---------------------------------------------------------------- AEMO NEM
+def months(start, end):
+    y, m = start.year, start.month
+    while (y, m) <= (end.year, end.month):
+        yield y, m
+        y, m = (y + 1, 1) if m == 12 else (y, m + 1)
+
+
+def fetch_nem(start, end):
+    out = {}
+    for y, m in months(start, end):
+        for reg, zid in NEM_REGIONS.items():
+            url = f"https://aemo.com.au/aemo/data/nem/priceanddemand/PRICE_AND_DEMAND_{y}{m:02d}_{reg}.csv"
+            try:
+                _, body = get(url)
+            except urllib.error.HTTPError as e:
+                if e.code == 404:
+                    continue
+                raise
+            per = defaultdict(list)
+            step = None
+            for row in csv.DictReader(io.StringIO(body.decode("utf-8", "replace"))):
+                try:
+                    t = datetime.strptime(row["SETTLEMENTDATE"], "%Y/%m/%d %H:%M:%S")
+                    v = float(row["RRP"])
+                except (KeyError, ValueError):
+                    continue
+                per[t].append(v)
+            times = sorted(per)
+            if len(times) > 1:
+                step = min(b - a for a, b in zip(times, times[1:]))
+            if not step:
+                continue
+            byday = defaultdict(list)
+            for t in times:   # SETTLEMENTDATE is the end of the interval
+                byday[(t - step).date()].append(per[t][-1])
+            need = int(timedelta(days=1) / step)
+            for d, vals in byday.items():
+                if start <= d <= end and len(vals) >= need:
+                    out.setdefault(d.isoformat(), {})[zid] = day_stats(vals)
+        time.sleep(0.3)
+    return out, {}
+
+
+# ---------------------------------------------------------------- AEMO WEM
+def fetch_wem(start, end):
+    out = {}
+    start = max(start, WEM_FROM)
+    if start > end:
+        return out, {}
+    for y in range(start.year, end.year + 1):
+        url = ("https://data.wa.aemo.com.au/public/public-data/datafiles/reference-trading-price-csv/"
+               f"ReferenceTradingPrice-{y}.csv")
+        try:
+            _, body = get(url)
+        except urllib.error.HTTPError as e:
+            if e.code == 404:
+                continue
+            raise
+        per = defaultdict(dict)
+        for row in csv.DictReader(io.StringIO(body.decode("utf-8-sig", "replace"))):
+            try:
+                t = datetime.strptime(row["Trading Interval"], "%d/%m/%Y %H:%M:%S")
+                v = float(row["Reference Trading Price"])
+            except (KeyError, ValueError):
+                continue
+            per[t.date()][t] = v   # Trading Interval is the start of the interval
+        for d, vals in per.items():
+            if start <= d <= end and len(vals) >= 48:
+                out.setdefault(d.isoformat(), {})["AU-WA"] = day_stats(list(vals.values()))
+    return out, {}
+
+
+# ---------------------------------------------------------------- New Zealand
+def nz_list():
+    names, marker = [], ""
+    for _ in range(50):
+        u = (f"{NZ_BLOB}?restype=container&comp=list&prefix={urllib.parse.quote(NZ_PREFIX)}&maxresults=5000"
+             + (f"&marker={urllib.parse.quote(marker)}" if marker else ""))
+        _, body = get(u)
+        t = body.decode("utf-8", "replace")
+        names += re.findall(r"<Name>([^<]+)</Name>", t)
+        m = re.search(r"<NextMarker>([^<]*)</NextMarker>", t)
+        marker = m.group(1) if m else ""
+        if not marker:
+            break
+    return names
+
+
+def nz_parse(body, start, end, status, out, statuses):
+    per = defaultdict(lambda: defaultdict(dict))
+    for line in body.decode("utf-8", "replace").splitlines()[1:]:
+        p = line.split(",")
+        if len(p) < 4 or p[2] not in NZ_NODES:
+            continue
+        try:
+            per[p[0]][NZ_NODES[p[2]]][int(p[1])] = float(p[3])
+        except ValueError:
+            continue
+    for d, zs in per.items():
+        if not (start.isoformat() <= d <= end.isoformat()):
+            continue
+        for zid, vals in zs.items():
+            if len(vals) >= 46:
+                out.setdefault(d, {})[zid] = day_stats(list(vals.values()))
+                if status:
+                    statuses.setdefault(d, {})["NZEM"] = status
+                else:
+                    statuses.setdefault(d, {}).pop("NZEM", None)
+
+
+def fetch_nz(start, end):
+    out, statuses = {}, {}
+    names = nz_list()
+    daily = {}
+    for n in names:
+        m = re.search(r"/(\d{8})_FinalEnergyPrices(_I)?\.csv$", n)
+        if m:
+            d = f"{m.group(1)[:4]}-{m.group(1)[4:6]}-{m.group(1)[6:]}"
+            # a final file wins over an interim one for the same day
+            if d not in daily or not m.group(2):
+                daily[d] = (n, "interim" if m.group(2) else None)
+    monthly = {}
+    for n in names:
+        m = re.search(r"/ByMonth/(\d{6})_FinalEnergyPrices(_incomplete)?\.csv$", n)
+        if m:
+            monthly[m.group(1)] = n
+    first_daily = min(daily) if daily else "9999"
+    for y, mo in months(start, end):
+        key = f"{y}{mo:02d}"
+        month_start = date(y, mo, 1)
+        if month_start.isoformat() >= first_daily:
+            continue
+        n = monthly.get(key)
+        if not n:
+            note(f"  NZ: no monthly file for {key}")
+            continue
+        _, body = get(f"{NZ_BLOB}/{urllib.parse.quote(n)}", timeout=300)
+        nz_parse(body, start, end, None, out, statuses)
+    for d, (n, status) in sorted(daily.items()):
+        if start.isoformat() <= d <= end.isoformat() and d not in out:
+            _, body = get(f"{NZ_BLOB}/{urllib.parse.quote(n)}")
+            nz_parse(body, start, end, status, out, statuses)
+    # days the daily files cover but the loop above skipped because a monthly file already had them
+    for d, (n, status) in sorted(daily.items()):
+        if start.isoformat() <= d <= end.isoformat() and status is None:
+            statuses.setdefault(d, {}).pop("NZEM", None)
+    return out, statuses
+
+
+# ---------------------------------------------------------------- Singapore
+def emc_rows(params):
+    _, body = get(f"{EMC}/api/sitecore/DataSync/DataDownload?" + urllib.parse.urlencode(params),
+                  headers={"Referer": EMC + "/nems-prices"}, timeout=120)
+    text = body.decode("utf-8-sig", "replace")
+    if not text.lstrip().startswith('"'):
+        return []
+    return list(csv.DictReader(io.StringIO(text)))
+
+
+def emc_day(s):
+    return datetime.strptime(s, "%d-%b-%Y").date().isoformat()
+
+
+def fetch_sg(start, end):
+    out, statuses, extra = {}, {}, {}
+    # final prices, in chunks of up to 31 days
+    a = start
+    while a <= end:
+        b = min(end, a + timedelta(days=30))
+        try:
+            rows = emc_rows({"value": "1", "fromDate": a.isoformat(), "toDate": b.isoformat(), "tpcValue": "1"})
+        except Exception as e:  # noqa
+            note(f"  Singapore final {a}..{b}: {type(e).__name__} {e}")
+            rows = []
+        per, tpc = defaultdict(dict), defaultdict(int)
+        for r in rows:
+            try:
+                d = emc_day(r["DATE"])
+                per[d][int(r["PERIOD"])] = float(r["USEP ($/MWh)"])
+                tpc[d] += (r.get("TPC Applied", "").strip().lower() == "yes")
+            except (KeyError, ValueError):
+                continue
+        for d, vals in per.items():
+            if len(vals) == 48:
+                out.setdefault(d, {})["SG"] = day_stats(list(vals.values()))
+                statuses.setdefault(d, {}).pop("NEMS", None)
+                extra.setdefault(d, {})["SG_tpc"] = tpc[d]
+        a = b + timedelta(days=1)
+        time.sleep(0.5)
+    # recent days without final prices: EMC's real-time (provisional) prices, one day per request
+    last = min(end, datetime.now(ZoneInfo("Asia/Singapore")).date() - timedelta(days=1))
+    d = max(start, last - timedelta(days=12))
+    while d <= last:
+        if d.isoformat() not in out:
+            try:
+                rows = emc_rows({"value": "10", "fromDate": d.isoformat(), "toDate": d.isoformat(), "tpcValue": "1"})
+            except Exception as e:  # noqa
+                note(f"  Singapore real-time {d}: {type(e).__name__} {e}")
+                rows = []
+            per, tpc = {}, 0
+            for r in rows:
+                try:
+                    if emc_day(r["Date"]) != d.isoformat():
+                        continue
+                    per[r["Period"]] = float(r["USEP ($/MWh)"])
+                    tpc += (r.get("TPC Applied", "").strip().lower() == "yes")
+                except (KeyError, ValueError):
+                    continue
+            if len(per) == 48:
+                out.setdefault(d.isoformat(), {})["SG"] = day_stats(list(per.values()))
+                statuses.setdefault(d.isoformat(), {})["NEMS"] = "provisional"
+                extra.setdefault(d.isoformat(), {})["SG_tpc"] = tpc
+            elif rows:
+                note(f"  Singapore real-time {d}: {len(per)} of 48 periods, not used")
+        d += timedelta(days=1)
+    return out, statuses, extra
+
+
+# ---------------------------------------------------------------- ECB
+def fetch_fx(start):
+    _, body = get(f"{ECB}?startPeriod={start.isoformat()}&format=csvdata")
+    rows = list(csv.DictReader(io.StringIO(body.decode("utf-8"))))
+    fx = defaultdict(dict)
+    for r in rows:
+        try:
+            fx[r["TIME_PERIOD"]][r["CURRENCY"]] = float(r["OBS_VALUE"])
+        except (KeyError, ValueError):
+            pass
+    return fx
+
+
+# ---------------------------------------------------------------- store
+def load():
+    if not os.path.exists(OUT):
+        return {}, {}, {}, {}
+    with open(OUT, encoding="utf-8") as f:
+        ds = json.load(f)
+    idx = {z["id"]: i for i, z in enumerate(ds["zones"])}
+    vals = {}
+    for d, rec in ds["days"].items():
+        for zid in ZID:
+            i = idx.get(zid)
+            if i is None or rec["a"][i] is None:
+                continue
+            vals.setdefault(d, {})[zid] = (rec["a"][i], rec["lo"][i], rec["hi"][i], rec["neg"][i])
+    return vals, ds.get("status", {}), ds.get("extra", {}), ds.get("fx", {})
+
+
+def save(vals, status, extra, fx, fetched):
+    days = {}
+    for d in sorted(vals):
+        z = vals[d]
+        rec = {k: [None] * len(ZID) for k in ("a", "lo", "hi", "neg")}
+        for i, zid in enumerate(ZID):
+            if zid in z:
+                rec["a"][i], rec["lo"][i], rec["hi"][i], rec["neg"][i] = z[zid]
+        days[d] = rec
+    status = {d: s for d, s in sorted(status.items()) if s and d in vals}
+    extra = {d: e for d, e in sorted(extra.items()) if e}
+    ds = {
+        "about": ("Daily baseload spot prices for Asia-Pacific markets: mean, lowest and highest interval price, and "
+                  "the share of intervals below zero, per zone and local delivery day, in each market's own unit. "
+                  "Built by scripts/fetch_apac.py."),
+        "updated": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%MZ"),
+        "fetched": fetched,
+        "zones": [{"id": z[0], "name": z[1], "short": z[2], "market": z[3], "ccy": z[4], "unit": z[5], "country": z[6]}
+                  for z in ZONES],
+        "markets": MARKETS,
+        "fx_note": "ECB euro reference rates (units of currency per EUR) on publication days; use the latest on or before the day.",
+        "fx": dict(sorted(fx.items())),
+        "status": status,
+        "extra": extra,
+        "days": days,
+    }
+    os.makedirs(os.path.dirname(OUT), exist_ok=True)
+    tmp = OUT + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(ds, f, separators=(",", ":"), ensure_ascii=False)
+    os.replace(tmp, OUT)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--from", dest="start", help="first day to (re)fetch, YYYY-MM-DD")
+    ap.add_argument("--to", dest="end", help="last day, default tomorrow (JEPX publishes it)")
+    ap.add_argument("--markets", default="JEPX,NEM,WEM,NZEM,NEMS")
+    a = ap.parse_args()
+    today = datetime.now(ZoneInfo("Europe/Helsinki")).date()
+    end = date.fromisoformat(a.end) if a.end else today + timedelta(days=1)
+    vals, status, extra, fx = load()
+    fetched = {}
+    markets = [m.strip() for m in a.markets.split(",") if m.strip()]
+    for m in markets:
+        if a.start:
+            start = date.fromisoformat(a.start)
+        else:   # the daily run: a window that covers revisions and late finals
+            start = {"JEPX": today - timedelta(days=10), "NEM": (today.replace(day=1) - timedelta(days=1)).replace(day=1),
+                     "WEM": today - timedelta(days=20), "NZEM": today - timedelta(days=12),
+                     "NEMS": today - timedelta(days=25)}[m]
+        t0 = time.time()
+        try:
+            res = {"JEPX": fetch_jepx, "NEM": fetch_nem, "WEM": fetch_wem, "NZEM": fetch_nz, "NEMS": fetch_sg}[m](start, end)
+        except Exception as e:  # noqa
+            note(f"{m}: FAILED ({type(e).__name__}: {e}); stored days unchanged")
+            continue
+        got, st_, ex = (res + ({},))[:3]
+        for d, zs in got.items():
+            vals.setdefault(d, {}).update(zs)
+        for d, s in st_.items():
+            cur = status.setdefault(d, {})
+            for k in [k for k in cur if k == m]:
+                del cur[k]
+            cur.update(s)
+        # days now final: clear the market's flag
+        for d in got:
+            if d not in st_ or m not in st_.get(d, {}):
+                status.get(d, {}).pop(m, None)
+        for d, e in ex.items():
+            extra.setdefault(d, {}).update(e)
+        days = sorted(got)
+        note(f"{m}: {len(days)} days ({days[0] if days else '-'} to {days[-1] if days else '-'}) in {time.time() - t0:.0f}s")
+        if days:
+            fetched[m] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%MZ")
+    try:
+        since = date.fromisoformat(a.start) - timedelta(days=10) if a.start else today - timedelta(days=45)
+        new = fetch_fx(since)
+        for d, r in new.items():
+            fx.setdefault(d, {}).update(r)
+        note(f"ECB: {len(new)} days of rates")
+    except Exception as e:  # noqa
+        note(f"ECB: FAILED ({type(e).__name__}: {e})")
+    old = {}
+    if os.path.exists(OUT):
+        with open(OUT, encoding="utf-8") as f:
+            old = json.load(f).get("fetched", {})
+    old.update(fetched)
+    save(vals, status, extra, fx, old)
+    if os.environ.get("GITHUB_STEP_SUMMARY"):
+        with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
+            f.write("### Asia-Pacific prices\n\n" + "\n".join(f"- {s}" for s in SUMMARY) + "\n")
+
+
+if __name__ == "__main__":
+    main()

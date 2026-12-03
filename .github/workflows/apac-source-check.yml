@@ -1,0 +1,37 @@
+name: APAC source check
+
+# Diagnostic for the Asia-Pacific Spot Price Daily: can a GitHub runner reach JEPX, AEMO, the Electricity
+# Authority (NZ), EMC (Singapore) and the ECB? Changes nothing on the site; writes diagnostics/apac/.
+on:
+  push:
+    branches: [main, apac]
+    paths: [".github/apac-check.txt"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: spotrank-diagnostics
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - name: Check the sources
+        env:
+          PYTHONUNBUFFERED: "1"
+        run: python scripts/apac_source_check.py
+      - name: Save
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add diagnostics/apac || true
+          git commit -m "APAC source check $(date -u +%FT%H%MZ)" || exit 0
+          for i in 1 2 3 4; do git pull --rebase && git push && break; sleep 10; done

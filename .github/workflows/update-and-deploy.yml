@@ -181,19 +181,36 @@ jobs:
         timeout-minutes: 6
         run: python scripts/build_daily_issue.py --pdf --skip-if-done
 
+      - name: Asia-Pacific prices (JEPX, AEMO NEM and WEM, New Zealand, Singapore; ECB rates)
+        # Re-reads the recent days of every market (late finals replace provisional prices). A market that fails
+        # keeps its stored days and the run summary says so; nothing here blocks the European update.
+        if: github.event_name != 'push'
+        continue-on-error: true
+        timeout-minutes: 8
+        env:
+          PYTHONUNBUFFERED: "1"
+        run: python scripts/fetch_apac.py
+
+      - name: Asia-Pacific Spot Price Daily (yesterday's delivery day, web page and PDF)
+        # Built by the first run of the day that has yesterday's prices (normally the 08:50 CET morning run), then left
+        # alone; a later run builds it again only if more zones have arrived.
+        continue-on-error: true
+        timeout-minutes: 6
+        run: python scripts/build_apac_issue.py --pdf --skip-if-done
+
       - name: Commit updated prices
         env:
           MSG: ${{ inputs.mode != 'clues' && 'Data updated' || steps.gap.outputs.missing == 'true' && 'Clues and prices updated' || 'Clues updated' }}
         run: |
           DATA="$(git status --porcelain site/data data/ttf_prices.csv data/eua_prices.csv data/coal_prices.csv data/coal_volume.json)"
-          DAILY="$(git status --porcelain site/daily)"
+          DAILY="$(git status --porcelain site/daily site/apac)"
           if [ -z "$DATA$DAILY" ]; then
             echo "No new prices."
           else
             if [ -z "$DATA" ]; then MSG="Daily issue"; elif [ -n "$DAILY" ]; then MSG="$MSG + daily issue"; fi
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add site/data site/daily data/ttf_prices.csv data/eua_prices.csv data/coal_prices.csv data/coal_volume.json
+            git add site/data site/daily site/apac data/ttf_prices.csv data/eua_prices.csv data/coal_prices.csv data/coal_volume.json
             git commit -m "$MSG $(date -u +%F)"
             git pull --rebase
             git push

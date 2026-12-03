@@ -732,7 +732,7 @@ footer a {{ color: var(--muted); }}
 <main>
 <header>
   <div><div class="wordmark">European Spot Price <span>Daily</span></div><div class="date">{html.escape(WDAYS[Dd.weekday()])} {Dd.day} {MONTHS[Dd.month - 1]} {Dd.year} · day-ahead baseload prices, {len(today)} bidding zones, {len({NAMES.get(z, (z, ''))[0] for z in today})} countries</div></div>
-  <div class="actions"><a href="{pdf_name}">Download PDF</a><a href="../">All issues</a><a href="{SITE_URL}">Play today's puzzle</a></div>
+  <div class="actions"><a href="{pdf_name}">Download PDF</a><a href="../">All issues</a><a href="../../apac/">Asia-Pacific edition</a><a href="{SITE_URL}">Play today's puzzle</a></div>
 </header>
 <div class="spoiler">This issue shows today's prices, so it gives away today's Spotrank puzzle. <a href="{SITE_URL}">Play it first</a>.</div>
 
@@ -914,7 +914,7 @@ footer {{ font-size: 12px; color: var(--muted); }} footer a {{ color: var(--mute
 <body>
 <main>
 <div class="wordmark">European Spot Price <span>Daily</span></div>
-<div class="sub">All issues · {len(issues)} so far · day-ahead baseload prices across Europe</div>
+<div class="sub">All issues · {len(issues)} so far · day-ahead baseload prices across Europe · <a href="../apac/" style="color:var(--accent);font-weight:600;text-decoration:none">Asia-Pacific edition</a></div>
 {"".join(body)}
 <footer><p>A new issue each morning from the <a href="{SITE_URL}">Spotrank</a> data: ENTSO-E Transparency Platform, NESO (Great Britain) and the ECB euro reference rate.</p></footer>
 </main>

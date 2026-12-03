@@ -243,6 +243,33 @@ rule-based findings, as a web page and a 3-page A4 PDF.
   Month and year rankings use Italy North (IT) as the benchmark for Italian prices.
 - To build an issue by hand: `python scripts/build_daily_issue.py --date 2026-11-24 --pdf`.
 
+### Asia-Pacific Spot Price Daily
+
+The same kind of newsletter for Japan, Australia, New Zealand and Singapore, one issue per delivery day,
+built the next morning: https://nathanielbryann.github.io/spotrank/apac/ (archive) and `apac/<date>/`.
+
+- Covers yesterday's delivery day (Helsinki date minus one), so every market's own local day is complete,
+  including the real-time markets. Japan's day-ahead auction has already cleared today and tomorrow; a box shows them.
+- Zones (19): Japan's JEPX system price and nine areas; the five NEM regions (QLD, NSW, VIC, SA, TAS) and Western
+  Australia (WEM); New Zealand's North Island (Otahuhu OTA2201) and South Island (Benmore BEN2201); Singapore (USEP).
+- Data: `scripts/fetch_apac.py` writes `site/data/apac_prices.json` (daily mean, lowest and highest interval price
+  and share of negative intervals per zone, in local currency, plus ECB rates). Every run of **Update prices and
+  deploy** re-reads the recent days of each market; a market that fails keeps its stored days.
+  - JEPX: the fiscal-year spot CSV from jepx.jp (48 half-hours, JPY/kWh).
+  - NEM: AEMO's aggregated price and demand CSV per region and month (5-minute RRP, AEST market time).
+  - WEM: AEMO WA's Reference Trading Price, one CSV per year (from the Oct 2023 reform; 30 minutes).
+  - New Zealand: the Electricity Authority's final energy prices (daily files; `_I` = interim, not yet final),
+    from its public dataset storage, CC BY 4.0.
+  - Singapore: EMC's NEMS prices. Final USEP comes six business days after the day; until then the day uses EMC's
+    real-time (provisional) prices, and the issue says so.
+- Built by `scripts/build_apac_issue.py --pdf --skip-if-done` in every run of **Update prices and deploy**. Maps:
+  `site/data/apac-map.json` from `scripts/build_apac_map.py` (Natural Earth; Japan's areas drawn as groups of prefectures).
+- Euro values use the ECB rate of the day; month and year comparisons convert both periods at the issue day's rate,
+  so changes show prices, not currencies.
+- History: push a change to `.github/apac-backfill.txt` (`from=YYYY-MM-DD`, optional `markets=`) to run
+  **APAC price history**. Stored from 2022 (WA from Oct 2023).
+- To build an issue by hand: `python scripts/build_apac_issue.py --date 2026-12-02 --pdf`.
+
 ## One-time setup
 
 1. **Create the repository.** On GitHub, click **New repository**, name it `spotrank`, set it to
