@@ -566,7 +566,7 @@
     };
     const fmtJ = (d, v) => eur ? (toE(d, v) === null ? '–' : '€' + toE(d, v).toFixed(2) + '/MWh') : '$' + v.toFixed(3) + '/MMBtu';
     body.innerHTML = `
-      <section class="panel"><div class="lb-head"><div><h2 style="margin-bottom:4px">JKM LNG</h2><p class="ph-sub">The Asian LNG benchmark (Japan/Korea Marker): futures settlements for the nearest month on ICE's public chart${eur ? ', in €/MWh of gas next to Europe\'s TTF' : ', in US dollars per MMBtu'}.</p></div>
+      <section class="panel"><div class="lb-head"><div><h2 style="margin-bottom:4px">JKM LNG</h2><p class="ph-sub">The Asian LNG benchmark (Japan/Korea Marker): daily futures settlements of the nearest contract (sources in the note below)${eur ? ', in €/MWh of gas next to Europe\'s TTF' : ', in US dollars per MMBtu'}.</p></div>
         <button class="btn dl" type="button" data-dl="ap_jkm">Download CSV</button></div>
         <p class="mo-sum" id="ap-jkm-sum"></p><div class="chart-wrap" id="ap-jkm-chart"></div><div class="ph-legend" id="ap-jkm-key" style="margin:8px 0 6px"></div>
         <div class="tbl-scroll" id="ap-gtp"></div>
