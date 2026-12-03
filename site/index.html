@@ -2696,7 +2696,7 @@ function phToggle(z) {
   phSave(); renderPrices();
 }
 /* Market data region: Europe (this page's own tabs) or Asia-Pacific (apac-md.js, loaded on first use) */
-const APAC_JS = 'apac-md.js?v=3';
+const APAC_JS = 'apac-md.js?v=4';
 function showRegion(apac) {
   lsSet('md-region', apac ? 'apac' : 'eu');
   document.querySelectorAll('[data-region]').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.region === 'apac') === apac)));

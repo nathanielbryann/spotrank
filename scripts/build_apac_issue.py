@@ -38,8 +38,9 @@ JP_AREAS = ["JP-HKD", "JP-THK", "JP-TKY", "JP-CHB", "JP-HKR", "JP-KNS", "JP-CGK"
 COUNTRY = {"JP": "Japan", "AU": "Australia", "NZ": "New Zealand", "SG": "Singapore"}
 
 # composite map: where each panel goes on the canvas (x, y, scale), and label positions in panel units
-CANVAS = (1270, 600)
-PLACE = {"JP": (0, 0, 0.955), "AU": (600, 0, 0.86), "NZ": (1120, 222, 0.44), "SG": (612, 420, 0.72)}
+# Singapore sits above Australia and New Zealand, as on a globe; Japan is on the left
+CANVAS = (1270, 640)
+PLACE = {"JP": (0, 20, 0.955), "AU": (600, 192, 0.86), "NZ": (1120, 420, 0.44), "SG": (640, 28, 0.72)}
 INSETS = {"NZ": "NEW ZEALAND", "SG": "SINGAPORE"}   # drawn at their own scale, in a dashed frame
 LABEL_AT = {   # panel units; a label away from its zone gets a thin leader line to the zone's centre
     "JP-HKR": (232, 352), "JP-KNS": (250, 535), "JP-SKK": (175, 590), "JP-CGK": (165, 412),
@@ -49,8 +50,8 @@ LABEL_AT = {   # panel units; a label away from its zone gets a thin leader line
 }
 # market boxes, canvas units: (x, y, horizontal anchor, vertical anchor). Boxes are sized in em (the page scales
 # their font to the screen), so a box at the canvas edge is anchored by that edge and can never be cut off.
-BOX_AT = {"JP": (167, 224, "center", "center"), "AU": (1262, 8, "right", "top"),
-          "NZ": (1262, 412, "right", "top"), "SG": (842, 500, "left", "center")}
+BOX_AT = {"JP": (167, 244, "center", "center"), "AU": (1262, 8, "right", "top"),
+          "NZ": (1262, 236, "right", "top"), "SG": (872, 99, "left", "center")}
 
 
 # ---------------------------------------------------------------- data
@@ -160,6 +161,13 @@ def signed(v, dp=0):
     if round(abs(v), dp) == 0:
         return "±€0"
     return ("+" if v > 0 else "−") + "€" + f"{abs(v):,.{dp}f}"
+
+
+def loc_u(z, v):
+    """loc() with the unit in a span, so narrow screens can drop it (the column head says Local)."""
+    s = loc(z, v)
+    i = s.rindex("/")
+    return s[:i] + '<span class="u">' + s[i:] + "</span>"
 
 
 def loc_signed(z, v):
@@ -359,7 +367,7 @@ def box_svg(x, y, title, value, ch, sub, dark=False, ax="center", ay="center"):
 
 
 def map_svg(mapdata, values, partial, title, tip, boxes):
-    """One canvas with Japan, Australia (with New Zealand as an inset to its east) and a Singapore tile."""
+    """One canvas: Japan on the left; Singapore (inset) above Australia, New Zealand (inset) to Australia's south-east."""
     ramp, bucket, b0, step, nb = colour_scale(list(values.values()))
     W, H = CANVAS
     s = [f'<svg class="map" viewBox="0 0 {W} {H}" role="img" aria-label="{html.escape(title)}">']
@@ -410,7 +418,7 @@ def all_zones_table(D, E, prev, R):
     if D in D_.nz_all:
         v = D_.nz_all[D]
         ch = signed((v - D_.nz_all[prev]) / D_.rate("NZD", D)[1]) if prev in D_.nz_all else ""
-        nz_row = (f'<tr class="avg"><td><b>NZ average</b> <span>all nodes</span></td><td class="num">NZ${v:,.0f}/MWh</td>'
+        nz_row = (f'<tr class="avg"><td><b>NZ average</b> <span>all nodes</span></td><td class="num">NZ${v:,.0f}<span class="u">/MWh</span></td>'
                   f'<td class="num">{eur(v / D_.rate("NZD", D)[1])}</td><td class="num">{ch}</td><td></td><td></td><td></td></tr>')
     for z in D_.zones:
         if z not in L:
@@ -423,14 +431,15 @@ def all_zones_table(D, E, prev, R):
         ch = ""
         if prev and z in D_.L.get(prev, {}):
             ch = signed(D_.to_eur(z, L[z] - D_.L[prev][z], D))
-        rows.append(f'<tr><td><b>{html.escape(short(z))}</b></td><td class="num">{loc(z, L[z])}</td><td class="num">{eur(E[z])}</td>'
+        rows.append(f'<tr><td><b>{html.escape(short(z))}</b></td><td class="num">{loc_u(z, L[z])}</td><td class="num">{eur(E[z])}</td>'
                     f'<td class="num">{ch}</td><td class="num">{loc(z, LO[z]).rsplit("/", 1)[0]}</td>'
                     f'<td class="num">{loc(z, HI[z]).rsplit("/", 1)[0]}</td><td class="num">{NEG[z] * 100:.0f}%</td></tr>')
         if z == "NZ-SI" and nz_row:
             rows.append(nz_row)
     rates = " · ".join(f"{c} {R[c][1]:,.2f}" for c in ("JPY", "AUD", "NZD", "SGD") if c in R)
-    return (f'<table class="all"><thead><tr><th>Zone</th><th class="num">Local</th><th class="num">€/MWh</th><th class="num">vs day before</th>'
-            f'<th class="num">Low</th><th class="num">High</th><th class="num">&lt;0</th></tr></thead><tbody>{"".join(rows)}</tbody></table>'
+    return (f'<div class="tscroll"><table class="all"><thead><tr><th>Zone</th><th class="num">Local</th><th class="num">€/MWh</th>'
+            f'<th class="num"><span class="lg">vs day before</span><span class="sm">±day</span></th>'
+            f'<th class="num">Low</th><th class="num">High</th><th class="num">&lt;0</th></tr></thead><tbody>{"".join(rows)}</tbody></table></div>'
             f'<p class="tnote">Low and high: the day\'s cheapest and dearest interval (5 minutes in the NEM, 30 minutes elsewhere), in local currency. '
             f'&lt;0: share of intervals with a negative price. Euro at the ECB reference rate of {nice_day(R["JPY"][0], True)} (per euro: {rates}).</p>')
 
@@ -654,13 +663,15 @@ ul.find {{ margin: 0; padding-left: 18px; }} ul.find li {{ margin: 4px 0; }}
 table {{ width: 100%; border-collapse: collapse; font-size: 13px; }}
 th {{ text-align: left; font-size: 12px; color: var(--muted); font-weight: 600; border-bottom: 1px solid var(--line); padding: 4px 0; }}
 td {{ padding: 3px 0; border-bottom: 1px solid var(--line); }}
-td span {{ color: var(--muted); }}
+td span {{ color: var(--muted); }} td span.u {{ color: inherit; }}
 .grid td:first-child {{ width: 100%; max-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }}
 td.num, th.num {{ text-align: right; font-family: var(--f-mono); white-space: nowrap; padding-left: 10px; }}
 td.num {{ font-weight: 700; }}
 table.all td.num {{ font-weight: 500; }} table.all td.num:nth-child(3) {{ font-weight: 700; }}
 table.all tr.avg td {{ color: var(--ink-2); font-style: italic; }}
 table.all tr.grp td {{ font-size: 11.5px; color: var(--muted); font-weight: 600; padding-top: 9px; border-bottom-color: var(--ink-2); }}
+.tscroll {{ overflow-x: auto; -webkit-overflow-scrolling: touch; }}
+th .sm {{ display: none; }}
 .tnote {{ font-size: 11.5px; color: var(--muted); margin: 5px 0 0; line-height: 1.4; }}
 .ahead {{ margin-top: 12px; border: 1.5px solid var(--ink); border-radius: 10px; padding: 8px 12px; }}
 .ahead .hd {{ font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }}
@@ -677,7 +688,9 @@ footer a {{ color: var(--muted); }}
 .chips div {{ border: 1.5px solid var(--ink); border-radius: 8px; padding: 4px 2px; text-align: center; line-height: 1.2; }}
 .chips div.dk {{ background: var(--ink); color: #fff; }} .chips b {{ display: block; font-size: 10px; letter-spacing: .08em; }}
 .chips strong {{ display: block; font-size: 17px; }} .chips span {{ display: block; font-size: 11px; opacity: .8; }}
-@media (max-width: 640px) {{ svg.map g.box {{ display: none; }} .chips {{ display: grid; }} .grid {{ grid-template-columns: 1fr; }} .wordmark {{ font-size: 30px; }} section {{ padding: 14px; }} table.all {{ font-size: 11.5px; }} }}
+@media (max-width: 640px) {{ svg.map g.box {{ display: none; }} .chips {{ display: grid; }} .grid {{ grid-template-columns: 1fr; }} .wordmark {{ font-size: 30px; }} section {{ padding: 14px; }}
+  table.all {{ font-size: 11px; }} table.all td.num, table.all th.num {{ padding-left: 7px; }} table.all .u {{ display: none; }}
+  table.all th .lg {{ display: none; }} table.all th .sm {{ display: inline; }} table.all td:first-child {{ word-break: break-word; }} }}
 @page {{ size: A4; margin: 11mm; }}
 @media print {{ body {{ background: #fff; font-size: 11.5px; }} main {{ max-width: none; padding: 0; }} .actions {{ display: none; }}
   header {{ margin-bottom: 8px; }} .wordmark {{ font-size: 32px; }} .status {{ padding: 4px 10px; font-size: 11px; margin-bottom: 8px; }}

@@ -25,8 +25,8 @@
   const SPIKE = {JPY: 50, AUD: 1000, NZD: 1000, SGD: 1000};   // local units (JPY per kWh, others per MWh)
   const RAMP9 = ['#1a9850', '#66bd63', '#a6d96a', '#d9ef8b', '#ffffbf', '#fee08b', '#fdae61', '#f46d43', '#d73027'];
   // the newsletter's map layout: canvas units, panels placed at their own scale
-  const CANVAS = [1270, 600];
-  const PLACE = {JP: [0, 0, 0.955], AU: [600, 0, 0.86], NZ: [1120, 222, 0.44], SG: [612, 420, 0.72]};
+  const CANVAS = [1270, 640];   // Singapore above Australia and New Zealand
+  const PLACE = {JP: [0, 20, 0.955], AU: [600, 192, 0.86], NZ: [1120, 420, 0.44], SG: [640, 28, 0.72]};
   const INSETS = {NZ: 'NEW ZEALAND', SG: 'SINGAPORE'};
   const LABEL_AT = {'JP-HKR': [232, 352], 'JP-KNS': [250, 535], 'JP-SKK': [175, 590], 'JP-CGK': [165, 412], 'JP-KYS': [62, 572],
     'JP-CHB': [330, 486], 'JP-TKY': [450, 425], 'AU-TAS': [506, 455], 'AU-VIC': [395, 425], 'AU-SA': [325, 260], 'AU-NSW': [478, 330],
