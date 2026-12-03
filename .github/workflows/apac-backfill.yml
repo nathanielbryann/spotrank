@@ -1,0 +1,41 @@
+name: APAC price history
+
+# Fills site/data/apac_prices.json for the Asia-Pacific Spot Price Daily over a longer period than the daily run.
+# Start it by pushing a change to .github/apac-backfill.txt; the file's lines set the run:
+#   from=2022-01-01        first day (required)
+#   markets=JEPX,NEM,WEM,NZEM,NEMS   (optional; default all)
+on:
+  push:
+    branches: [main, apac]
+    paths: [".github/apac-backfill.txt"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: spotrank-apac-backfill
+  cancel-in-progress: false
+
+jobs:
+  backfill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - name: Fetch the history
+        env:
+          PYTHONUNBUFFERED: "1"
+        run: |
+          FROM="$(sed -n 's/^from=//p' .github/apac-backfill.txt | head -1)"
+          MARKETS="$(sed -n 's/^markets=//p' .github/apac-backfill.txt | head -1)"
+          python scripts/fetch_apac.py --from "${FROM:-2024-01-01}" --markets "${MARKETS:-JEPX,NEM,WEM,NZEM,NEMS}"
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add site/data/apac_prices.json
+          git commit -m "Asia-Pacific price history $(date -u +%F)" || exit 0
+          for i in 1 2 3 4; do git pull --rebase && git push && break; sleep 10; done
