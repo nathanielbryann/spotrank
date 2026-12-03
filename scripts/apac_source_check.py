@@ -670,10 +670,114 @@ def wa_dpv():
         attempt(d, a)
 
 
+# ---------------------------------------------------------------- China: can a runner see daily spot prices?
+CN_SITES = [
+    # (label, url) - power exchange centres and their trading platforms; several hosts are guesses, checked here
+    ("Guangzhou PX (Southern region)", "https://www.gzpec.cn/"),
+    ("Guangzhou PX trading platform", "https://pmos.gzpec.cn/"),
+    ("Guangdong PX", "https://pm.gd.csg.cn/"),
+    ("Kunming PX (Yunnan)", "https://www.kmpex.com/"),
+    ("Beijing PX (State Grid, inter-provincial)", "https://pmos.sgcc.com.cn/"),
+    ("Shanxi trading platform", "https://pmos.sx.sgcc.com.cn/"),
+    ("Shandong trading platform", "https://pmos.sd.sgcc.com.cn/"),
+    ("Gansu trading platform", "https://pmos.gs.sgcc.com.cn/"),
+    ("Western Inner Mongolia PX", "https://www.impec.com.cn/"),
+]
+CN_DISCOVER = ["广州电力交易中心 官网", "广东电力交易中心 官网", "北京电力交易中心 官网", "山西电力交易中心 现货 出清价格",
+               "山东电力交易中心 现货 日前 价格", "电力现货 出清价格 公众信息 信息披露平台", "南方区域电力市场 现货 日前均价 每日"]
+CN_KEY = re.compile(r"信息披露|现货|出清|价格|电价|市场运行|数据|公示|公告|披露")
+
+
+def cn_discover():
+    section("China: where are the exchanges? (Bing)")
+    for q in CN_DISCOVER:
+        def a(q=q):
+            st_, hd, body, dt = get("https://cn.bing.com/search?q=" + urllib.parse.quote(q) + "&ensearch=0", timeout=30,
+                                    headers={"Accept-Language": "zh-CN,zh;q=0.9", "Accept": "text/html"})
+            t = body.decode("utf-8", "replace")
+            hits = re.findall(r'<h2[^>]*><a[^>]+href="(https?://[^"]+)"[^>]*>(.*?)</a>', t)
+            log(f"- {q}: " + " | ".join(f"{html.unescape(re.sub('<[^>]+>', '', ti))[:40]} <{u[:90]}>" for u, ti in hits[:6]))
+        attempt(q, a)
+
+
+def cn_sites():
+    section("China: exchange sites from a GitHub runner")
+    import socket
+    from playwright.sync_api import sync_playwright
+    caps_all = {}
+    with sync_playwright() as p:
+        b = p.chromium.launch(channel="chrome", headless=True)
+        ctx = b.new_context(user_agent=UA, viewport={"width": 1400, "height": 1000}, locale="zh-CN", ignore_https_errors=True)
+        for label, url in CN_SITES:
+            host = urllib.parse.urlparse(url).hostname
+            try:
+                ip = socket.getaddrinfo(host, 443)[0][4][0]
+            except Exception as e:  # noqa
+                log(f"- {label} {url}: DNS failed ({e})")
+                continue
+            caps = []
+            pg = ctx.new_page()
+
+            def on_resp(r, caps=caps):
+                if r.request.resource_type in ("xhr", "fetch"):
+                    try:
+                        ct = r.headers.get("content-type", "")
+                        body = r.text()[:400] if ("json" in ct or "text" in ct) else ""
+                    except Exception:  # noqa
+                        body, ct = "", ""
+                    caps.append({"url": r.url, "status": r.status, "type": ct, "body": body})
+            pg.on("response", on_resp)
+            t0 = time.time()
+            try:
+                resp = pg.goto(url, wait_until="domcontentloaded", timeout=35000)
+                try:
+                    pg.wait_for_load_state("networkidle", timeout=12000)
+                except Exception:  # noqa
+                    pass
+                title = pg.title()
+                text = pg.inner_text("body")[:100000] if pg.query_selector("body") else ""
+                links = pg.eval_on_selector_all("a", "els => els.map(e => [e.innerText.trim().slice(0, 30), e.href]).filter(x => x[1])")
+                log(f"- {label} {url} ({ip}): HTTP {resp.status if resp else '?'} -> {pg.url[:100]} in {time.time() - t0:.1f}s; "
+                    f"title {title[:60]!r}; text {len(text)} chars; {len(caps)} XHR")
+                log("  text: " + re.sub(r"\s+", " ", text)[:400])
+                keyl = [(t, h) for t, h in links if t and CN_KEY.search(t)]
+                log(f"  {len(links)} links, {len(keyl)} on prices/disclosure: " + " | ".join(f"{t} <{h[:90]}>" for t, h in keyl[:14]))
+                login = bool(re.search(r"登录|用户名|密码|验证码", text))
+                log(f"  login words on page: {login}")
+                for c in caps[:12]:
+                    log(f"  XHR {c['status']} {c['url'][:140]} {c['type'][:30]} {c['body'][:160]!r}")
+                # one level down: the price/disclosure links on the same site
+                seen = set()
+                for t, h in keyl:
+                    if len(seen) >= 4 or h in seen or not h.startswith("http") or urllib.parse.urlparse(h).hostname.split(".")[-2:] != host.split(".")[-2:]:
+                        continue
+                    seen.add(h)
+                    n0 = len(caps)
+                    try:
+                        r2 = pg.goto(h, wait_until="domcontentloaded", timeout=25000)
+                        try:
+                            pg.wait_for_load_state("networkidle", timeout=8000)
+                        except Exception:  # noqa
+                            pass
+                        tx = pg.inner_text("body")[:50000] if pg.query_selector("body") else ""
+                        log(f"  > {t} {h[:110]}: HTTP {r2.status if r2 else '?'} -> {pg.url[:90]}; text {len(tx)}; "
+                            f"login words {bool(re.search(r'登录|用户名|密码|验证码', tx))}; " + re.sub(r"\s+", " ", tx)[:300])
+                        for c in caps[n0:n0 + 8]:
+                            log(f"    XHR {c['status']} {c['url'][:140]} {c['type'][:30]} {c['body'][:200]!r}")
+                    except Exception as e:  # noqa
+                        log(f"  > {t} {h[:110]}: FAILED {type(e).__name__}: {str(e)[:150]}")
+            except Exception as e:  # noqa
+                log(f"- {label} {url} ({ip}): FAILED after {time.time() - t0:.1f}s {type(e).__name__}: {str(e)[:200]}")
+            caps_all[label] = caps
+            pg.close()
+        b.close()
+    save("china_xhr.json", json.dumps(caps_all, ensure_ascii=False, indent=1).encode())
+
+
 def main():
     log(f"# APAC source check {datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC")
     which = sys.argv[1] if len(sys.argv) > 1 else "gen"
-    fns = {"gen": (jkm, gen_nem, gen_wem, gen_nz, gen_sg), "prices": (jepx, nem, wem, nz, sg, ecb), "nemscada": (nem_scada,), "wafac": (wa_fac,), "wadpv": (wa_dpv,)}[which]
+    fns = {"gen": (jkm, gen_nem, gen_wem, gen_nz, gen_sg), "prices": (jepx, nem, wem, nz, sg, ecb), "nemscada": (nem_scada,), "wafac": (wa_fac,), "wadpv": (wa_dpv,), "china": (cn_discover, cn_sites)}[which]
     for fn in fns:
         try:
             fn()
