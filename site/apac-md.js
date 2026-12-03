@@ -33,9 +33,9 @@
     'NZ-NI': [252, 140], 'NZ-SI': [60, 300]};
 
   const S = Object.assign({tab: 'prices', unit: 'eur', preset: '90d', from: null, to: null, sel: null, pair: null, negSel: null,
-    rcZone: 'ALL', rcMetric: 'avg', rcYear: 'all', rcMonth: 'all', rcMore: false, genArea: 'NZ', genUnit: 'share'}, lsGet('ap', {}));
+    rcZone: 'ALL', rcMetric: 'avg', rcYear: 'all', rcMonth: 'all', rcMore: false, gArea: 'NEM', genUnit: 'share'}, lsGet('ap', {}));
   const save = () => lsSet('ap', {tab: S.tab, unit: S.unit, preset: S.preset, from: S.from, to: S.to, sel: S.sel, pair: S.pair, negSel: S.negSel,
-    rcZone: S.rcZone, rcMetric: S.rcMetric, rcYear: S.rcYear, rcMonth: S.rcMonth, genArea: S.genArea, genUnit: S.genUnit});
+    rcZone: S.rcZone, rcMetric: S.rcMetric, rcYear: S.rcYear, rcMonth: S.rcMonth, gArea: S.gArea, genUnit: S.genUnit});
 
   /* ---------- data ---------- */
   function prepare(ds) {
@@ -148,7 +148,7 @@
     else if (t.id === 'ap-rc-metric') S.rcMetric = t.value;
     else if (t.id === 'ap-rc-year') S.rcYear = t.value;
     else if (t.id === 'ap-rc-month') S.rcMonth = t.value;
-    else if (t.id === 'ap-gen-area') S.genArea = t.value;
+    else if (t.id === 'ap-gen-area') S.gArea = t.value;
     else return;
     save(); render();
   }
@@ -476,9 +476,9 @@
     if (side.gen === 'idle') loadSide('gen', 'data/apac_gen.json', j => { side.GEN = j; });
     if (side.gen !== 'ok') { body.innerHTML = '<section class="panel"><h2>Generation</h2><p class="mo-sum">' + (side.gen === 'none' ? 'The generation data isn\'t available yet.' : 'Loading…') + '</p></section>'; return; }
     const avail = GEN_AREAS.filter(([k]) => k === 'NEM' ? side.GEN.areas['NEM-NSW'] : side.GEN.areas[k]);
-    if (!avail.some(([k]) => k === S.genArea)) S.genArea = avail.length ? avail[0][0] : 'NZ';
-    const G = genArea(S.genArea);
-    const sel = `<label class="mo-pick">Area <select id="ap-gen-area">${avail.map(([k, l]) => `<option value="${k}"${k === S.genArea ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`;
+    if (!avail.some(([k]) => k === S.gArea)) S.gArea = avail.length ? avail[0][0] : 'NEM';
+    const G = genArea(S.gArea);
+    const sel = `<label class="mo-pick">Area <select id="ap-gen-area">${avail.map(([k, l]) => `<option value="${k}"${k === S.gArea ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`;
     const seg = `<div class="seg seg-sm" role="group" aria-label="Show"><button type="button" data-ap-gen-unit="share" aria-pressed="${S.genUnit === 'share'}">Share</button><button type="button" data-ap-gen-unit="gwh" aria-pressed="${S.genUnit === 'gwh'}">GWh</button></div>`;
     if (!G) { body.innerHTML = `<section class="panel"><h2>Generation</h2>${sel}<p class="mo-sum">No data for this area.</p></section>`; return; }
     const ds = [...G.days.keys()].sort(), first = ds[0], last = ds[ds.length - 1];
@@ -501,7 +501,7 @@
     const ren = order.filter(k => RENEW.has(G.fuels[k])).reduce((a, k) => a + tot[k], 0);
     const top = order.slice().sort((a, b) => tot[b] - tot[a])[0];
     $('#ap-gen-sum').innerHTML = `${days.length} days, <b>${(sum / 1000).toLocaleString('en', {maximumFractionDigits: 0})} GWh</b> in total. Largest source: <b>${esc(G.fuels[top])}</b> (${(tot[top] / sum * 100).toFixed(1)}%). ` +
-      (S.genArea === 'SG' ? '' : `Renewables: <b>${(ren / sum * 100).toFixed(1)}%</b>.`) + (S.from < first || S.to > last ? ` <span class="ph-sub" style="display:inline">The data covers ${esc(fmtShortDay(from))} – ${esc(fmtShortDay(to))} of the period.</span>` : '') +
+      (S.gArea === 'SG' ? '' : `Renewables: <b>${(ren / sum * 100).toFixed(1)}%</b>.`) + (S.from < first || S.to > last ? ` <span class="ph-sub" style="display:inline">The data covers ${esc(fmtShortDay(from))} – ${esc(fmtShortDay(to))} of the period.</span>` : '') +
       (roofMissing ? ` <span class="ph-sub" style="display:inline">${roofMissing === 1 ? 'The last day is' : 'The last ' + roofMissing + ' days are'} left out until AEMO publishes the rooftop solar estimate (weekly).</span>` : '');
     // stacked chart by bucket
     const {buckets} = periodBuckets(from, to);
@@ -510,7 +510,7 @@
     $('#ap-gen-key').innerHTML = order.map(k => `<span class="lg" style="padding:4px 10px"><i style="background:${FUEL_COL[G.fuels[k]] || '#9aa6b2'};height:10px;width:10px"></i>${esc(G.fuels[k])}</span>`).join('');
     $('#ap-gen-table').innerHTML = '<table><thead><tr><th>Fuel or type</th><th class="num">GWh</th><th class="num">Share</th><th class="num">Average MW</th></tr></thead><tbody>' +
       order.slice().sort((a, b) => tot[b] - tot[a]).map(k => `<tr><td><span style="display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:7px;background:${FUEL_COL[G.fuels[k]] || '#9aa6b2'}"></span>${esc(G.fuels[k])}</td><td class="num">${(tot[k] / 1000).toLocaleString('en', {maximumFractionDigits: 1, minimumFractionDigits: 1})}</td><td class="num">${(tot[k] / sum * 100).toFixed(1)}%</td><td class="num">${Math.round(tot[k] / days.length / 24).toLocaleString('en')}</td></tr>`).join('') + '</tbody></table>';
-    DL.ap_gen = {name: 'apac-generation-' + S.genArea + '-' + from + '-' + to, header: ['date'].concat(G.fuels.map(f => f.replace(/[^\w]+/g, '_').toLowerCase() + '_mwh')),
+    DL.ap_gen = {name: 'apac-generation-' + S.gArea + '-' + from + '-' + to, header: ['date'].concat(G.fuels.map(f => f.replace(/[^\w]+/g, '_').toLowerCase() + '_mwh')),
       rows: days.map(d => [d].concat(G.days.get(d).map(v => v === null ? null : Math.round(v * 10) / 10)))};
   }
   function stacked(box, rows, series, from, to, mode) {
@@ -557,7 +557,7 @@
     const lastD = jd[jd.length - 1];
     const fmtJ = (d, v) => eur ? (toE(d, v) === null ? '–' : '€' + toE(d, v).toFixed(2) + '/MWh') : '$' + v.toFixed(3) + '/MMBtu';
     body.innerHTML = `
-      <section class="panel"><div class="lb-head"><div><h2 style="margin-bottom:4px">JKM LNG</h2><p class="ph-sub">The Asian LNG benchmark (Japan/Korea Marker): front-month futures settlements${eur ? ', in €/MWh of gas next to Europe\'s TTF' : ', in US dollars per MMBtu'}.</p></div>
+      <section class="panel"><div class="lb-head"><div><h2 style="margin-bottom:4px">JKM LNG</h2><p class="ph-sub">The Asian LNG benchmark (Japan/Korea Marker): futures settlements for the nearest month on ICE's public chart${eur ? ', in €/MWh of gas next to Europe\'s TTF' : ', in US dollars per MMBtu'}.</p></div>
         <button class="btn dl" type="button" data-dl="ap_jkm">Download CSV</button></div>
         <p class="mo-sum" id="ap-jkm-sum"></p><div class="chart-wrap" id="ap-jkm-chart"></div><div class="ph-legend" id="ap-jkm-key" style="margin:8px 0 6px"></div>
         <div class="tbl-scroll" id="ap-gtp"></div>
@@ -568,20 +568,22 @@
       const lv = J[lastD], avg = avgOf(inP.map(d => eur ? toE(d, J[d][0]) : J[d][0]));
       $('#ap-jkm-sum').innerHTML = `Latest: <b>${fmtJ(lastD, lv[0])}</b> on ${esc(fmtShortDay(lastD))}${lv[1] ? ' (' + esc(lv[1]) + ' contract)' : ''}. Period average ${avg === null ? '–' : eur ? '€' + avg.toFixed(2) + '/MWh' : '$' + avg.toFixed(3) + '/MMBtu'} over ${inP.length} trading days.`;
     }
-    const {buckets} = periodBuckets(S.from, S.to);
+    // only buckets with a JKM settlement, so weekends and holidays don't break the line
+    const buckets = periodBuckets(S.from, S.to).buckets.filter(bk => bk.days.some(d => J[d]));
     const jv = buckets.map(bk => avgOf(bk.days.filter(d => J[d]).map(d => eur ? toE(d, J[d][0]) : J[d][0])));
     const series = [{name: 'JKM', color: 'var(--s2)', vals: jv}];
     if (eur && side.TTF) series.push({name: 'TTF', color: 'var(--s1)', vals: buckets.map(bk => avgOf(bk.days.filter(d => J[d]).map(ttfAt)))});
     $('#ap-jkm-key').innerHTML = series.map(sr => `<span class="lg" style="padding:4px 10px"><i style="background:${sr.color};height:10px;width:10px"></i>${sr.name === 'JKM' ? 'JKM (Asia LNG)' : 'TTF (Europe)'}</span>`).join('');
     drawLines($('#ap-jkm-chart'), {from: S.from, to: S.to, xs: buckets.map(b => b.x), labels: buckets.map(b => b.label), aria: 'JKM LNG price', unit: eur ? '€/MWh' : '$', zeroBase: false,
       series, fmt: v => (eur ? '€' + v.toFixed(2) : '$' + v.toFixed(3))});
-    // gas-to-power: what a gas plant's fuel costs on JKM, against Japan's and Singapore's power prices (euro, period average)
-    const pick = z => { const a = avgZ(z, S.from, S.to, 'eur'); return a ? a.avg : null; };
-    const jE = avgOf(inP.map(x => toE(x, J[x][0])));
-    if (jE !== null) {
-      const cost = jE / A.eff, rows = [['Japan system price', pick('JP-SYS')], ['Tokyo', pick('JP-TKY')], ['Kansai', pick('JP-KNS')], ['Singapore USEP', pick('SG')]];
-      $('#ap-gtp').innerHTML = '<table><thead><tr><th>Period average, €/MWh</th><th class="num">Power price</th><th class="num">Gas plant fuel cost</th><th class="num">Spread</th></tr></thead><tbody>' +
-        rows.filter(r => r[1] !== null).map(r => `<tr><td>${esc(r[0])}</td><td class="num">€${r[1].toFixed(2)}</td><td class="num">€${cost.toFixed(2)}</td><td class="num">${(r[1] - cost < 0 ? '−€' : '€') + Math.abs(r[1] - cost).toFixed(2)}</td></tr>`).join('') + '</tbody></table>';
+    // gas-to-power: a gas plant's fuel cost on JKM against Japan's and Singapore's power prices, over the same days
+    const rows = [['Japan system price', 'JP-SYS'], ['Tokyo', 'JP-TKY'], ['Kansai', 'JP-KNS'], ['Singapore USEP', 'SG']].map(([lab, z]) => {
+      const both = inP.map(d => { const p = avgZ(z, d, d, 'eur'), g = toE(d, J[d][0]); return p && g !== null ? [p.avg, g / A.eff] : null; }).filter(Boolean);
+      return both.length ? [lab, avgOf(both.map(b => b[0])), avgOf(both.map(b => b[1])), both.length] : null;
+    }).filter(Boolean);
+    if (rows.length) {
+      $('#ap-gtp').innerHTML = '<table><thead><tr><th>€/MWh, average of the days with a JKM price</th><th class="num">Power price</th><th class="num">Gas plant fuel cost</th><th class="num">Spread</th><th class="num">Days</th></tr></thead><tbody>' +
+        rows.map(([lab, p, c, n]) => `<tr><td>${esc(lab)}</td><td class="num">€${p.toFixed(2)}</td><td class="num">€${c.toFixed(2)}</td><td class="num">${(p - c < 0 ? '−€' : '€') + Math.abs(p - c).toFixed(2)}</td><td class="num">${n}</td></tr>`).join('') + '</tbody></table>';
     }
     DL.ap_jkm = {name: 'apac-jkm-' + S.from + '-' + S.to, header: ['date', 'jkm_usd_mmbtu', 'contract', 'jkm_eur_mwh', 'ttf_eur_mwh', 'source'],
       rows: inP.map(x => [x, J[x][0], J[x][1], R2(toE(x, J[x][0])), ttfAt(x), J[x][2] === 'm' ? 'manual' : 'ICE'])};
