@@ -382,6 +382,22 @@ table.lb tr.mine td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
 .md-tabs button { appearance: none; border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink-2); font: inherit; font-size: 14px; font-weight: 600;
   padding: 8px 14px; border-radius: 999px; cursor: pointer; }
 .md-tabs button[aria-selected="true"] { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+/* Europe | Asia-Pacific switch; the Asia-Pacific views are in apac-md.js */
+.md-region { justify-self: start; }
+.md-region button { font-size: 14.5px; padding: 7px 18px; }
+#apac-md { display: grid; gap: 20px; }
+#apac-md[hidden] { display: none; }
+#ap-body { display: grid; gap: 20px; }
+#apac-md > *, #ap-body > * { min-width: 0; }
+#apac-md .gm-ctrl { display: flex; flex-wrap: wrap; gap: 8px 14px; }
+#apac-md .mo-pick select { max-width: calc(100vw - 130px); }
+#apac-md .rc-grid > div { min-width: 0; }   /* wide tables scroll inside their panel instead of widening the page */
+.ap-map { width: 100%; height: auto; display: block; }
+.ap-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.ap-chips div { border: 1.5px solid var(--ink); border-radius: 8px; padding: 4px 12px; text-align: center; line-height: 1.25; }
+.ap-chips div:first-child { background: var(--ink); color: var(--surface); }
+.ap-chips b { display: block; font-size: 10.5px; letter-spacing: .08em; }
+.ap-chips strong { display: block; font-family: var(--f-mono); font-size: 17px; }
 .btn.dl { font-size: 13px; padding: 6px 12px; min-height: 0; }
 .rc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 20px; }
 .rc-grid .ph-h3 { margin-top: 4px; }
@@ -544,6 +560,7 @@ table.fc-clues small { color: var(--muted); font-family: var(--f-body); font-siz
         <div class="dd-menu">
           <a href="daily/"><b>European Spot Price Daily</b><span>Day-ahead prices across Europe, a new issue every morning</span></a>
           <a href="apac/"><b>Asia-Pacific Spot Price Daily</b><span>Japan, Australia, New Zealand and Singapore, the day before</span></a>
+          <a href="#prices-apac"><b>Asia-Pacific market data</b><span>Prices, spreads, negative prices, records and more</span></a>
         </div>
       </details>
       <button class="btn" id="btn-help" type="button">How to play</button>
@@ -688,7 +705,11 @@ table.fc-clues small { color: var(--muted); font-family: var(--f-body); font-siz
   </div>
 
   <div class="view" id="prices-view" hidden>
-    <section class="panel md-bar" aria-labelledby="md-title">
+    <div class="md-region seg" role="group" aria-label="Market data region">
+      <button type="button" data-region="eu">Europe</button><button type="button" data-region="apac">Asia-Pacific</button>
+    </div>
+    <div id="apac-md" hidden></div>
+    <section class="panel md-bar" id="eu-md-bar" aria-labelledby="md-title">
       <div class="ph-head">
         <div>
           <h2 id="md-title" style="margin-bottom:4px">Market data</h2>
@@ -2674,15 +2695,36 @@ function phToggle(z) {
   $('#ph-msg').textContent = '';
   phSave(); renderPrices();
 }
+/* Market data region: Europe (this page's own tabs) or Asia-Pacific (apac-md.js, loaded on first use) */
+const APAC_JS = 'apac-md.js?v=1';
+function showRegion(apac) {
+  lsSet('md-region', apac ? 'apac' : 'eu');
+  document.querySelectorAll('[data-region]').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.region === 'apac') === apac)));
+  $('#apac-md').hidden = !apac;
+  // everything else on the Market data page is Europe's: hidden for Asia-Pacific (Europe's tabs are set by renderPrices)
+  document.querySelectorAll('#prices-view > :not(.md-region):not(#apac-md):not(.md-tab)').forEach(el => { el.hidden = apac; });
+  if (apac) {
+    document.querySelectorAll('#prices-view > .md-tab').forEach(t => { t.hidden = true; });
+    if (window.APAC) window.APAC.start($('#apac-md'));
+    else if (!document.querySelector('script[data-apac]')) {
+      const sc = document.createElement('script'); sc.src = APAC_JS; sc.dataset.apac = '1';
+      sc.onload = () => { if (location.hash === '#prices-apac') window.APAC.start($('#apac-md')); };
+      sc.onerror = () => { $('#apac-md').innerHTML = '<section class="panel"><p class="map-msg">The Asia-Pacific market data couldn\'t be loaded.</p></section>'; };
+      document.head.appendChild(sc);
+    }
+  } else renderPrices();
+}
 function route() {
-  const view = location.hash === '#prices' ? 'prices' : location.hash === '#board' ? 'board' : 'game';
+  const apac = location.hash === '#prices-apac';
+  const view = location.hash === '#prices' || apac ? 'prices' : location.hash === '#board' ? 'board' : 'game';
+  const dataPanel = document.querySelector('section.panel.data'); if (dataPanel) dataPanel.hidden = apac;   // that panel describes Europe's data
   $('#game-view').hidden = view !== 'game';
   $('#prices-view').hidden = view !== 'prices';
   $('#board-view').hidden = view !== 'board';
   $('#btn-prices').textContent = view === 'prices' ? 'Back to the game' : 'Market data';
   $('#btn-board').textContent = view === 'board' ? 'Back to the game' : 'Leaderboard';
   $('#btn-mode').hidden = view !== 'game';
-  if (view === 'prices') renderPrices();
+  if (view === 'prices') showRegion(apac);
   else if (view === 'board') renderLeaderboard();
   else if (G && G.status !== 'playing') { renderAllZones(); renderCrowd(); }
 }
@@ -3565,7 +3607,7 @@ function startPracticeOn(date) {
   if (G && G.mode === 'daily') DAILY = G;
   G = newGame('practice', {...pz, live: false}, null);
   selected = null; $('#pmenu').hidden = true;
-  if (location.hash === '#prices' || location.hash === '#board') location.hash = 'game';
+  if (location.hash === '#prices' || location.hash === '#prices-apac' || location.hash === '#board') location.hash = 'game';
   render(); window.scrollTo({top: 0, behavior: 'smooth'});
   return true;
 }
@@ -3980,7 +4022,8 @@ document.querySelectorAll('[data-gm-unit]').forEach(b => b.addEventListener('cli
 $('#pmo-date').addEventListener('change', e => { if (e.target.value) pmoSet(null, e.target.value); });
 $('#pmo-prev').addEventListener('click', () => pmoSet(null, isoLocal(addDays(parseISO(PMO.date), -1))));
 $('#pmo-next').addEventListener('click', () => pmoSet(null, isoLocal(addDays(parseISO(PMO.date), 1))));
-$('#btn-prices').addEventListener('click', () => { location.hash = location.hash === '#prices' ? 'game' : 'prices'; });
+$('#btn-prices').addEventListener('click', () => { location.hash = location.hash === '#prices' || location.hash === '#prices-apac' ? 'game' : lsGet('md-region', 'eu') === 'apac' ? 'prices-apac' : 'prices'; });
+document.querySelectorAll('[data-region]').forEach(b => b.addEventListener('click', () => { location.hash = b.dataset.region === 'apac' ? 'prices-apac' : 'prices'; }));
 let lastSync = Date.now();
 document.addEventListener('visibilitychange', () => {   // back to this tab: pick up attempts made on another device
   if (document.hidden || !PLAYER || !DS || Date.now() - lastSync < 20000) return;
@@ -4007,7 +4050,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') document.que
 $('#btn-help').addEventListener('click', () => { $('#help-fc').hidden = !FC_ON; openOv('#ov-help'); });
 $('#btn-stats').addEventListener('click', () => { renderStats(); openOv('#ov-stats'); });
 // the Daily issues menu closes on a click elsewhere or Escape
-document.addEventListener('click', e => { const d = $('#dd-daily'); if (d && d.open && !d.contains(e.target)) d.open = false; });
+document.addEventListener('click', e => { const d = $('#dd-daily'); if (d && d.open && (!d.contains(e.target) || e.target.closest('.dd-menu a'))) d.open = false; });
 document.addEventListener('keydown', e => { const d = $('#dd-daily'); if (e.key === 'Escape' && d && d.open) { d.open = false; d.querySelector('summary').focus(); } });
 
 $('#file-in').addEventListener('change', async e => {
@@ -4030,7 +4073,7 @@ $('#file-in').addEventListener('change', async e => {
 $('#btn-reset-data').addEventListener('click', () => { lsDel('data'); DS = BUILTIN_DS; G = loadDaily(); render(); $('#data-msg').textContent = 'Back on the built-in data.'; });
 
 let rz = null;
-window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (location.hash === '#prices') renderPrices(); else if (G && G.status !== 'playing') renderAllZones(); }, 150); });
+window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (location.hash === '#prices') renderPrices(); else if (location.hash === '#prices-apac') { if (window.APAC) window.APAC.render(); } else if (G && G.status !== 'playing') renderAllZones(); }, 150); });
 
 /* ---------- boot ---------- */
 async function boot(snap) {

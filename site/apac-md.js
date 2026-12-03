@@ -1,0 +1,469 @@
+/* Market data · Asia-Pacific: prices, spreads, negative prices and spikes, records (and generation, fuel when their
+   data files exist). Loaded by index.html the first time someone switches Market data to Asia-Pacific; it uses the
+   page's shared helpers ($, esc, drawLines, periodBuckets, DL/downloadCSV, date helpers) and its own state, so the
+   European Market data is untouched. Data: data/apac_prices.json (scripts/fetch_apac.py), data/apac-map.json. */
+(function () {
+  'use strict';
+  const AP = {state: 'idle', D: null, MAP: null, el: null};
+  const PRE = [['30d', 'Last 30 days'], ['90d', 'Last 90 days'], ['mtd', 'This month'], ['lm', 'Last month'], ['ytd', 'Year to date'], ['ly', 'Last year'], ['12m', 'Last 12 months'], ['all', 'All']];
+  const TABS = [['prices', 'Prices'], ['spreads', 'Spreads'], ['neg', 'Negative prices & spikes'], ['records', 'Records'], ['gen', 'Generation'], ['fuel', 'Fuel']];
+  const SYM = {JPY: '¥', AUD: 'A$', NZD: 'NZ$', SGD: 'S$'};
+  const GROUPS = [['Japan', ['JP-SYS', 'JP-HKD', 'JP-THK', 'JP-TKY', 'JP-CHB', 'JP-HKR', 'JP-KNS', 'JP-CGK', 'JP-SKK', 'JP-KYS']],
+                  ['Australia', ['AU-QLD', 'AU-NSW', 'AU-VIC', 'AU-SA', 'AU-TAS', 'AU-WA']],
+                  ['New Zealand', ['NZ-NI', 'NZ-SI', 'NZ-AVG']], ['Singapore', ['SG']]];
+  const NEM = ['AU-QLD', 'AU-NSW', 'AU-VIC', 'AU-SA', 'AU-TAS'];
+  const PAIRS = [   // [a, b, market, note]
+    ['JP-HKD', 'JP-THK', 'JP', 'Hokkaido–Honshu link'], ['JP-THK', 'JP-TKY', 'JP', ''], ['JP-TKY', 'JP-CHB', 'JP', '50/60 Hz converters'],
+    ['JP-CHB', 'JP-HKR', 'JP', ''], ['JP-CHB', 'JP-KNS', 'JP', ''], ['JP-HKR', 'JP-KNS', 'JP', ''], ['JP-KNS', 'JP-CGK', 'JP', ''],
+    ['JP-KNS', 'JP-SKK', 'JP', ''], ['JP-CGK', 'JP-SKK', 'JP', ''], ['JP-CGK', 'JP-KYS', 'JP', ''], ['JP-TKY', 'JP-KNS', 'JP', 'east vs west, not neighbours'],
+    ['AU-QLD', 'AU-NSW', 'AU', 'QNI and Terranora'], ['AU-NSW', 'AU-VIC', 'AU', 'VNI'], ['AU-VIC', 'AU-SA', 'AU', 'Heywood and Murraylink'],
+    ['AU-VIC', 'AU-TAS', 'AU', 'Basslink'], ['AU-NSW', 'AU-SA', 'AU', 'Project EnergyConnect'], ['NZ-NI', 'NZ-SI', 'NZ', 'HVDC link']];
+  // a day counts as split when the daily averages differ by at least this much (local units): Japan's areas clear at
+  // exactly the same price whenever they're coupled, so any gap means a split in at least one half-hour; NEM regions
+  // and New Zealand's nodes always differ a little (losses), so they need a real gap
+  const SPLIT = {JP: 0.005, AU: 10, NZ: 10};
+  const SPIKE = {JPY: 50, AUD: 1000, NZD: 1000, SGD: 1000};   // local units (JPY per kWh, others per MWh)
+  const RAMP9 = ['#1a9850', '#66bd63', '#a6d96a', '#d9ef8b', '#ffffbf', '#fee08b', '#fdae61', '#f46d43', '#d73027'];
+  // the newsletter's map layout: canvas units, panels placed at their own scale
+  const CANVAS = [1270, 600];
+  const PLACE = {JP: [0, 0, 0.955], AU: [600, 0, 0.86], NZ: [1120, 222, 0.44], SG: [612, 420, 0.72]};
+  const INSETS = {NZ: 'NEW ZEALAND', SG: 'SINGAPORE'};
+  const LABEL_AT = {'JP-HKR': [232, 352], 'JP-KNS': [250, 535], 'JP-SKK': [175, 590], 'JP-CGK': [165, 412], 'JP-KYS': [62, 572],
+    'JP-CHB': [330, 486], 'JP-TKY': [450, 425], 'AU-TAS': [506, 455], 'AU-VIC': [395, 425], 'AU-SA': [325, 260], 'AU-NSW': [478, 330],
+    'NZ-NI': [252, 140], 'NZ-SI': [60, 300]};
+
+  const S = Object.assign({tab: 'prices', unit: 'eur', preset: '90d', from: null, to: null, sel: null, pair: null, negSel: null,
+    rcZone: 'ALL', rcMetric: 'avg', rcYear: 'all', rcMonth: 'all', rcMore: false, genArea: 'NZ', genUnit: 'share'}, lsGet('ap', {}));
+  const save = () => lsSet('ap', {tab: S.tab, unit: S.unit, preset: S.preset, from: S.from, to: S.to, sel: S.sel, pair: S.pair, negSel: S.negSel,
+    rcZone: S.rcZone, rcMetric: S.rcMetric, rcYear: S.rcYear, rcMonth: S.rcMonth, genArea: S.genArea, genUnit: S.genUnit});
+
+  /* ---------- data ---------- */
+  function prepare(ds) {
+    const zones = ds.zones.map(z => z.id), meta = {};
+    ds.zones.forEach(z => { meta[z.id] = z; });
+    meta['NZ-AVG'] = {id: 'NZ-AVG', name: 'New Zealand average (all nodes)', short: 'NZ average', market: 'NZEM', ccy: 'NZD', unit: 'NZD/MWh', country: 'NZ'};
+    const dates = Object.keys(ds.days).sort(), n = dates.length, idx = new Map(dates.map((d, i) => [d, i]));
+    const arr = () => new Array(n).fill(null);
+    const loc = {}, lo = {}, hi = {}, neg = {};
+    zones.concat(['NZ-AVG']).forEach(z => { loc[z] = arr(); lo[z] = arr(); hi[z] = arr(); neg[z] = arr(); });
+    dates.forEach((d, i) => {
+      const r = ds.days[d];
+      zones.forEach((z, k) => { if (r.a[k] !== null) { loc[z][i] = r.a[k]; lo[z][i] = r.lo[k]; hi[z][i] = r.hi[k]; neg[z][i] = r.neg[k]; } });
+      const e = (ds.extra || {})[d];
+      if (e && e.NZ_all !== undefined) loc['NZ-AVG'][i] = e.NZ_all;
+    });
+    // ECB rate per day: the latest on or before it (before the first, the first)
+    const fxd = Object.keys(ds.fx || {}).sort(), rate = {};
+    for (const c of ['JPY', 'AUD', 'NZD', 'SGD']) {
+      const a = arr(); let k = 0, cur = null;
+      const first = fxd.find(d => ds.fx[d][c] !== undefined); if (first) cur = ds.fx[first][c];
+      dates.forEach((d, i) => { while (k < fxd.length && fxd[k] <= d) { if (ds.fx[fxd[k]][c] !== undefined) cur = ds.fx[fxd[k]][c]; k++; } a[i] = cur; });
+      rate[c] = a;
+    }
+    return {zones: zones.concat(['NZ-AVG']), real: zones, meta, dates, idx, n, loc, lo, hi, neg, rate, status: ds.status || {}, extra: ds.extra || {},
+      markets: ds.markets || {}, updated: ds.updated, first: dates[0], last: dates[n - 1]};
+  }
+  const D = () => AP.D;
+  const mult = z => (D().meta[z].unit === 'JPY/kWh' ? 1000 : 1);
+  function eurAt(z, v, i) { const r = D().rate[D().meta[z].ccy][i]; return v === null || v === undefined || !r ? null : v * mult(z) / r; }
+  function val(z, i, unit, kind = 'loc') { const v = D()[kind][z][i]; return (unit || S.unit) === 'eur' ? eurAt(z, v, i) : v; }
+  const shortOf = z => D().meta[z].short;
+  const nameOf = z => (z === 'JP-SYS' ? 'Japan system price' : D().meta[z].name);
+  const ctryOf = z => ({JP: 'Japan', AU: 'Australia', NZ: 'New Zealand', SG: 'Singapore'})[D().meta[z].country];
+  function unitLabel(z, unit) { unit = unit || S.unit; if (unit === 'eur') return '€/MWh'; const m = D().meta[z]; return SYM[m.ccy] + (m.unit === 'JPY/kWh' ? '/kWh' : '/MWh'); }
+  function fmtV(z, v, unit, dp) {
+    unit = unit || S.unit;
+    if (v === null || v === undefined || !isFinite(v)) return '–';
+    const num = (x, k) => Math.abs(x).toLocaleString('en', {minimumFractionDigits: k, maximumFractionDigits: k});
+    if (unit === 'eur') return (v < 0 ? '−' : '') + '€' + num(v, dp === undefined ? 2 : dp);
+    const jp = D().meta[z].unit === 'JPY/kWh';
+    return (v < 0 ? '−' : '') + SYM[D().meta[z].ccy] + num(v, dp === undefined ? 2 : jp ? Math.max(dp, 2) : dp);
+  }
+  function range(preset) {
+    const first = D().first, last = D().last, L = parseISO(last), y = L.getFullYear(), m = L.getMonth();
+    const c = d => (d < first ? first : d);
+    switch (preset) {
+      case '30d': return [c(isoLocal(addDays(L, -29))), last];
+      case '90d': return [c(isoLocal(addDays(L, -89))), last];
+      case 'mtd': return [c(isoLocal(new Date(y, m, 1))), last];
+      case 'lm': return [c(isoLocal(new Date(y, m - 1, 1))), isoLocal(new Date(y, m, 0))];
+      case 'ytd': return [c(isoLocal(new Date(y, 0, 1))), last];
+      case 'ly': return [c(isoLocal(new Date(y - 1, 0, 1))), isoLocal(new Date(y - 1, 11, 31))];
+      case '12m': return [c(isoLocal(addDays(L, -364))), last];
+      default: return [first, last];
+    }
+  }
+  function iRange(from, to) { const a = D().idx.get(from), b = D().idx.get(to); return [a === undefined ? 0 : a, b === undefined ? D().n - 1 : b]; }
+  function avgZ(z, from, to, unit, kind = 'loc') {
+    const [a, b] = iRange(from, to); let s = 0, n = 0, mn = null, mx = null, dmn = null, dmx = null;
+    for (let i = a; i <= b; i++) { const v = val(z, i, unit, kind); if (v === null) continue; s += v; n++; if (mn === null || v < mn) { mn = v; dmn = D().dates[i]; } if (mx === null || v > mx) { mx = v; dmx = D().dates[i]; } }
+    return n ? {avg: s / n, n, min: mn, max: mx, dmin: dmn, dmax: dmx, days: b - a + 1} : null;
+  }
+  const color = slot => 'var(--s' + (slot + 1) + ')';
+
+  /* ---------- shell ---------- */
+  function shell() {
+    const el = AP.el;
+    el.innerHTML = `
+      <section class="panel md-bar" aria-labelledby="ap-title">
+        <div class="ph-head"><div>
+          <h2 id="ap-title" style="margin-bottom:4px">Market data · Asia-Pacific</h2>
+          <p class="ph-sub" id="ap-sub"></p></div>
+          <div class="seg seg-sm" role="group" aria-label="Unit"><button type="button" data-ap-unit="eur">€/MWh</button><button type="button" data-ap-unit="loc">Local currency</button></div>
+        </div>
+        <div class="ph-controls">
+          <div class="presets" id="ap-presets" role="group" aria-label="Period presets"></div>
+          <div class="dates"><label for="ap-from">From</label><input type="date" id="ap-from"><label for="ap-to">To</label><input type="date" id="ap-to"></div>
+        </div>
+        <p class="ph-period" id="ap-period"></p>
+        <div class="ph-overview-wrap"><div id="ap-overview"></div>
+          <p class="hint" style="margin:6px 0 0">Drag across this strip to pick a period. The shaded part is the period every tab uses.</p></div>
+        <div class="md-tabs" role="tablist" aria-label="Asia-Pacific market data views">${TABS.map(([k, l]) => `<button type="button" role="tab" data-ap-tab="${k}">${l}</button>`).join('')}</div>
+      </section>
+      <div id="ap-body"></div>`;
+    el.addEventListener('click', onClick);
+    el.addEventListener('change', onChange);
+  }
+  function onClick(e) {
+    const t = e.target.closest('[data-ap-tab],[data-ap-unit],[data-ap-preset],[data-ap-zone],[data-ap-remove],[data-ap-pair],[data-ap-neg],[data-ap-more],[data-ap-gen-unit]');
+    if (!t) return;
+    const ds = t.dataset;
+    if (ds.apTab) { S.tab = ds.apTab; }
+    else if (ds.apUnit) { S.unit = ds.apUnit; }
+    else if (ds.apPreset) { S.preset = ds.apPreset; [S.from, S.to] = range(S.preset); }
+    else if (ds.apZone) toggleZone(ds.apZone);
+    else if (ds.apRemove) toggleZone(ds.apRemove);
+    else if (ds.apPair) { S.pair = ds.apPair; }
+    else if (ds.apNeg) { const z = ds.apNeg, i = S.negSel.indexOf(z); if (i >= 0) S.negSel.splice(i, 1); else if (S.negSel.length < 6) S.negSel.push(z); }
+    else if (ds.apMore !== undefined) { S.rcMore = !S.rcMore; }
+    else if (ds.apGenUnit) { S.genUnit = ds.apGenUnit; }
+    save(); render();
+  }
+  function onChange(e) {
+    const t = e.target;
+    if (t.id === 'ap-from' && t.value) { S.from = t.value; if (S.from > S.to) S.to = S.from; S.preset = 'custom'; }
+    else if (t.id === 'ap-to' && t.value) { S.to = t.value; if (S.to < S.from) S.from = S.to; S.preset = 'custom'; }
+    else if (t.id === 'ap-pair') S.pair = t.value;
+    else if (t.id === 'ap-rc-zone') S.rcZone = t.value;
+    else if (t.id === 'ap-rc-metric') S.rcMetric = t.value;
+    else if (t.id === 'ap-rc-year') S.rcYear = t.value;
+    else if (t.id === 'ap-rc-month') S.rcMonth = t.value;
+    else if (t.id === 'ap-gen-area') S.genArea = t.value;
+    else return;
+    save(); render();
+  }
+  function toggleZone(z) {
+    const i = S.sel.findIndex(o => o.z === z);
+    if (i >= 0) S.sel.splice(i, 1);
+    else if (S.sel.length >= 6) { AP.msg = 'You can compare up to 6 zones. Remove one first.'; return; }
+    else { const free = [0, 1, 2, 3, 4, 5].find(k => !S.sel.some(o => o.slot === k)); S.sel.push({z, slot: free}); }
+    AP.msg = '';
+  }
+
+  /* ---------- render ---------- */
+  function render() {
+    if (AP.state !== 'ok') return;
+    const d = D();
+    if (!S.sel || !S.sel.length) S.sel = ['JP-SYS', 'AU-NSW', 'NZ-AVG', 'SG'].map((z, i) => ({z, slot: i}));
+    S.sel = S.sel.filter(o => d.zones.includes(o.z));
+    if (!S.negSel || !S.negSel.length) S.negSel = NEM.slice();
+    if (!S.from || !S.to || S.preset !== 'custom' || S.from < d.first || S.to > d.last) {
+      if (S.preset === 'custom' && S.from && S.to && S.from >= d.first && S.to <= d.last && S.from <= S.to) { /* keep */ }
+      else { if (S.preset === 'custom') S.preset = '90d'; [S.from, S.to] = range(S.preset); }
+    }
+    $('#ap-sub').textContent = 'Daily spot prices from JEPX, AEMO, the Electricity Authority (New Zealand) and EMC (Singapore), ' + fmtShortDay(d.first) + ' to ' + fmtShortDay(d.last) +
+      '. Each market\'s own local day; euro at the ECB rate of each day. The period applies to every tab.';
+    document.querySelectorAll('[data-ap-unit]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.apUnit === S.unit)));
+    $('#ap-presets').innerHTML = PRE.map(([k, l]) => `<button type="button" data-ap-preset="${k}" aria-pressed="${S.preset === k}">${l}</button>`).join('');
+    const fi = $('#ap-from'), ti = $('#ap-to');
+    fi.min = ti.min = d.first; fi.max = ti.max = d.last; fi.value = S.from; ti.value = S.to;
+    const days = daysBetween(S.from, S.to) + 1;
+    $('#ap-period').innerHTML = 'Period: <b>' + esc(fmtShortDay(S.from)) + ' – ' + esc(fmtShortDay(S.to)) + '</b> · ' + days + ' day' + (days === 1 ? '' : 's');
+    document.querySelectorAll('[data-ap-tab]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.apTab === S.tab)));
+    overview();
+    const body = $('#ap-body');
+    ({prices: renderPrices, spreads: renderSpreads, neg: renderNeg, records: renderRecords, gen: renderGen, fuel: renderFuel}[S.tab] || renderPrices)(body);
+  }
+
+  function overview() {
+    const box = $('#ap-overview'), d = D();
+    const W = Math.max(300, box.clientWidth || 800), H = 56, pad = 4, n = Math.max(1, d.n - 1);
+    const x = i => pad + i / n * (W - 2 * pad);
+    const vals = [];
+    const lines = S.sel.map(o => { const pts = []; for (let i = 0; i < d.n; i += 3) { const v = val(o.z, i, 'eur'); pts.push([i, v]); if (v !== null) vals.push(v); } return {o, pts}; });
+    vals.sort((a, b) => a - b);
+    const lo = Math.min(0, vals[0] ?? 0), hi = Math.max(1, vals[Math.floor(vals.length * 0.99)] ?? 1);
+    const y = v => Math.max(1, pad + (hi - Math.min(v, hi)) / (hi - lo) * (H - 2 * pad));
+    const [a, b] = iRange(S.from, S.to);
+    let s = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-label="Whole archive; drag to choose a period"><rect x="0" y="0" width="${W}" height="${H}" rx="6" fill="var(--surface-2)" stroke="var(--line)"/>`;
+    s += `<rect id="ap-band" x="${x(a).toFixed(1)}" y="1" width="${Math.max(2, x(b) - x(a)).toFixed(1)}" height="${H - 2}" fill="var(--accent-soft)" stroke="var(--accent)"/>`;
+    for (const {o, pts} of lines) {
+      let p = '', pen = false;
+      for (const [i, v] of pts) { if (v === null) { pen = false; continue; } p += (pen ? 'L' : 'M') + x(i).toFixed(1) + ',' + y(v).toFixed(1); pen = true; }
+      s += `<path d="${p}" fill="none" stroke="${color(o.slot)}" stroke-width="1" opacity=".8"/>`;
+    }
+    for (let yr = +d.first.slice(0, 4) + 1; yr <= +d.last.slice(0, 4); yr++) {
+      const i = d.idx.get(yr + '-01-01'); if (i === undefined) continue;
+      s += `<line x1="${x(i)}" x2="${x(i)}" y1="0" y2="${H}" stroke="var(--line-strong)"/><text x="${x(i) + 4}" y="12" font-size="10" fill="var(--muted)">${yr}</text>`;
+    }
+    box.innerHTML = s + '</svg>';
+    const svg = box.querySelector('svg'), band = $('#ap-band');
+    const toI = cx => { const r = svg.getBoundingClientRect(); return Math.round(Math.max(0, Math.min(1, (cx - r.left - pad) / (r.width - 2 * pad))) * n); };
+    let start = null, sx = 0;
+    svg.addEventListener('pointerdown', e => { start = toI(e.clientX); sx = e.clientX; try { svg.setPointerCapture(e.pointerId); } catch (_) {} e.preventDefault(); });
+    svg.addEventListener('pointermove', e => { if (start === null) return; const c = toI(e.clientX), p = Math.min(start, c), q = Math.max(start, c); band.setAttribute('x', x(p).toFixed(1)); band.setAttribute('width', Math.max(2, x(q) - x(p)).toFixed(1)); });
+    svg.addEventListener('pointerup', e => { if (start === null) return; const c = toI(e.clientX); if (Math.abs(e.clientX - sx) > 4) { S.from = d.dates[Math.min(start, c)]; S.to = d.dates[Math.max(start, c)]; S.preset = 'custom'; save(); } start = null; render(); });
+    svg.addEventListener('pointercancel', () => { start = null; render(); });
+  }
+
+  // a series over the period, bucketed like the European tabs (daily up to ~13 months, then weekly, then monthly)
+  function bucketed(fn) {
+    const {buckets} = periodBuckets(S.from, S.to);
+    const vals = buckets.map(bk => avgOf(bk.days.map(dd => { const i = D().idx.get(dd); return i === undefined ? null : fn(i); })));
+    return {buckets, vals};
+  }
+
+  /* ---------- Prices ---------- */
+  function renderPrices(body) {
+    const d = D(), unit = S.unit;
+    body.innerHTML = `
+      <section class="panel"><div class="lb-head"><h2 style="margin:0">Price history</h2><button class="btn dl" type="button" data-dl="ap_prices">Download CSV</button></div>
+        <div class="ph-legend" id="ap-legend"></div><div class="chart-wrap" id="ap-chart"></div>
+        <h3 class="ph-h3">Zones <span>${S.sel.length} of 6 selected</span></h3><div class="zone-picker" id="ap-zones"></div>
+        <p class="status-line" role="status">${esc(AP.msg || '')}</p></section>
+      <section class="panel"><div class="lb-head"><div><h2 style="margin-bottom:4px">Period average</h2><p class="ph-sub" id="ap-map-sub"></p></div></div>
+        <div id="ap-map"></div></section>
+      <section class="panel"><div class="lb-head"><div><h2 style="margin-bottom:4px">Period average, all zones</h2><p class="ph-sub" id="ap-pt-sub"></p></div>
+        <button class="btn dl" type="button" data-dl="ap_period">Download CSV</button></div><div class="tbl-scroll"><table class="click" id="ap-table"></table></div></section>`;
+    // legend
+    $('#ap-legend').innerHTML = S.sel.map(({z, slot}) => { const a = avgZ(z, S.from, S.to); return `<span class="lg"><i style="background:${color(slot)}"></i><b>${esc(shortOf(z))}</b><span class="nm">${esc(ctryOf(z))}</span><span class="avg">${a ? fmtV(z, a.avg) : 'no data'}</span><button type="button" data-ap-remove="${esc(z)}" aria-label="Remove ${esc(shortOf(z))}">×</button></span>`; }).join('') || '<span class="ph-sub">Pick up to 6 zones below.</span>';
+    // chart
+    const series = S.sel.map(o => ({o, ...bucketed(i => val(o.z, i))}));
+    const mixed = unit === 'loc' && new Set(S.sel.map(o => unitLabel(o.z))).size > 1;
+    if (series.length) {
+      const {buckets} = series[0];
+      drawLines($('#ap-chart'), {from: S.from, to: S.to, xs: buckets.map(b => b.x), labels: buckets.map(b => b.label), aria: 'Daily prices for the selected zones', zeroBase: false,
+        unit: mixed ? 'mixed' : unitLabel(S.sel[0].z), H: 300,
+        series: series.map(sr => ({name: shortOf(sr.o.z), color: color(sr.o.slot), vals: sr.vals})),
+        fmt: v => (v < 0 ? '−' : '') + Math.abs(v).toFixed(unit === 'loc' && v !== null && Math.abs(v) < 100 ? 2 : 1)});
+      DL.ap_prices = {name: 'apac-prices-' + unit + '-' + S.from + '-' + S.to, header: ['date'].concat(S.sel.map(o => o.z + '_' + unitLabel(o.z).replace(/[^\w]+/g, '_'))),
+        rows: (() => { const [a, b] = iRange(S.from, S.to), r = []; for (let i = a; i <= b; i++) r.push([d.dates[i]].concat(S.sel.map(o => R2(val(o.z, i))))); return r; })()};
+    } else { $('#ap-chart').innerHTML = '<p class="map-msg" style="padding:30px 0">Pick zones below.</p>'; DL.ap_prices = null; }
+    // picker
+    const used = new Map(S.sel.map(o => [o.z, o.slot]));
+    $('#ap-zones').innerHTML = GROUPS.map(([g, zs]) => `<div class="zp-row"><span class="rg">${g}</span><span class="chips">` +
+      zs.map(z => `<button type="button" class="zp" data-ap-zone="${z}" aria-pressed="${used.has(z)}" title="${esc(nameOf(z))}" style="font-family:var(--f-body)"><i${used.has(z) ? ` style="background:${color(used.get(z))}"` : ''}></i>${esc(shortOf(z))}</button>`).join('') + '</span></div>').join('');
+    // map (always €, so the markets compare)
+    const pe = {}; d.real.forEach(z => { const a = avgZ(z, S.from, S.to, 'eur'); if (a) pe[z] = a; });
+    $('#ap-map-sub').textContent = fmtShortDay(S.from) + ' – ' + fmtShortDay(S.to) + ', average €/MWh (each day at its own ECB rate). Hover a zone for its local price.';
+    $('#ap-map').innerHTML = mapSvg(Object.fromEntries(Object.entries(pe).map(([z, a]) => [z, a.avg])), z => { const a = avgZ(z, S.from, S.to, 'loc'); return a ? fmtV(z, a.avg, 'loc') + ' average' : ''; }) +
+      chips([['JAPAN · SYSTEM PRICE', pe['JP-SYS']], ['NEM AVERAGE', nemAvg(pe)], ['NZ AVERAGE', avgZ('NZ-AVG', S.from, S.to, 'eur')], ['SINGAPORE · USEP', pe['SG']]]);
+    fitMap();
+    // table
+    const rows = d.zones.map(z => ({z, a: avgZ(z, S.from, S.to)})).filter(o => o.a);
+    if (unit === 'eur') rows.sort((p, q) => p.a.avg - q.a.avg); else rows.sort((p, q) => d.zones.indexOf(p.z) - d.zones.indexOf(q.z));
+    $('#ap-pt-sub').textContent = fmtShortDay(S.from) + ' – ' + fmtShortDay(S.to) + '. Mean of the daily prices' + (unit === 'eur' ? ', cheapest first' : ', by market, each in its own unit') + '; lowest and highest day in the period. Click a row to add or remove it from the chart.';
+    $('#ap-table').innerHTML = `<thead><tr><th>#</th><th>Zone</th><th>Market</th><th class="num">Average ${unit === 'eur' ? '€/MWh' : ''}</th><th class="num">Lowest day</th><th class="num">Highest day</th><th class="num">Days</th></tr></thead><tbody>` +
+      rows.map((o, k) => `<tr data-ap-zone="${o.z}"${used.has(o.z) ? ' class="mine"' : ''}><td>${k + 1}</td><td>${used.has(o.z) ? `<span style="display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px;background:${color(used.get(o.z))}"></span>` : ''}${esc(nameOf(o.z))}</td><td>${esc(ctryOf(o.z))}</td>` +
+        `<td class="num">${fmtV(o.z, o.a.avg)}</td><td class="num" title="${esc(fmtShortDay(o.a.dmin))}">${fmtV(o.z, o.a.min)}</td><td class="num" title="${esc(fmtShortDay(o.a.dmax))}">${fmtV(o.z, o.a.max)}</td><td class="num">${o.a.n}</td></tr>`).join('') + '</tbody>';
+    DL.ap_period = {name: 'apac-period-average-' + unit + '-' + S.from + '-' + S.to, header: ['zone', 'name', 'market', 'unit', 'average', 'lowest_day', 'lowest_date', 'highest_day', 'highest_date', 'days'],
+      rows: rows.map(o => [o.z, nameOf(o.z), ctryOf(o.z), unitLabel(o.z), R2(o.a.avg), R2(o.a.min), o.a.dmin, R2(o.a.max), o.a.dmax, o.a.n])};
+  }
+  // label sizes in screen pixels whatever the map's width; names hide on narrow screens
+  function fitMap() {
+    const svg = document.querySelector('#ap-map svg.ap-map'); if (!svg) return;
+    const w = svg.getBoundingClientRect().width || 900, u = CANVAS[0] / w, small = w < 560;
+    svg.querySelectorAll('g.ap-lab').forEach(g => { g.setAttribute('font-size', ((small ? 9 : 11.5) * u).toFixed(2)); g.firstChild.style.display = small ? 'none' : ''; g.lastChild.setAttribute('dy', small ? '.33em' : '.86em'); });
+  }
+  function nemAvg(pe) { const v = NEM.filter(z => pe[z]).map(z => pe[z].avg); return v.length ? {avg: v.reduce((a, b) => a + b, 0) / v.length} : null; }
+  function chips(items) {
+    return '<div class="ap-chips">' + items.filter(([, a]) => a).map(([t, a]) => `<div><b>${esc(t)}</b><strong>${(a.avg < 0 ? '−' : '') + '€' + Math.abs(a.avg).toFixed(0)}</strong></div>`).join('') + '</div>';
+  }
+  function scale(vals) {
+    const lo = Math.min(...vals), hi = Math.max(...vals);
+    let step = niceStep((hi - lo) || 1, 7), b0 = Math.floor(lo / step) * step, nb = Math.ceil((hi - b0) / step) || 1;
+    if (nb > 9) { step = niceStep((hi - lo) || 1, 5); b0 = Math.floor(lo / step) * step; nb = Math.ceil((hi - b0) / step) || 1; }
+    nb = Math.max(1, Math.min(9, nb));
+    const ramp = Array.from({length: nb}, (_, k) => RAMP9[(nb === 1 ? 5 : 1 + Math.floor(k * 8 / (nb - 1) + 0.5)) - 1]);
+    return {ramp, b0, step, nb, bucket: v => Math.max(0, Math.min(nb - 1, Math.floor((v - b0) / step)))};
+  }
+  function ink(hex) { const n = parseInt(hex.slice(1), 16), c = [n >> 16, (n >> 8) & 255, n & 255].map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2] > 0.3 ? '#0f1722' : '#ffffff'; }
+  function mapSvg(values, tip) {
+    const M = AP.MAP; if (!M || !Object.keys(values).length) return '<p class="map-msg">No prices for this period.</p>';
+    const sc = scale(Object.values(values)), P = M.panels;
+    let s = `<svg class="ap-map" viewBox="0 0 ${CANVAS[0]} ${CANVAS[1]}" role="img" aria-label="Average prices by zone">`;
+    for (const key of ['JP', 'AU', 'NZ', 'SG']) {
+      const [x0, y0, k] = PLACE[key], vb = P[key].viewBox;
+      if (INSETS[key]) s += `<rect x="${x0 - 6}" y="${y0 - 6}" width="${(vb[2] * k + 12).toFixed(1)}" height="${(vb[3] * k + 12).toFixed(1)}" rx="8" fill="var(--surface)" stroke="var(--line-strong)" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"/><text x="${(x0 + vb[2] * k / 2).toFixed(1)}" y="${y0 - 12}" font-size="13" text-anchor="middle" fill="var(--muted)" font-weight="600">${INSETS[key]}</text>`;
+      s += `<g transform="translate(${x0} ${y0}) scale(${k})">`;
+      for (const c of P[key].context) s += `<path d="${c.d}" fill="var(--surface-2)" stroke="var(--line-strong)" stroke-width=".6" vector-effect="non-scaling-stroke"/>`;
+      for (const [z, g] of Object.entries(P[key].zones)) {
+        const v = values[z], fill = v === undefined ? 'var(--surface-2)' : sc.ramp[sc.bucket(v)];
+        s += `<path d="${g.d}" fill="${fill}" stroke="#fff" stroke-width="1" vector-effect="non-scaling-stroke"><title>${esc(nameOf(z) + ': ' + (v === undefined ? 'no price' : '€' + v.toFixed(2) + '/MWh · ' + tip(z)))}</title></path>`;
+      }
+      s += '</g>';
+    }
+    for (const key of ['JP', 'AU', 'NZ', 'SG']) {
+      const [x0, y0, k] = PLACE[key];
+      for (const [z, g] of Object.entries(P[key].zones)) {
+        const v = values[z]; if (v === undefined) continue;
+        let fill = sc.ramp[sc.bucket(v)];
+        const [lx, ly] = LABEL_AT[z] || [g.x, g.y], X = x0 + lx * k, Y = y0 + ly * k;
+        if (LABEL_AT[z]) { const cx = x0 + g.x * k, cy = y0 + g.y * k; if ((cx - X) ** 2 + (cy - Y) ** 2 > 900) { s += `<line x1="${X.toFixed(1)}" y1="${Y.toFixed(1)}" x2="${cx.toFixed(1)}" y2="${cy.toFixed(1)}" stroke="#3b4653" stroke-opacity=".6"/><circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="2.2" fill="#3b4653"/>`; fill = '#ffffff'; } }
+        s += `<g class="ap-lab" font-size="16" fill="${ink(fill)}" stroke="${fill}" stroke-width=".27em" stroke-linejoin="round" paint-order="stroke" text-anchor="middle" pointer-events="none">` +
+          `<text x="${X.toFixed(1)}" y="${Y.toFixed(1)}" dy="-.21em" font-size=".86em" opacity=".85">${esc(shortOf(z))}</text><text x="${X.toFixed(1)}" y="${Y.toFixed(1)}" dy=".86em" font-weight="700">${(v < 0 ? '−' : '') + '€' + Math.abs(v).toFixed(0)}</text></g>`;
+      }
+    }
+    s += '</svg><div class="legend-scale">';
+    for (let k = 0; k < sc.nb; k++) { const lo = sc.b0 + k * sc.step; s += `<div class="sw"><i style="background:${sc.ramp[k]}"></i><span>${k === 0 ? '€' : ''}${k < sc.nb - 1 ? lo : lo + '–' + (lo + sc.step)}</span></div>`; }
+    return s + '</div>';
+  }
+
+  /* ---------- Spreads ---------- */
+  const pairKey = p => p[0] + '|' + p[1];
+  function pairStats(p, unit) {
+    const [za, zb, mk] = p, [a, b] = iRange(S.from, S.to), d = D(), out = [];
+    for (let i = a; i <= b; i++) {
+      const la = d.loc[za][i], lb = d.loc[zb][i];
+      if (la === null || lb === null) continue;
+      const gl = la - lb;
+      out.push({d: d.dates[i], pa: val(za, i, unit), pb: val(zb, i, unit), g: unit === 'eur' ? eurAt(za, gl, i) : gl, split: Math.abs(gl) >= SPLIT[mk]});
+    }
+    const n = out.length, sp = out.filter(o => o.split), aD = sp.filter(o => o.g > 0).length;
+    const max = out.reduce((m, o) => (!m || Math.abs(o.g) > Math.abs(m.g) ? o : m), null);
+    return {p, days: out, n, split: sp.length, aD, bD: sp.length - aD, meanAbs: n ? out.reduce((s, o) => s + Math.abs(o.g), 0) / n : null, mean: n ? out.reduce((s, o) => s + o.g, 0) / n : null, max};
+  }
+  function renderSpreads(body) {
+    const unit = S.unit;
+    if (!S.pair || !PAIRS.some(p => pairKey(p) === S.pair)) S.pair = pairKey(PAIRS[2]);
+    const p = PAIRS.find(q => pairKey(q) === S.pair), [za, zb, mk, note] = p, st = pairStats(p, unit);
+    const u = unitLabel(za), f = v => fmtV(za, v);
+    const thr = mk === 'JP' ? 'any difference in the daily average (Japan\'s areas clear at exactly the same price whenever they\'re coupled, so any gap means at least one half-hour was split)'
+      : `a gap of ${SYM[D().meta[za].ccy]}${SPLIT[mk]}/MWh or more (${mk === 'AU' ? 'NEM regions' : 'the two nodes'} always differ a little because of losses)`;
+    body.innerHTML = `
+      <section class="panel"><div class="lb-head"><div><h2 style="margin-bottom:4px">Price spreads</h2><p class="ph-sub">The gap between linked zones: Japan's areas, the NEM's interconnected regions, and New Zealand's two islands. Western Australia and Singapore have no links to these markets.</p></div>
+        <button class="btn dl" type="button" data-dl="ap_spread">Download CSV</button></div>
+        <div class="gm-ctrl" style="margin:2px 0 4px"><label class="mo-pick">Link <select id="ap-pair">${PAIRS.map(q => `<option value="${pairKey(q)}"${pairKey(q) === S.pair ? ' selected' : ''}>${esc(shortOf(q[0]) + ' – ' + shortOf(q[1]) + (q[3] ? ' (' + q[3] + ')' : ''))}</option>`).join('')}</select></label></div>
+        <p class="mo-sum" id="ap-sp-sum"></p><div class="chart-wrap" id="ap-sp-chart"></div>
+        <p class="map-note" style="max-width:none;margin-left:0">A day counts as split on ${esc(thr)}. Gap = ${esc(shortOf(za))} minus ${esc(shortOf(zb))}${unit === 'eur' ? ', in euro at each day\'s rate' : ''}.</p></section>
+      <section class="panel"><div class="lb-head"><h2 style="margin:0">All links in this period</h2><button class="btn dl" type="button" data-dl="ap_spreads">Download CSV</button></div>
+        <div class="tbl-scroll" id="ap-sp-table"></div></section>`;
+    if (!st.n) $('#ap-sp-sum').textContent = 'No days with prices on both sides in this period.';
+    else {
+      const dear = st.aD === st.bD ? null : st.aD > st.bD ? za : zb;
+      $('#ap-sp-sum').innerHTML = `<b>${esc(shortOf(za))}</b> and <b>${esc(shortOf(zb))}</b> were split on <b>${st.split}</b> of ${st.n} days (${pct0(st.split / st.n)}). ` +
+        (st.split ? (dear ? `<b>${esc(shortOf(dear))}</b> was the dearer side on ${Math.max(st.aD, st.bD)} of them. ` : 'Each side was dearer equally often. ') : '') +
+        `Average gap ${f(st.meanAbs)}; on average ${esc(shortOf(st.mean >= 0 ? za : zb))} was ${f(Math.abs(st.mean))} dearer.` +
+        (st.max && Math.abs(st.max.g) > 0 ? ` Largest gap: ${f(Math.abs(st.max.g))} on ${esc(fmtShortDay(st.max.d))}, when ${esc(shortOf(st.max.g > 0 ? za : zb))} was dearer.` : '');
+      const {buckets} = periodBuckets(S.from, S.to), by = new Map(st.days.map(o => [o.d, o]));
+      for (const bk of buckets) { const v = bk.days.map(dd => by.get(dd)).filter(Boolean); bk.g = avgOf(v.map(o => o.g)); bk.s = v.length ? v.filter(o => o.split).length / v.length : null; }
+      drawLines($('#ap-sp-chart'), {from: S.from, to: S.to, xs: buckets.map(b => b.x), labels: buckets.map(b => b.label), aria: 'Price gap', unit: u, zeroBase: true,
+        fmt: v => (v < 0 ? '−' : '') + Math.abs(v).toFixed(u.indexOf('kWh') >= 0 ? 2 : 1),
+        series: [{name: shortOf(za) + ' − ' + shortOf(zb), color: 'var(--s1)', vals: buckets.map(b => b.g)}],
+        extra: i => buckets[i].s === null || buckets[i].days.length < 2 ? '' : '<br>Split on <b>' + pct0(buckets[i].s) + '</b> of days'});
+    }
+    DL.ap_spread = {name: 'apac-spread-' + za + '-' + zb + '-' + unit + '-' + S.from + '-' + S.to, header: ['date', za, zb, 'gap_' + za + '_minus_' + zb, 'split', 'unit'],
+      rows: st.days.map(o => [o.d, R2(o.pa), R2(o.pb), R2(o.g), o.split ? 1 : 0, u])};
+    const rows = PAIRS.map(q => pairStats(q, unit)).filter(r => r.n);
+    $('#ap-sp-table').innerHTML = '<table class="click"><thead><tr><th>Link</th><th>Market</th><th class="num">Days split</th><th class="num">Average gap</th><th>Dearer side when split</th><th class="num">Largest gap</th></tr></thead><tbody>' +
+      rows.map(r => { const [a, b] = r.p, dear = r.aD === r.bD ? '–' : shortOf(r.aD > r.bD ? a : b) + ' (' + pct0(Math.max(r.aD, r.bD) / Math.max(1, r.split)) + ')';
+        return `<tr data-ap-pair="${pairKey(r.p)}"${pairKey(r.p) === S.pair ? ' class="mine"' : ''}><td>${esc(shortOf(a) + ' – ' + shortOf(b))}${r.p[3] ? ` <span class="ph-sub" style="display:inline">${esc(r.p[3])}</span>` : ''}</td><td>${esc(ctryOf(a))}</td><td class="num">${pct0(r.split / r.n)}</td><td class="num">${fmtV(a, r.meanAbs)}</td><td>${esc(r.split ? dear : '–')}</td><td class="num">${r.max ? fmtV(a, Math.abs(r.max.g)) + ' · ' + esc(fmtShortDay(r.max.d)) : '–'}</td></tr>`; }).join('') + '</tbody></table>';
+    DL.ap_spreads = {name: 'apac-spreads-' + unit + '-' + S.from + '-' + S.to, header: ['link', 'market', 'days', 'days_split', 'share_split', 'average_gap', 'unit', 'dearer_side', 'largest_gap', 'largest_gap_date'],
+      rows: rows.map(r => [r.p[0] + '-' + r.p[1], ctryOf(r.p[0]), r.n, r.split, R2(r.split / r.n), R2(r.meanAbs), unitLabel(r.p[0]), r.aD === r.bD ? '' : r.aD > r.bD ? r.p[0] : r.p[1], r.max ? R2(Math.abs(r.max.g)) : null, r.max ? r.max.d : ''])};
+  }
+
+  /* ---------- Negative prices and spikes ---------- */
+  function renderNeg(body) {
+    const d = D(), [a, b] = iRange(S.from, S.to), real = d.real;
+    const rows = real.map(z => {
+      let n = 0, share = 0, negDays = 0, spikes = 0, lo = null, dlo = null, hi = null, dhi = null;
+      const thr = SPIKE[d.meta[z].ccy];
+      for (let i = a; i <= b; i++) {
+        if (d.neg[z][i] === null) continue;
+        n++; share += d.neg[z][i]; if (d.neg[z][i] > 0) negDays++;
+        if (d.hi[z][i] >= thr) spikes++;
+        if (lo === null || d.lo[z][i] < lo) { lo = d.lo[z][i]; dlo = d.dates[i]; }
+        if (hi === null || d.hi[z][i] > hi) { hi = d.hi[z][i]; dhi = d.dates[i]; }
+      }
+      return n ? {z, n, share: share / n, negDays, spikes, lo, dlo, hi, dhi, thr} : null;
+    }).filter(Boolean);
+    let tpcDays = 0, tpcPeriods = 0, sgDays = 0;
+    for (let i = a; i <= b; i++) { const e = d.extra[d.dates[i]]; if (e && e.SG_tpc !== undefined) { sgDays++; if (e.SG_tpc > 0) { tpcDays++; tpcPeriods += e.SG_tpc; } } }
+    const top = rows.slice().sort((p, q) => q.share - p.share)[0];
+    body.innerHTML = `
+      <section class="panel"><div class="lb-head"><div><h2 style="margin-bottom:4px">Negative prices</h2><p class="ph-sub">Share of each day's intervals with a price below zero (5 minutes in the NEM, 30 minutes elsewhere). Pick up to six zones for the chart.</p></div>
+        <button class="btn dl" type="button" data-dl="ap_neg">Download CSV</button></div>
+        <p class="mo-sum">${top && top.share > 0 ? `Most often negative in this period: <b>${esc(nameOf(top.z))}</b>, in ${(top.share * 100).toFixed(1)}% of its intervals, on ${top.negDays} of ${top.n} days.` : 'No negative prices in this period.'}</p>
+        <div class="chart-wrap" id="ap-neg-chart"></div>
+        <div class="zone-picker" style="margin-top:10px">${GROUPS.map(([g, zs]) => { const z2 = zs.filter(z => real.includes(z)); return z2.length ? `<div class="zp-row"><span class="rg">${g}</span><span class="chips">` + z2.map(z => { const k = S.negSel.indexOf(z); return `<button type="button" class="zp" data-ap-neg="${z}" aria-pressed="${k >= 0}" style="font-family:var(--f-body)"><i${k >= 0 ? ` style="background:${color(k)}"` : ''}></i>${esc(shortOf(z))}</button>`; }).join('') + '</span></div>' : ''; }).join('')}</div></section>
+      <section class="panel"><div class="lb-head"><div><h2 style="margin-bottom:4px">Every zone in this period</h2><p class="ph-sub">Lowest and highest single interval in local currency; a spike is an interval at or above the threshold shown.</p></div>
+        <button class="btn dl" type="button" data-dl="ap_negall">Download CSV</button></div>
+        <div class="tbl-scroll"><table><thead><tr><th>Zone</th><th class="num">Intervals &lt;0</th><th class="num">Days with &lt;0</th><th class="num">Lowest interval</th><th class="num">Highest interval</th><th class="num">Spike days</th><th class="num">Spike threshold</th></tr></thead><tbody>
+        ${rows.map(r => `<tr><td>${esc(nameOf(r.z))}</td><td class="num">${(r.share * 100).toFixed(1)}%</td><td class="num">${r.negDays} of ${r.n}</td><td class="num" title="${esc(fmtShortDay(r.dlo))}">${fmtV(r.z, r.lo, 'loc', 0)}</td><td class="num" title="${esc(fmtShortDay(r.dhi))}">${fmtV(r.z, r.hi, 'loc', 0)}</td><td class="num">${r.spikes}</td><td class="num">${fmtV(r.z, r.thr, 'loc', 0)}</td></tr>`).join('')}
+        </tbody></table></div>
+        <p class="map-note" style="max-width:none;margin-left:0">Singapore: EMA's Temporary Price Cap applied ${tpcDays ? `on <b>${tpcDays}</b> of ${sgDays} days (${tpcPeriods} half-hours)` : `on none of the ${sgDays} days`} in this period. Japan's prices can't go below ¥0.01/kWh.</p></section>`;
+    const series = S.negSel.map((z, k) => ({z, k, ...bucketed(i => d.neg[z][i] === null ? null : d.neg[z][i] * 100)}));
+    if (series.length) drawLines($('#ap-neg-chart'), {from: S.from, to: S.to, xs: series[0].buckets.map(bk => bk.x), labels: series[0].buckets.map(bk => bk.label), aria: 'Share of intervals with a negative price', unit: '%', zeroBase: true,
+      series: series.map(sr => ({name: shortOf(sr.z), color: color(sr.k), vals: sr.vals})), fmt: v => v.toFixed(1) + '%'});
+    else $('#ap-neg-chart').innerHTML = '<p class="map-msg" style="padding:30px 0">Pick zones below.</p>';
+    DL.ap_neg = {name: 'apac-negative-share-' + S.from + '-' + S.to, header: ['date'].concat(S.negSel.map(z => z + '_share_negative')),
+      rows: (() => { const r = []; for (let i = a; i <= b; i++) r.push([d.dates[i]].concat(S.negSel.map(z => d.neg[z][i] === null ? null : Math.round(d.neg[z][i] * 10000) / 10000))); return r; })()};
+    DL.ap_negall = {name: 'apac-negative-and-spikes-' + S.from + '-' + S.to, header: ['zone', 'name', 'days', 'share_negative', 'days_with_negative', 'lowest_interval', 'lowest_date', 'highest_interval', 'highest_date', 'spike_days', 'spike_threshold', 'unit'],
+      rows: rows.map(r => [r.z, nameOf(r.z), r.n, Math.round(r.share * 10000) / 10000, r.negDays, R2(r.lo), r.dlo, R2(r.hi), r.dhi, r.spikes, r.thr, unitLabel(r.z, 'loc')])};
+  }
+
+  /* ---------- Records ---------- */
+  function renderRecords(body) {
+    const d = D(), all = S.rcZone === 'ALL', zones = all ? d.real : [S.rcZone], metric = S.rcMetric;
+    const unit = all ? 'eur' : S.unit;
+    const y0 = +d.first.slice(0, 4), y1 = +d.last.slice(0, 4), years = []; for (let y = y1; y >= y0; y--) years.push(String(y));
+    const keep = dd => (S.rcYear === 'all' || dd.slice(0, 4) === S.rcYear) && (S.rcMonth === 'all' || dd.slice(5, 7) === S.rcMonth);
+    const kindHi = metric === 'avg' ? 'loc' : 'hi', kindLo = metric === 'avg' ? 'loc' : 'lo';
+    const hiRows = [], loRows = [];
+    d.dates.forEach((dd, i) => { if (!keep(dd)) return; for (const z of zones) {
+      const h = val(z, i, unit, kindHi), l = val(z, i, unit, kindLo);
+      if (h !== null) hiRows.push({d: dd, z, v: h}); if (l !== null) loRows.push({d: dd, z, v: l}); } });
+    hiRows.sort((p, q) => q.v - p.v); loRows.sort((p, q) => p.v - q.v);
+    const top = S.rcMore ? 50 : 10, MF = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+    const tbl = list => '<table><thead><tr><th class="num">#</th><th>Day</th>' + (all ? '<th>Zone</th>' : '') + `<th class="num">${unit === 'eur' ? '€/MWh' : esc(unitLabel(zones[0]))}</th></tr></thead><tbody>` +
+      list.slice(0, top).map((r, k) => { const recent = daysBetween(r.d, isoLocal(new Date())) < 30;
+        return `<tr${recent ? ' class="rc-new"' : ''}><td class="num">${k + 1}</td><td>${esc(WDAYS[parseISO(r.d).getDay()] + ' ' + fmtShortDay(r.d))}${recent ? '<span class="tag-new">recent</span>' : ''}</td>${all ? `<td>${esc(nameOf(r.z))}</td>` : ''}<td class="num">${fmtV(r.z, r.v, unit)}</td></tr>`; }).join('') + '</tbody></table>';
+    body.innerHTML = `
+      <section class="panel"><div class="lb-head"><div><h2 style="margin-bottom:4px">Records</h2><p class="ph-sub">The highest and lowest prices, for one zone or all of them. Records use the whole history, not the period above.</p></div>
+        <button class="btn dl" type="button" data-dl="ap_records">Download CSV</button></div>
+        <div class="gm-ctrl" style="margin:2px 0 4px;flex-wrap:wrap;gap:8px 14px">
+          <label class="mo-pick">Zone <select id="ap-rc-zone"><option value="ALL">All zones</option>${d.real.map(z => `<option value="${z}"${z === S.rcZone ? ' selected' : ''}>${esc(nameOf(z))}</option>`).join('')}<option value="NZ-AVG"${S.rcZone === 'NZ-AVG' ? ' selected' : ''}>New Zealand average</option></select></label>
+          <label class="mo-pick">Price <select id="ap-rc-metric"><option value="avg"${metric === 'avg' ? ' selected' : ''}>Daily average</option><option value="int"${metric === 'int' ? ' selected' : ''}>Single interval</option></select></label>
+          <label class="mo-pick">Year <select id="ap-rc-year"><option value="all">All years</option>${years.map(y => `<option${y === S.rcYear ? ' selected' : ''}>${y}</option>`).join('')}</select></label>
+          <label class="mo-pick">Month <select id="ap-rc-month"><option value="all">All months</option>${MF.map((m, i) => { const v = String(i + 1).padStart(2, '0'); return `<option value="${v}"${v === S.rcMonth ? ' selected' : ''}>${m}</option>`; }).join('')}</select></label></div>
+        <p class="mo-sum">${hiRows.length ? `Highest <b>${fmtV(hiRows[0].z, hiRows[0].v, unit)}</b>${all ? ' (' + esc(nameOf(hiRows[0].z)) + ')' : ''} on ${esc(fmtShortDay(hiRows[0].d))}; lowest <b>${fmtV(loRows[0].z, loRows[0].v, unit)}</b>${all ? ' (' + esc(nameOf(loRows[0].z)) + ')' : ''} on ${esc(fmtShortDay(loRows[0].d))}.` : 'No prices for this choice.'}</p>
+        <div class="rc-grid"><div><h3 class="ph-h3">Highest</h3><div class="tbl-scroll">${tbl(hiRows)}</div></div><div><h3 class="ph-h3">Lowest</h3><div class="tbl-scroll">${tbl(loRows)}</div></div></div>
+        ${hiRows.length > 10 ? `<button class="btn" type="button" data-ap-more style="margin-top:12px">${S.rcMore ? 'Show top 10' : 'Show top 50'}</button>` : ''}
+        <p class="map-note" style="max-width:none;margin-left:0">${metric === 'avg' ? 'Daily averages' : 'Single intervals: 5 minutes in the NEM, 30 minutes elsewhere'}${all ? ', in euro at each day\'s ECB rate so markets compare' : ''}.${S.rcZone === 'NZ-AVG' && metric === 'int' ? ' The New Zealand average has daily values only.' : ''} Recent: a day in the last 30 days.</p></section>`;
+    DL.ap_records = {name: 'apac-records-' + (all ? 'all-zones' : S.rcZone) + '-' + metric + '-' + unit + '-' + S.rcYear + '-' + S.rcMonth, header: ['list', 'rank', 'date', 'zone', 'value', 'unit'],
+      rows: [].concat(hiRows.slice(0, 50).map((r, k) => ['highest', k + 1, r.d, r.z, R2(r.v), unitLabel(r.z, unit)]), loRows.slice(0, 50).map((r, k) => ['lowest', k + 1, r.d, r.z, R2(r.v), unitLabel(r.z, unit)]))};
+  }
+
+  /* ---------- Generation and Fuel: filled in by their data files ---------- */
+  function renderGen(body) {
+    if (window.APAC_GEN) return window.APAC_GEN.render(body, S, AP);
+    body.innerHTML = '<section class="panel"><h2>Generation</h2><p class="mo-sum">The generation mix for Australia (NEM and WA), New Zealand and Singapore is being added.</p></section>';
+  }
+  function renderFuel(body) {
+    if (window.APAC_FUEL) return window.APAC_FUEL.render(body, S, AP);
+    body.innerHTML = '<section class="panel"><h2>Fuel</h2><p class="mo-sum">JKM LNG prices are being added.</p></section>';
+  }
+
+  /* ---------- entry ---------- */
+  function start(el) {
+    AP.el = el;
+    if (AP.state === 'ok') { render(); return; }
+    if (AP.state === 'loading') return;
+    AP.state = 'loading';
+    el.innerHTML = '<section class="panel"><p class="map-msg">Loading Asia-Pacific prices…</p></section>';
+    Promise.all([fetch('data/apac_prices.json', {cache: 'no-cache'}).then(r => r.json()), fetch('data/apac-map.json').then(r => r.json()).catch(() => null)])
+      .then(([ds, map]) => { AP.D = prepare(ds); AP.MAP = map; AP.state = 'ok'; shell(); render(); })
+      .catch(e => { AP.state = 'idle'; el.innerHTML = '<section class="panel"><p class="map-msg">The Asia-Pacific prices couldn\'t be loaded (' + esc(e.message || e) + ').</p></section>'; });
+  }
+  window.APAC = {start, render: () => { if (AP.state === 'ok') render(); }, data: () => AP.D, state: S, helpers: {val, fmtV, shortOf, nameOf, unitLabel, iRange, bucketed, color}};
+})();
