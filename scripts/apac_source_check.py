@@ -552,10 +552,56 @@ def gen_sg():
         attempt(label, a)
 
 
+def nem_scada():
+    section("NEM unit output: Dispatch SCADA archive and current, sizes")
+    for folder in ("https://nemweb.com.au/Reports/Archive/Dispatch_SCADA/", "https://nemweb.com.au/Reports/Current/Dispatch_SCADA/",
+                   "https://nemweb.com.au/Reports/Archive/DispatchIS_Reports/", "https://nemweb.com.au/Reports/Current/Daily_Reports/"):
+        def a(folder=folder):
+            st_, hd, body, dt = get(folder)
+            t = body.decode("utf-8", "replace")
+            files = re.findall(r'href="([^"]+\.zip)"', t, re.I)
+            sizes = re.findall(r'(\d+)\s+<A HREF="[^"]+\.zip"', t, re.I)
+            log(f"- {folder}: {len(files)} zips; first {files[:1]}; last {files[-2:]}; sizes of last 3: {sizes[-3:]}")
+            if files:
+                t0 = time.time()
+                _, _, zb, _ = get(urllib.parse.urljoin(folder, files[-1]), timeout=300)
+                z = zipfile.ZipFile(io.BytesIO(zb))
+                names = z.namelist()
+                log(f"  {files[-1].rsplit('/', 1)[-1]}: {len(zb)} bytes, {len(names)} members, {time.time() - t0:.1f}s; first member {names[:1]}")
+                raw = z.read(names[0])
+                if names[0].lower().endswith(".zip"):
+                    z2 = zipfile.ZipFile(io.BytesIO(raw)); raw = z2.read(z2.namelist()[0])
+                rows = raw.decode("utf-8", "replace").splitlines()
+                tables = sorted(set(",".join(r.split(",")[1:3]) for r in rows if r.startswith("I,")))
+                log(f"  tables in first member: {tables[:12]}")
+                for r in [r for r in rows if r.startswith("I,")][:2] + [r for r in rows if r.startswith("D,")][:2]:
+                    log("   " + r[:250])
+        attempt(folder, a)
+    # registration list: the generator sheet's columns
+    try:
+        import openpyxl
+        wb = openpyxl.load_workbook(os.path.join(OUT, "aemo_registration_list.xlsx"), read_only=True)
+        ws = wb["PU and Scheduled Loads"]
+        rows = list(ws.iter_rows(values_only=True))
+        log(f"- registration list 'PU and Scheduled Loads': {len(rows)} rows; header: {rows[0]}")
+        for r in rows[1:4]:
+            log(f"   {r}")
+        hdr = [str(h).strip() if h else "" for h in rows[0]]
+        for col in ("Fuel Source - Primary", "Fuel Source - Descriptor", "Technology Type - Primary", "Technology Type - Descriptor", "Dispatch Type", "Region"):
+            if col in hdr:
+                k = hdr.index(col)
+                vals = {}
+                for r in rows[1:]:
+                    vals[r[k]] = vals.get(r[k], 0) + 1
+                log(f"  {col}: {sorted(vals.items(), key=lambda kv: -kv[1])[:25]}")
+    except Exception as e:  # noqa
+        log(f"- registration list read: {type(e).__name__} {e}")
+
+
 def main():
     log(f"# APAC source check {datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC")
     which = sys.argv[1] if len(sys.argv) > 1 else "gen"
-    fns = {"gen": (jkm, gen_nem, gen_wem, gen_nz, gen_sg), "prices": (jepx, nem, wem, nz, sg, ecb)}[which]
+    fns = {"gen": (jkm, gen_nem, gen_wem, gen_nz, gen_sg), "prices": (jepx, nem, wem, nz, sg, ecb), "nemscada": (nem_scada,)}[which]
     for fn in fns:
         try:
             fn()
