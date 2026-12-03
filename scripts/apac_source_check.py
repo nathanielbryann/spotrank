@@ -1080,10 +1080,90 @@ def jp_gen():
             attempt(u, a)
 
 
+JP_START2 = {
+    "Hokkaido": ["https://denkiyoho.hepco.co.jp/area_download.html"],
+    "Tohoku": ["https://setsuden.nw.tohoku-epco.co.jp/download.html"],
+    "Tokyo": ["https://www.tepco.co.jp/forecast/html/area_jukyu-j.html", "https://www.tepco.co.jp/forecast/index-j.html"],
+    "Chubu": ["https://powergrid.chuden.co.jp/denkiyoho/"],
+    "Hokuriku": ["https://www.rikuden.co.jp/nw/denki-yoho/index.html"],
+    "Kansai": ["https://www.kansai-td.co.jp/denkiyoho/area-performance/index.html", "https://www.kansai-td.co.jp/denkiyoho/index.html"],
+    "Chugoku": ["https://www.energia.co.jp/nw/jukyuu/"],
+    "Shikoku": ["https://www.yonden.co.jp/nw/denkiyoho/index.html"],
+    "Kyushu": ["https://www.kyuden.co.jp/td_power_usages/pc.html"],
+}
+
+
+def jp_gen2():
+    """Round 2: render each grid company's pages in a browser (some lists are built by script, Tokyo refuses plain requests)
+    and list every link to a monthly area supply-demand file (eria_jukyu_YYYYMM_NN.csv or similar)."""
+    section("Japan round 2: every area supply-demand file link, rendered in a browser")
+    from playwright.sync_api import sync_playwright
+    found = {}
+    with sync_playwright() as p:
+        b = p.chromium.launch(channel="chrome", headless=True)
+        ctx = b.new_context(user_agent=UA, viewport={"width": 1400, "height": 1000}, locale="ja-JP")
+        for area, starts in JP_START2.items():
+            pg = ctx.new_page()
+            seen, queue, files = set(), [(u, 0) for u in starts], {}
+            host = urllib.parse.urlparse(starts[0]).hostname
+            n = 0
+            while queue and n < 10:
+                url, depth = queue.pop(0)
+                if url in seen:
+                    continue
+                seen.add(url)
+                try:
+                    r = pg.goto(url, wait_until="domcontentloaded", timeout=40000)
+                    try:
+                        pg.wait_for_load_state("networkidle", timeout=8000)
+                    except Exception:  # noqa
+                        pass
+                    n += 1
+                    links = pg.eval_on_selector_all("a", "els => els.map(e => [e.href, (e.innerText || '').trim().slice(0, 30)])")
+                    log(f"- {area}: {url[:100]} HTTP {r.status if r else '?'}; {len(links)} links")
+                except Exception as e:  # noqa
+                    log(f"- {area}: {url[:100]} FAILED {type(e).__name__}: {str(e)[:120]}")
+                    continue
+                for h, t in links:
+                    if not h:
+                        continue
+                    if JP_FILE.search(h):
+                        files.setdefault(h, t)
+                    elif depth < 1 and urllib.parse.urlparse(h).hostname == host and (JP_PAGE.search(h) or JP_PAGE.search(t)):
+                        queue.append((h, depth + 1))
+            jk = sorted(u for u in files if re.search(r"eria|jukyu|jyukyu", u, re.I))
+            log(f"  {area}: {len(files)} file links, {len(jk)} supply-demand ones:")
+            for u in jk[:60]:
+                log(f"    {u}")
+            found[area] = jk
+            pg.close()
+        # Tokyo: try the CSV the page names, through the browser context (keeps cookies and referrer)
+        for u in [x for x in found.get("Tokyo", []) if "2026" in x][:1]:
+            try:
+                resp = ctx.request.get(u, headers={"Referer": "https://www.tepco.co.jp/forecast/html/area_jukyu-j.html"})
+                body = resp.body()
+                log(f"  Tokyo via browser: {u[-60:]} HTTP {resp.status}, {len(body)} bytes: " + jp_text(body).splitlines()[1][:200] if len(body) > 50 else "")
+            except Exception as e:  # noqa
+                log(f"  Tokyo via browser failed: {e}")
+        b.close()
+    # one 2024 and one 2026 file per area, plain requests, to check the columns stay the same
+    for area, urls in found.items():
+        for want in ("202404", "202612"):
+            u = next((x for x in urls if want in x), None)
+            if not u:
+                continue
+            def a(u=u, area=area):
+                st_, hd, fb, dt = get(u, timeout=60, headers={"Referer": JP_START2[area][0]})
+                lines = jp_text(fb).splitlines()
+                hdr = next((ln for ln in lines[:4] if "DATE" in ln.upper() or "年月日" in ln), lines[1] if len(lines) > 1 else "")
+                log(f"  {area} {u[-40:]}: HTTP {st_}, {len(lines)} lines; header: {hdr[:260]}; first: {lines[min(2, len(lines) - 1)][:120]}")
+            attempt(f"{area} {want}", a)
+
+
 def main():
     log(f"# APAC source check {datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC")
     which = sys.argv[1] if len(sys.argv) > 1 else "gen"
-    fns = {"gen": (jkm, gen_nem, gen_wem, gen_nz, gen_sg), "prices": (jepx, nem, wem, nz, sg, ecb), "nemscada": (nem_scada,), "wafac": (wa_fac,), "wadpv": (wa_dpv,), "china": (cn_discover, cn_sites), "chinatwo": (cn_explore,), "chinathree": (cn_stategrid,), "jkmmodes": (jkm_modes,), "jpgen": (jp_gen,)}[which]
+    fns = {"gen": (jkm, gen_nem, gen_wem, gen_nz, gen_sg), "prices": (jepx, nem, wem, nz, sg, ecb), "nemscada": (nem_scada,), "wafac": (wa_fac,), "wadpv": (wa_dpv,), "china": (cn_discover, cn_sites), "chinatwo": (cn_explore,), "chinathree": (cn_stategrid,), "jkmmodes": (jkm_modes,), "jpgen": (jp_gen,), "jpgentwo": (jp_gen2,)}[which]
     for fn in fns:
         try:
             fn()
