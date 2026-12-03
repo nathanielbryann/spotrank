@@ -402,9 +402,161 @@ def sg3():
         attempt(label, a)
 
 
+# ---------------------------------------------------------------- round 4: generation and JKM
+def jkm():
+    section("JKM: ICE JKM LNG (Platts) Future, product 6753280")
+    from playwright.sync_api import sync_playwright
+    caps = []
+    page = "https://www.ice.com/products/6753280/JKM-LNG-PLATTS-Future/data"
+    with sync_playwright() as p:
+        b = p.chromium.launch(channel="chrome", headless=True)
+        pg = b.new_page(user_agent=UA, viewport={"width": 1400, "height": 1000})
+        pg.on("response", lambda r: caps.append((r.url, r.status)) if ("/api/" in r.url or r.request.resource_type in ("xhr", "fetch")) else None)
+        try:
+            resp = pg.goto(page, wait_until="networkidle", timeout=90000)
+            log(f"- page: HTTP {resp.status if resp else '?'}")
+        except Exception as e:  # noqa
+            log(f"- page failed: {e}")
+        pg.wait_for_timeout(6000)
+        b.close()
+    cd = [u for u, s in caps if "contract-data" in u]
+    log(f"- captured {len(caps)} requests; contract-data: {cd[:3]}")
+    for u, s in caps[:30]:
+        if "productguide" in u:
+            log(f"  {s} {u[:200]}")
+    m = re.search(r"productId=(\d+)&hubId=(\d+)", " ".join(cd))
+    if not m:
+        return
+    base = "https://www.ice.com/marketdata/api/productguide/charting"
+    st_, hd, body, dt = get(f"{base}/contract-data?productId={m.group(1)}&hubId={m.group(2)}&mode=2")
+    rows = json.loads(body)
+    log(f"- contract list: {len(rows)}; first 4: " + "; ".join(f"{r.get('marketStrip')} id {r.get('marketId')} last {r.get('lastPrice')} settle {r.get('settlementPrice') if 'settlementPrice' in r else ''}" for r in rows[:4]))
+    for r in rows[:2]:
+        st_, hd, body, dt = get(f"{base}/data/historical?marketId={r['marketId']}&historicalSpan=3")
+        j = json.loads(body)
+        bars = j.get("bars") or []
+        log(f"  {r.get('marketStrip')}: {len(bars)} bars, first {bars[:1]}, last {bars[-2:]}")
+
+
+def gen_nem():
+    section("NEM generation: next-day actual generation, registration list, rooftop PV")
+    for folder in ("https://nemweb.com.au/Reports/Current/Next_Day_Actual_Gen/", "https://nemweb.com.au/Reports/Archive/Next_Day_Actual_Gen/",
+                   "https://nemweb.com.au/Reports/Current/ROOFTOP_PV/ACTUAL/", "https://nemweb.com.au/Reports/Archive/ROOFTOP_PV/ACTUAL/"):
+        def a(folder=folder):
+            st_, hd, body, dt = get(folder)
+            files = re.findall(r'href="([^"]+\.zip)"', body.decode("utf-8", "replace"), re.I)
+            log(f"- {folder}: {len(files)} zips; first {files[:1]}; last {files[-2:]}")
+            if files and "Current" in folder:
+                _, _, zb, _ = get(urllib.parse.urljoin(folder, files[-1]))
+                z = zipfile.ZipFile(io.BytesIO(zb))
+                n = z.namelist()[0]
+                raw = z.read(n)
+                if n.lower().endswith(".zip"):
+                    z = zipfile.ZipFile(io.BytesIO(raw)); n = z.namelist()[0]; raw = z.read(n)
+                rows = raw.decode("utf-8", "replace").splitlines()
+                log(f"  {n}: {len(zb)} bytes zipped, {len(rows)} rows")
+                for r in [r for r in rows if r.startswith("I,")][:3]:
+                    log("   " + r[:300])
+                for r in [r for r in rows if r.startswith("D,")][:3]:
+                    log("   " + r[:300])
+                duids = set(r.split(",")[5] for r in rows if r.startswith("D,") and r.count(",") > 6)
+                log(f"  distinct values in column 6: {len(duids)}")
+        attempt(folder, a)
+    for u in ("https://www.aemo.com.au/-/media/files/electricity/nem/participant_information/nem-registration-and-exemption-list.xlsx",
+              "https://www.aemo.com.au/-/media/Files/Electricity/NEM/Participant_Information/NEM-Registration-and-Exemption-List.xls",
+              "https://aemo.com.au/-/media/files/electricity/nem/participant_information/nem-registration-and-exemption-list.xlsx"):
+        def r(u=u):
+            st_, hd, body, dt = get(u)
+            log(f"- registration list {u.rsplit('/', 1)[1]}: HTTP {st_}, {hd.get('Content-Type')}, {len(body)} bytes")
+            if body[:2] == b"PK":
+                z = zipfile.ZipFile(io.BytesIO(body))
+                sheets = [n for n in z.namelist() if n.startswith("xl/worksheets/")]
+                wb = z.read("xl/workbook.xml").decode("utf-8", "replace")
+                log("  sheets: " + ", ".join(re.findall(r'<sheet name="([^"]+)"', wb)))
+                save("aemo_registration_list.xlsx", body)
+        attempt(u, r)
+
+
+def gen_wem():
+    section("WEM generation: facility SCADA and facilities")
+    base = "https://data.wa.aemo.com.au/public/public-data/datafiles/"
+    for d in ("facility-scada-csv", "facilities", "post-facilities"):
+        def a(d=d):
+            st_, hd, body, dt = get(base + d + "/")
+            items = [i.rstrip("/").rsplit("/", 1)[-1] for i in re.findall(r'href="([^"]+)"', body.decode("utf-8", "replace"), re.I)][1:]
+            log(f"- {d}/: {len(items)} entries; first {items[:2]}; last {items[-3:]}")
+            files = [i for i in items if re.search(r"\.(csv|json|zip)$", i, re.I)]
+            if not files:
+                subs = [i for i in items if not re.search(r"\.\w+$", i)]
+                if subs:
+                    st_, hd, b2, dt = get(base + d + "/" + subs[-1] + "/")
+                    files = [d2 for d2 in [i.rstrip("/").rsplit("/", 1)[-1] for i in re.findall(r'href="([^"]+)"', b2.decode("utf-8", "replace"), re.I)] if re.search(r"\.(csv|json|zip)$", d2, re.I)]
+                    log(f"  {subs[-1]}/: last files {files[-3:]}")
+                    files = [subs[-1] + "/" + f for f in files]
+            if files:
+                st_, hd, fb, dt = get(base + d + "/" + files[-1])
+                if files[-1].lower().endswith(".zip"):
+                    z = zipfile.ZipFile(io.BytesIO(fb)); fb = z.read(z.namelist()[0])
+                lines = fb.decode("utf-8-sig", "replace").splitlines()
+                log(f"  sample {files[-1]} ({len(fb)} bytes, {len(lines)} lines):")
+                for ln in lines[:4]:
+                    log("   " + ln[:300])
+        attempt(d, a)
+
+
+def gen_nz():
+    section("NZ generation: Electricity Authority generation output by plant")
+    blob = "https://emidatasets.blob.core.windows.net/publicdata"
+    for prefix in ("Datasets/Wholesale/Generation/",):
+        def a(prefix=prefix):
+            names, marker = [], ""
+            for _ in range(10):
+                u = f"{blob}?restype=container&comp=list&prefix={urllib.parse.quote(prefix)}&maxresults=5000" + (f"&marker={marker}" if marker else "")
+                st_, hd, body, dt = get(u)
+                t = body.decode("utf-8", "replace")
+                names += re.findall(r"<Name>([^<]+)</Name>", t)
+                m = re.search(r"<NextMarker>([^<]*)</NextMarker>", t)
+                marker = m.group(1) if m else ""
+                if not marker:
+                    break
+            folders = sorted(set("/".join(n.split("/")[:4]) for n in names))
+            log(f"- {prefix}: {len(names)} files; folders: {folders[:20]}")
+            gm = [n for n in names if "Generation_MD" in n]
+            log(f"  Generation_MD: {len(gm)} files; first {gm[:1]}; last {gm[-3:]}")
+            if gm:
+                st_, hd, body, dt = get(f"{blob}/{urllib.parse.quote(gm[-1])}", timeout=300)
+                lines = body.decode("utf-8", "replace").splitlines()
+                log(f"  {gm[-1].rsplit('/', 1)[-1]}: {len(body)} bytes, {len(lines)} lines")
+                for ln in lines[:3]:
+                    log("   " + ln[:400])
+                fuels = sorted(set(l.split(",")[4] for l in lines[1:] if l.count(",") > 6))
+                log(f"  fuel codes (column 5): {fuels}")
+        attempt(prefix, a)
+
+
+def gen_sg():
+    section("Singapore generation: EMC metered generation by facility type (value 16)")
+    base = "https://www.nems.emcsg.com"
+    get(base + "/nems-prices")
+    for label, params in [("Nov 2026 range", {"value": "16", "fromDate": "2026-11-01", "toDate": "2026-11-30", "tpcValue": "1"}),
+                          ("Oct 2026 range", {"value": "16", "fromDate": "2026-10-01", "toDate": "2026-10-31", "tpcValue": "1"}),
+                          ("year 2025", {"value": "16", "year": "2025", "tpcValue": "1"})]:
+        def a(label=label, params=params):
+            st_, hd, body, dt = get(base + "/api/sitecore/DataSync/DataDownload?" + urllib.parse.urlencode(params), headers={"Referer": base + "/nems-prices"})
+            t = body.decode("utf-8", "replace")
+            lines = t.splitlines()
+            log(f"- {label}: HTTP {st_}, {hd.get('Content-Type')}, {len(body)} bytes, {len(lines)} lines")
+            if t.lstrip().startswith('"'):
+                for ln in lines[:4] + ["..."] + lines[-2:]:
+                    log("   " + ln[:300])
+        attempt(label, a)
+
+
 def main():
     log(f"# APAC source check {datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC")
-    for fn in (sg3,):
+    which = sys.argv[1] if len(sys.argv) > 1 else "gen"
+    fns = {"gen": (jkm, gen_nem, gen_wem, gen_nz, gen_sg), "prices": (jepx, nem, wem, nz, sg, ecb)}[which]
+    for fn in fns:
         try:
             fn()
         except Exception:
