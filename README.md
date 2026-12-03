@@ -296,7 +296,8 @@ spikes, Records, Generation and Fuel. €/MWh by default, with a local-currency 
   ICE's public product page (USD/MMBtu), shown in €/MWh next to Europe's TTF, and a gas plant's fuel cost on JKM
   (efficiency 0.56, as in the European tab) against Japan's and Singapore's prices. ICE shows only recent days, so
   the series grows from its first run; older days can go in `data/jkm_manual.csv` (`date,usd_mmbtu`), which wins
-  over ICE.
+  over ICE. ICE's first listed contract changes around the 16th of each month (when the old one enters its
+  pricing period); a stored day keeps the contract that was nearest on that day, and the new one only adds later days.
 - Both run in every **Update prices and deploy** (recent days only; failures keep the stored data). History: add
   `gen=YYYY-MM-DD` (and optionally `gen_areas=NZ,SG,NEM,WA`) to `.github/apac-backfill.txt`; `markets=none` skips prices.
 

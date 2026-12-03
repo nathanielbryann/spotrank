@@ -77,10 +77,20 @@ def main():
         hist = {datetime.strptime(b[0], "%a %b %d %H:%M:%S %Y").date().isoformat(): float(b[1]) for b in bars if b[1] is not None}
         # keep the front contract's recent settlements: the last two weeks on the first run, then whatever is new
         cutoff = (date.today() - timedelta(days=14)).isoformat()
+        strip = front["marketStrip"]
+        # after a roll (ICE's first listed contract changes around the 16th, when the old one enters its pricing
+        # period) the new contract only adds days after the last stored day: a stored day keeps the contract that
+        # was the nearest one on that day
+        latest = max((x for x in jkm if jkm[x][2] == "a"), default=None)
+        rolled = latest is not None and jkm[latest][1] != strip
         added = 0
         prev = None
         for d in sorted(hist):
             if d < cutoff:
+                continue
+            if d in jkm and jkm[d][2] == "a" and jkm[d][1] != strip:
+                continue
+            if rolled and d <= latest and d not in jkm:
                 continue
             v = hist[d]
             last = [jkm[x][0] for x in sorted(jkm) if x < d]
@@ -89,9 +99,9 @@ def main():
                 notes.append(f"{d}: {v} skipped, {abs(v / ref - 1):.0%} away from the day before")
                 continue
             if d not in jkm or jkm[d][2] == "a":
-                if d not in jkm or jkm[d][:2] != [v, front["marketStrip"]]:
+                if d not in jkm or jkm[d][:2] != [v, strip]:
                     added += 1
-                jkm[d] = [v, front["marketStrip"], "a"]
+                jkm[d] = [v, strip, "a"]
             prev = v
         notes.append(f"ICE front contract {front['marketStrip']} (marketId {front['marketId']}): {len(hist)} settlements, {added} new or updated")
     except Exception as e:  # noqa
