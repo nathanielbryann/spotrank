@@ -570,12 +570,25 @@ def jp_chubu_zip(year, cache):
     return cache[year]
 
 
-def fetch_jp(start, end):
+def jp_get(url, ref, timeout=90):
+    """get() with a slower second try on 403/429 (a grid company's site may refuse a quick run of requests)."""
+    try:
+        return get(url, headers={"Referer": ref}, timeout=timeout)
+    except urllib.error.HTTPError as e:
+        if e.code not in (403, 429):
+            raise
+        time.sleep(30)
+        return get(url, headers={"Referer": ref}, timeout=timeout)
+
+
+def fetch_jp(start, end, only=None):
     """Returns {area: {date: {fuel: MWh}}} for complete days (48 half-hours) from start to end."""
     start = max(start, JP_START)
     res = {}
     zips = {}
     for area, (code, name, url, ref) in JP_AREAS.items():
+        if only and area not in only:
+            continue
         out = {}
         try:
             if area == "JP-HKD":   # only yesterday's and today's file are kept (Japan's date can be a day ahead of ours)
@@ -592,7 +605,7 @@ def fetch_jp(start, end):
                 for y, m in months(start, end):
                     ym = f"{y}{m:02d}"
                     try:
-                        raw = get(url.format(ym=ym), headers={"Referer": ref}, timeout=90)
+                        raw = jp_get(url.format(ym=ym), ref)
                     except urllib.error.HTTPError as e:
                         if e.code != 404 or area != "JP-CHB":
                             note(f"  {area}: {ym}: {'no file yet' if e.code == 404 else e}")
@@ -611,7 +624,7 @@ def fetch_jp(start, end):
                         jp_parse(raw, out, start, end)
                     except Exception as e:  # noqa
                         note(f"  {area}: {ym}: unreadable ({type(e).__name__}: {e})")
-                    time.sleep(0.4)
+                    time.sleep(1.0)
                 if area == "JP-THK":
                     # Tohoku posts a month's file only after the month; until then, the daily real-time files (kept a short time)
                     for d in (end - timedelta(days=2), end - timedelta(days=1), end, end + timedelta(days=1)):
@@ -710,16 +723,16 @@ def main():
         start = date.fromisoformat(a.start) if a.start else {"NZ": (today.replace(day=1) - timedelta(days=75)).replace(day=1),
                                                              "SG": today - timedelta(days=45), "NEM": today - timedelta(days=5),
                                                              "WA": today - timedelta(days=6),
-                                                             "JP": (today.replace(day=1) - timedelta(days=1)).replace(day=1)}[area]
+                                                             "JP": (today.replace(day=1) - timedelta(days=1)).replace(day=1)}[area.split("-")[0]]
         t0 = time.time()
         try:
             got = (fetch_nem(start, today, store, None if a.start else today - timedelta(days=21)) if area == "NEM"
-                   else fetch_jp(start, today) if area == "JP"
+                   else fetch_jp(start, today, None if area == "JP" else [area]) if area.startswith("JP")
                    else {"NZ": fetch_nz, "SG": fetch_sg, "WA": fetch_wa}[area](start, today))
         except Exception as e:  # noqa
             note(f"{area}: FAILED ({type(e).__name__}: {e}); stored days unchanged")
             continue
-        parts = got.items() if area in ("NEM", "JP") else [(area, got)]
+        parts = got.items() if area == "NEM" or area.startswith("JP") else [(area, got)]
         for sub, days_ in parts:
             for d, v in days_.items():
                 store.setdefault(sub, {})[d] = dict(v)

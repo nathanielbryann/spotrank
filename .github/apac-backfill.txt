@@ -1,5 +1,5 @@
-from=2024-04-01
+from=2026-03-01
 markets=none
-gen=2024-04-01
-gen_areas=JP
-# run 7: Japan again (Kansai, per-month errors no longer drop an area)
+gen=2026-03-01
+gen_areas=JP-KNS
+# run 8: Kansai's March-September 2026 (refused in run 7)
