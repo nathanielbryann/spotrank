@@ -2,4 +2,4 @@ from=2024-04-01
 markets=none
 gen=2024-04-01
 gen_areas=JP
-# run 6: Japan generation by source (nine grid companies' area supply-demand actuals, from April 2024)
+# run 7: Japan again (Kansai, per-month errors no longer drop an area)
