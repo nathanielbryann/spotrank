@@ -13,6 +13,13 @@ Daily energy (MWh) per fuel or plant type, per area and local day:
   grouped by a hand-made facility -> fuel table (WA_FUEL below; AEMO WA's facility list has no fuel), plus AEMO WA's
   rooftop solar estimate (distributed-pv-new, 5-minute MW). Times are interval starts in AWST; the files run on trading
   days (08:00 to 08:00), so each calendar day needs two files near month and year ends.
+- Japan (nine JEPX areas): each grid company's area supply-demand actuals (エリア需給実績), published under OCCTO's
+  rules as monthly CSVs of 30-minute average MW by source (nuclear, LNG, coal, oil, other thermal, hydro, geothermal,
+  biomass, solar, wind, pumped storage, batteries, other) plus solar and wind curtailment. Read by column name (some
+  areas add columns); Kyushu labels each half-hour by its end. Chubu's older months come in yearly ZIPs. Hokkaido keeps
+  only yesterday's and today's file, so its days start when the daily run starts collecting them. Pumped storage and
+  batteries count when generating (positive half-hours); interconnector flows are left out. Values include the grid
+  companies' estimates and can be revised.
 
     python scripts/fetch_apac_gen.py                     # recent months (the daily run)
     python scripts/fetch_apac_gen.py --from 2022-01-01   # history
@@ -107,6 +114,47 @@ REG_LIST = "https://www.aemo.com.au/-/media/files/electricity/nem/participant_in
 NZ_FUEL = {"hydro": "Hydro", "hyd": "Hydro", "geo": "Geothermal", "wind": "Wind", "win": "Wind", "solar": "Solar", "sol": "Solar",
            "gas": "Gas", "coal": "Coal", "diesel": "Diesel", "wood": "Wood", "ele": "Battery"}
 SG_TYPE = {"CCGT/COGEN/TRIGEN": "CCGT/cogen/trigen", "ST": "Steam turbine", "GT": "Gas turbine", "ESS": "Storage (net)", "OTHERS": "Other"}
+
+
+JP_FUELS = ["Nuclear", "LNG", "Coal", "Oil", "Other thermal", "Hydro", "Geothermal", "Biomass", "Solar", "Wind",
+            "Pumped storage", "Battery", "Other", "Solar curtailed", "Wind curtailed"]
+JP_CURTAIL = ["Solar curtailed", "Wind curtailed"]   # not generation: shown apart on the page
+# column name (after NFKC) -> fuel; anything else (demand, interconnectors, totals, thermal/biomass curtailment) is ignored
+JP_COL = {"原子力": "Nuclear", "火力(LNG)": "LNG", "火力(石炭)": "Coal", "火力(石油)": "Oil", "火力(その他)": "Other thermal",
+          "水力": "Hydro", "地熱": "Geothermal", "バイオマス": "Biomass", "太陽光発電実績": "Solar", "太陽光実績": "Solar",
+          "太陽光出力制御量": "Solar curtailed", "太陽光抑制量": "Solar curtailed", "風力発電実績": "Wind", "風力実績": "Wind",
+          "風力出力制御量": "Wind curtailed", "風力抑制量": "Wind curtailed", "揚水": "Pumped storage", "蓄電池": "Battery", "その他": "Other"}
+JP_NET = {"Pumped storage", "Battery"}   # net columns in some areas: only positive half-hours count
+JP_AREAS = {  # area -> (code, name, monthly file URL with {ym}, referer)
+    "JP-HKD": ("01", "Hokkaido", None, "https://denkiyoho.hepco.co.jp/supply_demand_results.html"),
+    "JP-THK": ("02", "Tohoku", "https://setsuden.nw.tohoku-epco.co.jp/common/demand/eria_jukyu_{ym}_02.csv",
+               "https://setsuden.nw.tohoku-epco.co.jp/download.html"),
+    "JP-TKY": ("03", "Tokyo", "https://www.tepco.co.jp/forecast/html/images/eria_jukyu_{ym}_03.csv",
+               "https://www.tepco.co.jp/forecast/html/area_jukyu-j.html"),
+    "JP-CHB": ("04", "Chubu", "https://powergrid.chuden.co.jp/denki_yoho_content_data/eria_jukyu_{ym}_04.csv",
+               "https://powergrid.chuden.co.jp/denkiyoho/"),
+    "JP-HKR": ("05", "Hokuriku", "https://www.rikuden.co.jp/nw/denki-yoho/csv/eria_jukyu_{ym}_05.csv",
+               "https://www.rikuden.co.jp/nw/denki-yoho/results_jyukyu.html"),
+    "JP-KNS": ("06", "Kansai", "https://www.kansai-td.co.jp/interchange/denkiyoho/area-performance/eria_jukyu_{ym}_06.csv",
+               "https://www.kansai-td.co.jp/denkiyoho/area-performance/index.html"),
+    "JP-CGK": ("07", "Chugoku", "https://www.energia.co.jp/nw/jukyuu/sys/eria_jukyu_{ym}_07.csv",
+               "https://www.energia.co.jp/nw/jukyuu/eria_jukyu.html"),
+    "JP-SKK": ("08", "Shikoku", "https://www.yonden.co.jp/nw/supply_demand/csv/eria_jukyu_{ym}_08.csv",
+               "https://www.yonden.co.jp/nw/denkiyoho/supply_demand/download.html"),
+    "JP-KYS": ("09", "Kyushu", "https://www.kyuden.co.jp/td_area_jukyu/csv/eria_jukyu_{ym}_09.csv",
+               "https://www.kyuden.co.jp/td_area_jukyu/jukyu.html"),
+}
+JP_START = date(2024, 4, 1)
+for _k, (_c, _n, _u, _r) in JP_AREAS.items():
+    AREAS[_k] = {"name": _n, "tz": "Asia/Tokyo",
+                 "source": f"{_n} grid company, area supply-demand actuals (エリア需給実績), 30-minute values by source",
+                 "url": _r, "fuels": JP_FUELS, "curtail": JP_CURTAIL,
+                 "note": ("The grid company's figures under OCCTO's rules, sent-out basis; they include estimates and can be revised. "
+                          "Pumped storage and batteries count when generating; interconnector flows are left out. "
+                          "Other thermal: plants that can't be tied to LNG, coal or oil (co-firing, fuel switching). "
+                          "Curtailed solar and wind are shown apart, not as generation. Data from April 2024"
+                          + (" — Hokkaido keeps only the last two days online, so its data starts when this site began collecting it."
+                             if _k == "JP-HKD" else "."))}
 
 
 def note(m):
@@ -442,6 +490,143 @@ def fetch_wa(start, end):
     return days
 
 
+# ---------------------------------------------------------------- Japan
+def jp_text(b):
+    for enc in ("utf-8-sig", "cp932"):
+        try:
+            return b.decode(enc)
+        except UnicodeDecodeError:
+            pass
+    return b.decode("cp932", "replace")
+
+
+def jp_date(s):
+    s = s.strip().strip('"')
+    for fmt in ("%Y/%m/%d", "%Y%m%d", "%Y-%m-%d"):
+        try:
+            return datetime.strptime(s, fmt).date()
+        except ValueError:
+            pass
+    return None
+
+
+def jp_parse(raw, out, start, end):
+    """One area file -> out[date][fuel] (MWh), plus out[date]['_n'] = half-hours seen. Returns the number of rows read."""
+    import unicodedata
+    rows = list(csv.reader(io.StringIO(jp_text(raw))))
+    hi = next((i for i, r in enumerate(rows[:8]) if any("エリア需要" in c for c in r)), None)
+    if hi is None:
+        raise ValueError("no header row with エリア需要")
+    hdr = [unicodedata.normalize("NFKC", c).strip().strip('"') for c in rows[hi]]
+    cols = [(i, JP_COL[h]) for i, h in enumerate(hdr) if h in JP_COL]
+    di = 0
+    ti = 1
+    body = []
+    for r in rows[hi + 1:]:
+        if len(r) <= max(i for i, _ in cols):
+            continue
+        d = jp_date(r[di])
+        if d is None:
+            continue
+        t = r[ti].strip().strip('"').split("～")[0].split("~")[0].strip()
+        vals = [r[i].strip().strip('"').replace(",", "") for i, _ in cols]
+        if not any(v not in ("", "-", "－") for v in vals):
+            continue   # a slot still to come
+        body.append((d, t, vals))
+    # Kyushu labels each half-hour by its end (0:30 .. 24:00): shift those back half an hour
+    ts_ = {t for _, t, _ in body}
+    end_lab = bool(ts_ & {"24:00", "24:00:00"}) or (not ts_ & {"0:00", "00:00"} and bool(ts_ & {"0:30", "00:30"}))
+    n = 0
+    for d, t, vals in body:
+        hh, mm = (int(x) for x in t.split(":")[:2])
+        ts = datetime(d.year, d.month, d.day) + timedelta(hours=hh, minutes=mm) - (timedelta(minutes=30) if end_lab else timedelta(0))
+        day = ts.date()
+        if day < start or day > end:
+            continue
+        k = day.isoformat()
+        rec = out.setdefault(k, defaultdict(float))
+        rec["_n"] += 1
+        for (i, f), v in zip(cols, vals):
+            try:
+                x = float(v) if v not in ("", "-", "－") else 0.0
+            except ValueError:
+                x = 0.0
+            if f in JP_NET:
+                x = max(x, 0.0)
+            rec[f] += x * 0.5   # 30-minute average MW -> MWh
+        n += 1
+    return n
+
+
+def jp_chubu_zip(year, cache):
+    """Chubu's older months: yearly ZIPs (eria_jukyu_YYYY.zip) of monthly files."""
+    if year not in cache:
+        try:
+            cache[year] = zipfile.ZipFile(io.BytesIO(get(f"https://powergrid.chuden.co.jp/denki_yoho_content_data/eria_jukyu_{year}.zip",
+                                                         headers={"Referer": "https://powergrid.chuden.co.jp/denkiyoho/"})))
+        except Exception as e:  # noqa
+            note(f"  JP-CHB: eria_jukyu_{year}.zip: {e}")
+            cache[year] = None
+    return cache[year]
+
+
+def fetch_jp(start, end):
+    """Returns {area: {date: {fuel: MWh}}} for complete days (48 half-hours) from start to end."""
+    start = max(start, JP_START)
+    res = {}
+    zips = {}
+    for area, (code, name, url, ref) in JP_AREAS.items():
+        out = {}
+        try:
+            if area == "JP-HKD":   # only yesterday's and today's file are kept
+                for d in (end - timedelta(days=2), end - timedelta(days=1), end):
+                    if d < start:
+                        continue
+                    try:
+                        jp_parse(get(f"https://denkiyoho.hepco.co.jp/area/data/{d:%Y%m%d}_hokkaido_jukyu.csv", headers={"Referer": ref}),
+                                 out, d, d)
+                    except urllib.error.HTTPError as e:
+                        if e.code != 404:
+                            raise
+            else:
+                for y, m in months(start, end):
+                    ym = f"{y}{m:02d}"
+                    try:
+                        raw = get(url.format(ym=ym), headers={"Referer": ref}, timeout=90)
+                    except urllib.error.HTTPError as e:
+                        if e.code != 404 or area != "JP-CHB":
+                            if e.code == 404:
+                                note(f"  {area}: no file for {ym}")
+                                continue
+                            raise
+                        raw = None
+                        for zy in (y, y - 1 if m < 4 else y + 1):   # calendar or fiscal year
+                            z = jp_chubu_zip(zy, zips)
+                            hit = [n_ for n_ in (z.namelist() if z else []) if ym in n_ and n_.lower().endswith(".csv")]
+                            if hit:
+                                raw = z.read(hit[0])
+                                break
+                        if raw is None:
+                            note(f"  JP-CHB: no file for {ym}")
+                            continue
+                    jp_parse(raw, out, start, end)
+                    time.sleep(0.4)
+        except Exception as e:  # noqa
+            note(f"  {area}: FAILED ({type(e).__name__}: {e})")
+            continue
+        days = {}
+        short = []
+        for k, rec in out.items():
+            if rec.get("_n", 0) >= 48:
+                days[k] = {f: v for f, v in rec.items() if f != "_n"}
+            else:
+                short.append(k)
+        res[area] = days
+        if short and len(short) > 1:
+            note(f"  {area}: {len(short)} incomplete day(s) left out (e.g. {sorted(short)[:3]})")
+    return res
+
+
 # ---------------------------------------------------------------- store
 def load(path=OUT):
     if not os.path.exists(path):
@@ -489,7 +674,7 @@ def fetched_of(path):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--from", dest="start")
-    ap.add_argument("--areas", default="NZ,SG,NEM,WA")
+    ap.add_argument("--areas", default="NZ,SG,NEM,WA,JP")
     ap.add_argument("--merge", help="overlay this file's days for --areas onto the stored file, fetching nothing")
     a = ap.parse_args()
     areas = [x.strip() for x in a.areas.split(",") if x.strip()]
@@ -497,7 +682,7 @@ def main():
     if a.merge:
         new = load(a.merge)
         nf = fetched_of(a.merge)
-        for area in [x for x in AREAS if x in areas or (x.startswith("NEM-") and "NEM" in areas)]:
+        for area in [x for x in AREAS if x in areas or (x.startswith("NEM-") and "NEM" in areas) or (x.startswith("JP-") and "JP" in areas)]:
             store.setdefault(area, {}).update(new.get(area, {}))
             if area in nf:
                 fetched[area] = nf[area]
@@ -508,15 +693,17 @@ def main():
     for area in areas:
         start = date.fromisoformat(a.start) if a.start else {"NZ": (today.replace(day=1) - timedelta(days=75)).replace(day=1),
                                                              "SG": today - timedelta(days=45), "NEM": today - timedelta(days=5),
-                                                             "WA": today - timedelta(days=6)}[area]
+                                                             "WA": today - timedelta(days=6),
+                                                             "JP": (today.replace(day=1) - timedelta(days=1)).replace(day=1)}[area]
         t0 = time.time()
         try:
             got = (fetch_nem(start, today, store, None if a.start else today - timedelta(days=21)) if area == "NEM"
+                   else fetch_jp(start, today) if area == "JP"
                    else {"NZ": fetch_nz, "SG": fetch_sg, "WA": fetch_wa}[area](start, today))
         except Exception as e:  # noqa
             note(f"{area}: FAILED ({type(e).__name__}: {e}); stored days unchanged")
             continue
-        parts = got.items() if area == "NEM" else [(area, got)]
+        parts = got.items() if area in ("NEM", "JP") else [(area, got)]
         for sub, days_ in parts:
             for d, v in days_.items():
                 store.setdefault(sub, {})[d] = dict(v)

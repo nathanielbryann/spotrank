@@ -292,6 +292,10 @@ spikes, Records, Generation and Fuel. €/MWh by default, with a local-currency 
     falls back to a guess from its name or to Other, and the run summary lists those (add them to `WA_FUEL`).
   - New Zealand: the Electricity Authority's generation output by plant (monthly, CC BY 4.0).
   - Singapore: EMC's metered generation by facility type (about two weeks behind).
+  - Japan: each grid company's area supply-demand actuals (エリア需給実績, monthly CSVs of 30-minute MW by source, from
+    April 2024), nine areas plus a Japan total. Chubu's older months come in yearly ZIPs; Kyushu labels half-hours by
+    their end. Hokkaido keeps only the last two days online, so its data (and its part of the total) starts when the
+    daily run began collecting it. Solar and wind curtailment are stored as their own columns and shown apart.
 - **Fuel**: `scripts/fetch_jkm.py` writes `site/data/apac_fuel.json` with the JKM LNG front-month settlement from
   ICE's public product page (USD/MMBtu), shown in €/MWh next to Europe's TTF, and a gas plant's fuel cost on JKM
   (efficiency 0.56, as in the European tab) against Japan's and Singapore's prices. ICE shows only recent days, so
@@ -304,7 +308,7 @@ spikes, Records, Generation and Fuel. €/MWh by default, with a local-currency 
   at the join; ICE-only days inside the manual history (US holidays) are dropped. To extend the history, download a
   newer CSV from Investing.com and replace the file (columns `date,usd_mmbtu`).
 - Both run in every **Update prices and deploy** (recent days only; failures keep the stored data). History: add
-  `gen=YYYY-MM-DD` (and optionally `gen_areas=NZ,SG,NEM,WA`) to `.github/apac-backfill.txt`; `markets=none` skips prices.
+  `gen=YYYY-MM-DD` (and optionally `gen_areas=NZ,SG,NEM,WA,JP`) to `.github/apac-backfill.txt`; `markets=none` skips prices.
 
 ## One-time setup
 

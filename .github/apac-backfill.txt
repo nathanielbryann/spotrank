@@ -1,3 +1,5 @@
-from=2021-01-01
+from=2024-04-01
 markets=none
-# run 5: JKM only - loads data/jkm_manual.csv (Investing.com history) and the ECB dollar rates from 2021
+gen=2024-04-01
+gen_areas=JP
+# run 6: Japan generation by source (nine grid companies' area supply-demand actuals, from April 2024)

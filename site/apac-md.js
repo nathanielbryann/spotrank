@@ -445,12 +445,15 @@
   }
 
   /* ---------- Generation ---------- */
-  const FUEL_COL = {'Black coal': '#3d4148', 'Brown coal': '#7a5c3e', 'Coal': '#3d4148', 'Gas': '#e8873a', 'Oil': '#a0522d', 'Diesel': '#a0522d',
+  const FUEL_COL = {'Nuclear': '#d6336c', 'LNG': '#e8873a', 'Other thermal': '#c9a27e', 'Biomass': '#6a994e', 'Pumped storage': '#8fb8e0',
+    'Black coal': '#3d4148', 'Brown coal': '#7a5c3e', 'Coal': '#3d4148', 'Gas': '#e8873a', 'Oil': '#a0522d', 'Diesel': '#a0522d',
     'Hydro': '#2b7bba', 'Wind': '#4fb3a9', 'Solar (utility)': '#f2c12e', 'Solar': '#f2c12e', 'Rooftop solar': '#f7e08a', 'Battery': '#8e6bbf',
     'Storage (net)': '#8e6bbf', 'Bioenergy': '#6a994e', 'Wood': '#6a994e', 'Geothermal': '#c0504d', 'Other': '#9aa6b2',
     'CCGT/cogen/trigen': '#e8873a', 'Steam turbine': '#b5562a', 'Gas turbine': '#f3b27a'};
-  const RENEW = new Set(['Hydro', 'Wind', 'Solar (utility)', 'Solar', 'Rooftop solar', 'Bioenergy', 'Wood', 'Geothermal']);
-  const GEN_AREAS = [['NEM', 'NEM (all five regions)'], ['NEM-QLD', 'Queensland'], ['NEM-NSW', 'New South Wales'], ['NEM-VIC', 'Victoria'],
+  const RENEW = new Set(['Hydro', 'Wind', 'Solar (utility)', 'Solar', 'Rooftop solar', 'Bioenergy', 'Biomass', 'Wood', 'Geothermal']);
+  const JP_REGS = ['JP-HKD', 'JP-THK', 'JP-TKY', 'JP-CHB', 'JP-HKR', 'JP-KNS', 'JP-CGK', 'JP-SKK', 'JP-KYS'];
+  const GEN_AREAS = [['JP', 'Japan (all areas)'], ['JP-HKD', 'Hokkaido'], ['JP-THK', 'Tohoku'], ['JP-TKY', 'Tokyo'], ['JP-CHB', 'Chubu'],
+    ['JP-HKR', 'Hokuriku'], ['JP-KNS', 'Kansai'], ['JP-CGK', 'Chugoku'], ['JP-SKK', 'Shikoku'], ['JP-KYS', 'Kyushu'], ['NEM', 'NEM (all five regions)'], ['NEM-QLD', 'Queensland'], ['NEM-NSW', 'New South Wales'], ['NEM-VIC', 'Victoria'],
     ['NEM-SA', 'South Australia'], ['NEM-TAS', 'Tasmania'], ['WA', 'Western Australia'], ['NZ', 'New Zealand'], ['SG', 'Singapore']];
   const side = {gen: 'idle', GEN: null, fuel: 'idle', FUEL: null, TTF: null};
   function loadSide(kind, url, after) {
@@ -462,6 +465,20 @@
   }
   function genArea(area) {   // {fuels, days: Map(date -> [MWh per fuel]), meta}
     const A = side.GEN.areas;
+    if (area === 'JP') {   // Japan: the nine areas; Hokkaido's data starts later, so earlier days cover eight
+      const regs = JP_REGS.map(k => A[k]).filter(Boolean), core = regs.filter(r => r.name !== 'Hokkaido'), hk = A['JP-HKD'];
+      if (core.length < 8) return null;
+      const fuels = core[0].fuels, days = new Map();
+      let eight = 0;
+      for (const d of Object.keys(core[0].days)) {
+        if (!core.every(r => r.days[d])) continue;
+        const rs = hk && hk.days[d] ? core.concat([hk]) : (eight++, core);
+        days.set(d, fuels.map((f, k) => rs.reduce((a, r) => a + (r.days[d][k] || 0), 0)));
+      }
+      const hkFirst = hk && hk.first;
+      return {meta: Object.assign({}, core[0], {name: 'Japan', source: 'The nine grid companies, area supply-demand actuals (エリア需給実績)',
+        note: core[0].note.replace(/ Data from April 2024.*$/, '') + (hkFirst ? ` Hokkaido keeps only the last two days online, so the total covers eight areas before ${fmtShortDay(hkFirst)}.` : ' Hokkaido isn\'t in the total yet (its data starts when this site began collecting it).')}), fuels, days};
+    }
     if (area !== 'NEM') { const a = A[area]; return a ? {meta: a, fuels: a.fuels, days: new Map(Object.entries(a.days))} : null; }
     const regs = ['NEM-QLD', 'NEM-NSW', 'NEM-VIC', 'NEM-SA', 'NEM-TAS'].map(k => A[k]).filter(Boolean);
     if (!regs.length) return null;
@@ -475,7 +492,7 @@
   function renderGen(body) {
     if (side.gen === 'idle') loadSide('gen', 'data/apac_gen.json', j => { side.GEN = j; });
     if (side.gen !== 'ok') { body.innerHTML = '<section class="panel"><h2>Generation</h2><p class="mo-sum">' + (side.gen === 'none' ? 'The generation data isn\'t available yet.' : 'Loading…') + '</p></section>'; return; }
-    const avail = GEN_AREAS.filter(([k]) => k === 'NEM' ? side.GEN.areas['NEM-NSW'] : side.GEN.areas[k]);
+    const avail = GEN_AREAS.filter(([k]) => k === 'NEM' ? side.GEN.areas['NEM-NSW'] : k === 'JP' ? side.GEN.areas['JP-TKY'] : side.GEN.areas[k] && Object.keys(side.GEN.areas[k].days).length);
     if (!avail.some(([k]) => k === S.gArea)) S.gArea = avail.length ? avail[0][0] : 'NEM';
     const G = genArea(S.gArea);
     const sel = `<label class="mo-pick">Area <select id="ap-gen-area">${avail.map(([k, l]) => `<option value="${k}"${k === S.gArea ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`;
@@ -495,13 +512,19 @@
     const ok = d => roofK < 0 || G.days.get(d)[roofK] !== null;
     const inP = ds.filter(d => d >= from && d <= to), days = inP.filter(ok), roofMissing = inP.length - days.length;
     if (!days.length) { $('#ap-gen-sum').textContent = 'No complete days in this period yet: rooftop solar for these days hasn\'t been published.'; return; }
-    const tot = G.fuels.map((f, k) => days.reduce((a, d) => a + (G.days.get(d)[k] || 0), 0));
+    // curtailed solar and wind (Japan) aren't generation: kept out of the mix, reported in the summary
+    const curt = new Set(G.meta.curtail || []);
+    const tot = G.fuels.map((f, k) => curt.has(f) ? 0 : days.reduce((a, d) => a + (G.days.get(d)[k] || 0), 0));
     const sum = tot.reduce((a, b) => a + b, 0);
-    const order = G.fuels.map((f, k) => k).filter(k => tot[k] > 0.0005 * sum);
+    const order = G.fuels.map((f, k) => k).filter(k => !curt.has(G.fuels[k]) && tot[k] > 0.0005 * sum);
+    const cTot = f => { const k = G.fuels.indexOf(f); return k < 0 ? 0 : days.reduce((a, d) => a + (G.days.get(d)[k] || 0), 0); };
+    const cS = cTot('Solar curtailed'), cW = cTot('Wind curtailed'), oS = tot[G.fuels.indexOf('Solar')] || 0, oW = tot[G.fuels.indexOf('Wind')] || 0;
+    const curtTxt = curt.size && (cS + cW) > 0 ? ` Curtailed: solar <b>${(cS / 1000).toLocaleString('en', {maximumFractionDigits: 1})} GWh</b> (${(cS / (oS + cS || 1) * 100).toFixed(1)}% of its potential), wind ${(cW / 1000).toLocaleString('en', {maximumFractionDigits: 1})} GWh (${(cW / (oW + cW || 1) * 100).toFixed(1)}%).` :
+      curt.size ? ' No solar or wind was curtailed.' : '';
     const ren = order.filter(k => RENEW.has(G.fuels[k])).reduce((a, k) => a + tot[k], 0);
     const top = order.slice().sort((a, b) => tot[b] - tot[a])[0];
     $('#ap-gen-sum').innerHTML = `${days.length} days, <b>${(sum / 1000).toLocaleString('en', {maximumFractionDigits: 0})} GWh</b> in total. Largest source: <b>${esc(G.fuels[top])}</b> (${(tot[top] / sum * 100).toFixed(1)}%). ` +
-      (S.gArea === 'SG' ? '' : `Renewables: <b>${(ren / sum * 100).toFixed(1)}%</b>.`) + (S.from < first || S.to > last ? ` <span class="ph-sub" style="display:inline">The data covers ${esc(fmtShortDay(from))} – ${esc(fmtShortDay(to))} of the period.</span>` : '') +
+      (S.gArea === 'SG' ? '' : `Renewables: <b>${(ren / sum * 100).toFixed(1)}%</b>.`) + curtTxt + (S.from < first || S.to > last ? ` <span class="ph-sub" style="display:inline">The data covers ${esc(fmtShortDay(from))} – ${esc(fmtShortDay(to))} of the period.</span>` : '') +
       (roofMissing ? ` <span class="ph-sub" style="display:inline">${roofMissing === 1 ? 'The last day is' : 'The last ' + roofMissing + ' days are'} left out until AEMO publishes the rooftop solar estimate (weekly).</span>` : '');
     // stacked chart by bucket
     const {buckets} = periodBuckets(from, to);
