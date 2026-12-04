@@ -1340,10 +1340,38 @@ def jp_debug():
     attempt("Tohoku list", a)
 
 
+def jp_kansai():
+    section("Japan: Kansai 2026 files")
+    from playwright.sync_api import sync_playwright
+    with sync_playwright() as p:
+        b = p.chromium.launch(channel="chrome", headless=True)
+        pg = b.new_page(user_agent=UA, locale="ja-JP")
+        reqs = []
+        pg.on("request", lambda r: reqs.append(r.url) if r.resource_type in ("xhr", "fetch") else None)
+        pg.goto("https://www.kansai-td.co.jp/denkiyoho/area-performance/index.html", wait_until="domcontentloaded", timeout=40000)
+        try:
+            pg.wait_for_load_state("networkidle", timeout=10000)
+        except Exception:  # noqa
+            pass
+        links = pg.eval_on_selector_all("a", "els => els.map(e => [e.href, (e.innerText || '').trim().slice(0, 20)])")
+        for h, t in links:
+            if re.search(r"eria_jukyu_2026|eria_jukyu_2025(0[1-3]|1)", h):
+                log(f"    {t!r} -> {h}")
+        log(f"  data requests: {reqs[:10]}")
+        b.close()
+    for ym in ("202603", "202606", "202609", "202610"):
+        u = f"https://www.kansai-td.co.jp/interchange/denkiyoho/area-performance/eria_jukyu_{ym}_06.csv"
+        def a(u=u):
+            st_, hd, fb, dt = get(u, timeout=60, headers={"Referer": "https://www.kansai-td.co.jp/denkiyoho/area-performance/index.html"})
+            lines = jp_text(fb).splitlines()
+            log(f"- {u[-28:]}: HTTP {st_}, {len(lines)} lines: " + " | ".join(l[:140] for l in lines[:3]))
+        attempt(ym, a)
+
+
 def main():
     log(f"# APAC source check {datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC")
     which = sys.argv[1] if len(sys.argv) > 1 else "gen"
-    fns = {"gen": (jkm, gen_nem, gen_wem, gen_nz, gen_sg), "prices": (jepx, nem, wem, nz, sg, ecb), "nemscada": (nem_scada,), "wafac": (wa_fac,), "wadpv": (wa_dpv,), "china": (cn_discover, cn_sites), "chinatwo": (cn_explore,), "chinathree": (cn_stategrid,), "jkmmodes": (jkm_modes,), "jpgen": (jp_gen,), "jpgentwo": (jp_gen2,), "jpgenthree": (jp_gen3,), "jpgenfour": (jp_gen4,), "jpgenfive": (jp_gen5,), "jpdebug": (jp_debug,)}[which]
+    fns = {"gen": (jkm, gen_nem, gen_wem, gen_nz, gen_sg), "prices": (jepx, nem, wem, nz, sg, ecb), "nemscada": (nem_scada,), "wafac": (wa_fac,), "wadpv": (wa_dpv,), "china": (cn_discover, cn_sites), "chinatwo": (cn_explore,), "chinathree": (cn_stategrid,), "jkmmodes": (jkm_modes,), "jpgen": (jp_gen,), "jpgentwo": (jp_gen2,), "jpgenthree": (jp_gen3,), "jpgenfour": (jp_gen4,), "jpgenfive": (jp_gen5,), "jpdebug": (jp_debug,), "jpkansai": (jp_kansai,)}[which]
     for fn in fns:
         try:
             fn()
