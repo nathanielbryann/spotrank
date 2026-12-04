@@ -1376,8 +1376,7 @@ def newc():
     """Newcastle coal: ICE's public chart data (as for JKM and API2) and the World Bank's monthly Australian coal price."""
     section("Newcastle coal: ICE product pages")
     from playwright.sync_api import sync_playwright
-    pages = ["https://www.ice.com/products/251/Newcastle-Coal-Futures/data", "https://www.ice.com/products/249/Richards-Bay-Coal-Futures/data",
-             "https://www.ice.com/products/Futures-Options/Energy/Coal"]
+    pages = ["https://www.ice.com/products/1137/globalCOAL-Newcastle-Coal-Futures/data"]
     found = {}
     with sync_playwright() as p:
         b = p.chromium.launch(channel="chrome", headless=True)
@@ -1410,7 +1409,16 @@ def newc():
         def a(pid=pid, hub=hub):
             st_, hd, body, dt = get(f"{base}/contract-data?productId={pid}&hubId={hub}&mode=2", timeout=30)
             rows = json.loads(body)
-            log(f"- {len(rows)} contracts: " + ", ".join(f"{r.get('marketStrip')} (last {r.get('lastPrice')}, vol {r.get('volume')})" for r in rows[:14]))
+            log(f"- {len(rows)} contracts: " + ", ".join(f"{r.get('marketStrip')} (last {r.get('lastPrice')}, vol {r.get('volume')})" for r in rows[:40]))
+            if rows:
+                log("  keys: " + ", ".join(sorted(rows[0].keys())))
+            for mode in (0, 1, 3):
+                try:
+                    st_, hd, b2, dt = get(f"{base}/contract-data?productId={pid}&hubId={hub}&mode={mode}", timeout=30)
+                    r2 = json.loads(b2)
+                    log(f"  mode {mode}: {len(r2)}: " + ", ".join(str(r.get('marketStrip')) for r in r2[:6]))
+                except Exception as e:  # noqa
+                    log(f"  mode {mode}: {type(e).__name__}")
             for r in rows[:3] + rows[11:12] + rows[23:24]:
                 for span in (1, 2, 3):
                     try:
@@ -1444,7 +1452,8 @@ def newc():
         log(f"- months {data[0][0]} to {data[-1][0]}; last 8:")
         for r in data[-8:]:
             log("    " + r[0] + "  " + ", ".join(f"{c}={r[j]}" for j, c in cols))
-    attempt("World Bank", wb)
+    if "wb" in sys.argv[1:]:
+        attempt("World Bank", wb)
 
 def main():
     log(f"# APAC source check {datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC")
