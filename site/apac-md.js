@@ -33,9 +33,9 @@
     'NZ-NI': [252, 140], 'NZ-SI': [60, 300]};
 
   const S = Object.assign({tab: 'prices', unit: 'eur', preset: '90d', from: null, to: null, sel: null, pair: null, negSel: null,
-    rcZone: 'ALL', rcMetric: 'avg', rcYear: 'all', rcMonth: 'all', rcMore: false, gArea: 'NEM', genUnit: 'share'}, lsGet('ap', {}));
+    rcZone: 'ALL', rcMetric: 'avg', rcYear: 'all', rcMonth: 'all', rcMore: false, gArea: 'NEM', genUnit: 'share', gcMode: 'period'}, lsGet('ap', {}));
   const save = () => lsSet('ap', {tab: S.tab, unit: S.unit, preset: S.preset, from: S.from, to: S.to, sel: S.sel, pair: S.pair, negSel: S.negSel,
-    rcZone: S.rcZone, rcMetric: S.rcMetric, rcYear: S.rcYear, rcMonth: S.rcMonth, gArea: S.gArea, genUnit: S.genUnit});
+    rcZone: S.rcZone, rcMetric: S.rcMetric, rcYear: S.rcYear, rcMonth: S.rcMonth, gArea: S.gArea, genUnit: S.genUnit, gcMode: S.gcMode});
 
   /* ---------- data ---------- */
   function prepare(ds) {
@@ -125,7 +125,7 @@
     el.addEventListener('change', onChange);
   }
   function onClick(e) {
-    const t = e.target.closest('[data-ap-tab],[data-ap-unit],[data-ap-preset],[data-ap-zone],[data-ap-remove],[data-ap-pair],[data-ap-neg],[data-ap-more],[data-ap-gen-unit]');
+    const t = e.target.closest('[data-ap-tab],[data-ap-unit],[data-ap-preset],[data-ap-zone],[data-ap-remove],[data-ap-pair],[data-ap-neg],[data-ap-more],[data-ap-gen-unit],[data-ap-gc-mode]');
     if (!t) return;
     const ds = t.dataset;
     if (ds.apTab) { S.tab = ds.apTab; }
@@ -137,6 +137,7 @@
     else if (ds.apNeg) { const z = ds.apNeg, i = S.negSel.indexOf(z); if (i >= 0) S.negSel.splice(i, 1); else if (S.negSel.length < 6) S.negSel.push(z); }
     else if (ds.apMore !== undefined) { S.rcMore = !S.rcMore; }
     else if (ds.apGenUnit) { S.genUnit = ds.apGenUnit; }
+    else if (ds.apGcMode) { S.gcMode = ds.apGcMode; }
     save(); render();
   }
   function onChange(e) {
@@ -510,7 +511,7 @@
         <div class="gm-ctrl">${sel}${seg}<button class="btn dl" type="button" data-dl="ap_gen">Download CSV</button></div></div>
         <p class="mo-sum" id="ap-gen-sum"></p><div class="chart-wrap" id="ap-gen-chart"></div><div class="ph-legend" id="ap-gen-key" style="margin-top:8px"></div>
         <div class="tbl-scroll" id="ap-gen-table"></div>
-        <p class="map-note" style="max-width:none;margin-left:0">${esc(G.meta.note || '')} Data from ${esc(fmtShortDay(first))} to ${esc(fmtShortDay(last))}. Source: ${esc(G.meta.source || '')}.</p></section>`;
+        <p class="map-note" style="max-width:none;margin-left:0">${esc(G.meta.note || '')} Data from ${esc(fmtShortDay(first))} to ${esc(fmtShortDay(last))}. Source: ${esc(G.meta.source || '')}.</p></section><div id="ap-gc-wrap"></div>`;
     if (from > to) { $('#ap-gen-sum').textContent = 'No generation data in this period: the data runs from ' + fmtShortDay(first) + ' to ' + fmtShortDay(last) + '.'; return; }
     // a NEM day counts once AEMO's rooftop solar estimate is in (it comes weekly); until then it is left out
     const ok = d => roofK < 0 || G.days.get(d)[roofK] !== null;
@@ -539,6 +540,147 @@
       order.slice().sort((a, b) => tot[b] - tot[a]).map(k => `<tr><td><span style="display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:7px;background:${fuelCol(G.fuels[k])}"></span>${esc(G.fuels[k])}</td><td class="num">${(tot[k] / 1000).toLocaleString('en', {maximumFractionDigits: 1, minimumFractionDigits: 1})}</td><td class="num">${(tot[k] / sum * 100).toFixed(1)}%</td><td class="num">${Math.round(tot[k] / days.length / 24).toLocaleString('en')}</td></tr>`).join('') + '</tbody></table>';
     DL.ap_gen = {name: 'apac-generation-' + S.gArea + '-' + from + '-' + to, header: ['date'].concat(G.fuels.map(f => f.replace(/[^\w]+/g, '_').toLowerCase() + '_mwh')),
       rows: days.map(d => [d].concat(G.days.get(d).map(v => v === null ? null : Math.round(v * 10) / 10)))};
+    renderGasCoal($('#ap-gc-wrap'), G, ok, from, to);
+  }
+
+  /* ---------- Gas vs coal: areas with both (Japan, the NEM, WA, New Zealand); fuel costs for Japan ---------- */
+  const GAS_F = new Set(['LNG', 'Gas']), COAL_F = new Set(['Coal', 'Black coal', 'Brown coal']);
+  const MON3 = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const pct1 = v => v === null || v === undefined ? '–' : v.toFixed(1) + '%';
+  function renderGasCoal(box, G, ok, from, to) {
+    const gK = G.fuels.map((f, k) => GAS_F.has(f) ? k : -1).filter(k => k >= 0), cK = G.fuels.map((f, k) => COAL_F.has(f) ? k : -1).filter(k => k >= 0);
+    const curt = new Set(G.meta.curtail || []);
+    const all = [...G.days.keys()].sort().filter(ok);
+    const dv = new Map(all.map(d => { const v = G.days.get(d); return [d, {g: gK.reduce((a, k) => a + (v[k] || 0), 0), c: cK.reduce((a, k) => a + (v[k] || 0), 0),
+      t: v.reduce((a, x, k) => a + (curt.has(G.fuels[k]) ? 0 : (x || 0)), 0)}]; }));
+    const agg = ds => { let g = 0, c = 0, t = 0, n = 0; for (const d of ds) { const r = dv.get(d); if (!r) continue; g += r.g; c += r.c; t += r.t; n++; } return {g, c, t, n}; };
+    const tot = agg(all);
+    if (!gK.length || !cK.length || tot.g <= 0 || tot.c <= 0) { box.innerHTML = ''; return; }
+    const jp = S.gArea === 'JP' || S.gArea.indexOf('JP-') === 0, gn = gK.length === 1 ? G.fuels[gK[0]] : 'Gas', gl = gn === 'LNG' ? 'LNG' : 'gas', mode = S.gcMode === 'years' ? 'years' : 'period';
+    const fyStart = jp ? 4 : 1, fyName = y => jp ? 'FY' + y : String(y);
+    if (jp && side.fuel === 'idle') loadSide('fuel', 'data/apac_fuel.json', j => { side.FUEL = j; fetch('data/fuel_prices.json').then(r => r.json()).then(t => { side.TTF = t; render(); }).catch(() => {}); });
+    const h3 = t => `<h3 class="ph-h3" style="font-size:15px;margin:18px 0 6px">${t}</h3>`;
+    box.innerHTML = `<section class="panel"><div class="lb-head"><div><h2 style="margin-bottom:4px">Gas vs coal · ${esc(G.meta.name)}</h2>
+        <p class="ph-sub">How the work of the gas and coal plants was split${jp ? ', and what the fuel for a MWh cost on each' : ''}. ${jp ? 'Charts 1 and 3 follow' : 'Chart 1 follows'} the period above.</p></div>
+        <div class="gm-ctrl"><button class="btn dl" type="button" data-dl="ap_gc">Download CSV</button></div></div>
+        <p class="mo-sum" id="ap-gc-sum"></p>
+        ${h3(`1 · ${esc(gn)} and coal, ${S.genUnit === 'gwh' ? 'GWh per day' : '% of all generation'}`)}<div class="chart-wrap" id="ap-gc-a"></div><div class="ph-legend" id="ap-gc-a-key" style="margin-top:6px"></div>
+        <div class="lb-head" style="margin-top:6px">${h3(`2 · ${esc(gn)} share of ${esc(gl)} + coal`)}<div class="seg seg-sm" role="group" aria-label="View"><button type="button" data-ap-gc-mode="period" aria-pressed="${mode === 'period'}">Over the period</button><button type="button" data-ap-gc-mode="years" aria-pressed="${mode === 'years'}">Compare years</button></div></div>
+        <div class="chart-wrap" id="ap-gc-b"></div><div class="ph-legend" id="ap-gc-b-key" style="margin-top:6px"></div>
+        ${jp ? `<div class="lb-head" style="margin-top:6px">${h3('3 · Fuel cost of a MWh, by month')}<button class="btn dl" type="button" data-dl="ap_gc_cost">Download CSV</button></div><div class="chart-wrap" id="ap-gc-c"></div><div class="ph-legend" id="ap-gc-c-key" style="margin-top:6px"></div>` : ''}
+        <p class="map-note" style="max-width:none;margin-left:0" id="ap-gc-note"></p></section>`;
+    const key = (id, items) => { $(id).innerHTML = items.map(([c, t, w]) => `<span class="lg" style="padding:4px 10px"><i style="background:${c};height:${w || 3}px;width:14px;border-radius:2px"></i>${esc(t)}</span>`).join(''); };
+    const gCol = 'var(--t-steam)', cCol = 'var(--t-coal)';
+    // 1: both fuels over the period
+    const inP = all.filter(d => d >= from && d <= to), P = agg(inP);
+    const {buckets} = periodBuckets(from, to);
+    const bk = buckets.map(b => ({b, a: agg(b.days.filter(d => dv.has(d)))}));
+    const val = (a, f) => !a.n ? null : S.genUnit === 'gwh' ? a[f] / 1000 / a.n : a[f] / a.t * 100;
+    drawLines($('#ap-gc-a'), {from, to, xs: bk.map(o => o.b.x), labels: bk.map(o => o.b.label), aria: gn + ' and coal generation', unit: S.genUnit === 'gwh' ? 'GWh/d' : '%', zeroBase: false,
+      series: [{name: gn, color: gCol, vals: bk.map(o => val(o.a, 'g'))}, {name: 'Coal', color: cCol, vals: bk.map(o => val(o.a, 'c'))}],
+      fmt: v => S.genUnit === 'gwh' ? v.toFixed(1) + ' GWh/d' : v.toFixed(1) + '%'});
+    key('#ap-gc-a-key', [[gCol, gn], [cCol, 'Coal']]);
+    // 2: gas ÷ (gas + coal), over the period (with the same days a year earlier) or one line per year
+    const ratio = a => a.g + a.c > 0 ? a.g / (a.g + a.c) * 100 : null;
+    const yAgo = d => (+d.slice(0, 4) - 1) + d.slice(4);
+    if (mode === 'period') {
+      const prev = bk.map(o => { const ds = o.b.days.map(yAgo).filter(d => dv.has(d)); return ds.length >= o.b.days.length / 2 ? ratio(agg(ds)) : null; });
+      const ser = [{name: gn + ' share of ' + gl + ' + coal', color: 'var(--t-import)', vals: bk.map(o => o.a.n ? ratio(o.a) : null), width: 2.5}];
+      if (prev.some(v => v !== null)) ser.push({name: 'Same days a year earlier', color: 'var(--muted)', vals: prev, width: 1.5});
+      drawLines($('#ap-gc-b'), {from, to, xs: bk.map(o => o.b.x), labels: bk.map(o => o.b.label), aria: gn + ' share of ' + gn + ' and coal', unit: '%', zeroBase: false, series: ser, fmt: v => v.toFixed(1) + '%'});
+      key('#ap-gc-b-key', ser.map(s_ => [s_.color, s_.name]));
+    } else {
+      const months = jp ? [3, 4, 5, 6, 7, 8, 9, 10, 11, 0, 1, 2] : [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+      const byYM = new Map();
+      for (const d of all) { const k = d.slice(0, 7); if (!byYM.has(k)) byYM.set(k, []); byYM.get(k).push(d); }
+      const fyOf = d => { const y = +d.slice(0, 4), m = +d.slice(5, 7); return m >= fyStart ? y : y - 1; };
+      const years = [...new Set(all.map(fyOf))].sort();
+      const cols = ['var(--s4)', 'var(--s3)', 'var(--s5)', 'var(--s1)', gCol, 'var(--s2)'];
+      const ser = years.map((fy, i) => ({name: fyName(fy), color: i === years.length - 1 ? 'var(--t-import)' : cols[(years.length - 1 - i) % cols.length], width: i === years.length - 1 ? 2.5 : 1.75,
+        vals: months.map(m => { const y = m + 1 >= fyStart ? fy : fy + 1, ds = byYM.get(y + '-' + String(m + 1).padStart(2, '0')) || []; return ds.length >= 7 ? ratio(agg(ds)) : null; }),
+        days: months.map(m => { const y = m + 1 >= fyStart ? fy : fy + 1; return (byYM.get(y + '-' + String(m + 1).padStart(2, '0')) || []).length; })}));
+      catLines($('#ap-gc-b'), {cats: months.map(m => MON3[m]), series: ser, unit: '%', fmt: v => v.toFixed(1) + '%', aria: gn + ' share of ' + gn + ' and coal by ' + (jp ? 'fiscal year' : 'year')});
+      key('#ap-gc-b-key', ser.map(s_ => [s_.color, s_.name + (jp ? ' (Apr–Mar)' : '')]));
+    }
+    // summary
+    const PY = agg(inP.map(yAgo).filter(d => dv.has(d)));
+    let sum = !P.n ? 'No days with data in this period.' :
+      `Over the period, ${esc(gl)} made <b>${pct1(P.g / P.t * 100)}</b> of generation and coal <b>${pct1(P.c / P.t * 100)}</b>. ${esc(gn)} share of ${esc(gl)} + coal: <b>${pct1(ratio(P))}</b>` +
+      (PY.n >= P.n * 0.8 ? ` (same days a year earlier: ${pct1(ratio(PY))}, ${(ratio(P) - ratio(PY) >= 0 ? '+' : '−') + Math.abs(ratio(P) - ratio(PY)).toFixed(1)} points).` : '.');
+    $('#ap-gc-sum').innerHTML = sum;
+    DL.ap_gc = {name: 'apac-gas-vs-coal-' + S.gArea + '-' + from + '-' + to, header: ['date', 'gas_mwh', 'coal_mwh', 'all_generation_mwh', 'gas_share_of_gas_and_coal_pct'],
+      rows: inP.map(d => { const r = dv.get(d); return [d, Math.round(r.g), Math.round(r.c), Math.round(r.t), R2(ratio(r))]; })};
+    let note = `${esc(gn)} share of ${esc(gl)} + coal = ${esc(gl)} generation ÷ (${esc(gl)} + coal generation): demand, nuclear, hydro, solar and wind drop out, so what is left is the split between the two fuels. ` +
+      (mode === 'years' ? `Compare years uses all the data, month by month${jp ? ', by fiscal year (April to March)' : ''}; months with fewer than 7 days of data are left out. ` : '') +
+      (S.gArea === 'NEM' || S.gArea.indexOf('NEM') === 0 ? 'Coal: black and brown coal together. ' : '');
+    // 3: fuel cost of a MWh (Japan): gas plant on JKM and on Japan's LNG import price, coal plant on Newcastle
+    if (jp) {
+      if (side.fuel !== 'ok') { $('#ap-gc-c').innerHTML = '<p class="map-msg" style="padding:24px 0">' + (side.fuel === 'none' ? 'The fuel prices aren\'t available.' : 'Loading…') + '</p>'; }
+      else {
+        const F = side.FUEL, J = F.jkm.days, WB = (F.wb && F.wb.months) || {}, NC = (F.newc && F.newc.days) || {}, eur = S.unit === 'eur';
+        const As = side.TTF && side.TTF.meta && side.TTF.meta.assumptions ? side.TTF.meta.assumptions : {gas_ccgt: {eff: 0.56}, coal: {eff: 0.4, mwh_per_t: 6.978}};
+        const eG = As.gas_ccgt.eff, eC = As.coal.eff, mwhT = As.coal.mwh_per_t || 6.978, MW = F.jkm.mwh_per_mmbtu || 0.293071;
+        const usdK = Object.keys(F.usd || {});
+        const mAvg = (obj, ym, f) => avgOf(Object.keys(obj).filter(d => d.slice(0, 7) === ym).map(d => f(obj[d])));
+        const ms = [];
+        for (let y = +from.slice(0, 4), m = +from.slice(5, 7); y * 100 + m <= +to.slice(0, 4) * 100 + +to.slice(5, 7); m === 12 ? (y++, m = 1) : m++) {
+          const ym = y + '-' + String(m).padStart(2, '0'), a = ym + '-01' < from ? from : ym + '-01', last = isoLocal(new Date(y, m, 0)), b = last > to ? to : last;
+          const rate = avgOf(usdK.filter(d => d.slice(0, 7) === ym).map(d => F.usd[d]));
+          const jk = mAvg(J, ym, v => v[0]), w = WB[ym] || [null, null], ncI = mAvg(NC, ym, v => v[0]);
+          const coalUsd = w[0] !== null ? w[0] : ncI, coalSrc = w[0] !== null ? 'World Bank' : ncI !== null ? 'ICE, month to date' : null;
+          const cv = (usd, f) => usd === null ? null : (eur ? (rate ? f(usd) / rate : null) : f(usd));
+          ms.push({ym, x: daysBetween(from, a) + daysBetween(a, b) / 2, label: MON3[m - 1] + ' ' + y, jk, lng: w[1], coal: coalUsd, coalSrc,
+            gJ: cv(jk, v => v / MW / eG), gL: cv(w[1], v => v / MW / eG), cN: cv(coalUsd, v => v / mwhT / eC)});
+        }
+        const ser = [{name: 'Gas plant on JKM (spot LNG)', color: 'var(--s2)', vals: ms.map(o => o.gJ)},
+          {name: 'Gas plant on Japan\'s LNG import price', color: 'var(--s1)', vals: ms.map(o => o.gL)},
+          {name: 'Coal plant on Newcastle coal', color: cCol, vals: ms.map(o => o.cN), width: 2.5}];
+        const u = eur ? '€/MWh' : '$/MWh', fm = v => (eur ? '€' : '$') + v.toFixed(1);
+        drawLines($('#ap-gc-c'), {from, to, xs: ms.map(o => o.x), labels: ms.map(o => o.label), aria: 'Fuel cost of a MWh from gas and coal plants', unit: u, zeroBase: true, series: ser, fmt: fm,
+          extra: i => ms[i].coalSrc === 'ICE, month to date' ? '<br><span style="color:var(--muted)">Coal: ICE, month to date</span>' : ''});
+        key('#ap-gc-c-key', ser.map(s_ => [s_.color, s_.name]));
+        const lastW = Object.keys(WB).sort().filter(k => WB[k][0] !== null).pop(), lastN = Object.keys(NC).sort().pop();
+        const lm = ms.filter(o => o.gL !== null && o.cN !== null).pop();
+        if (lm) $('#ap-gc-sum').innerHTML += ` Fuel for a MWh in ${esc(lm.label)}: gas <b>${fm(lm.gL)}</b> on Japan's LNG import price${lm.gJ !== null ? ' (' + fm(lm.gJ) + ' on JKM)' : ''}, coal <b>${fm(lm.cN)}</b>.`;
+        note += `Fuel cost = fuel price ÷ plant efficiency (gas ${Math.round(eG * 100)}%, coal ${Math.round(eC * 100)}%; coal at 6,000 kcal/kg = ${mwhT} MWh per tonne; 1 MMBtu = 0.293 MWh), before carbon and running costs` +
+          (eur ? '; euro at the ECB rate, averaged over the month' : '') + `. Japan buys most of its LNG on long-term contracts linked to oil, so its import price moves slower than JKM, which prices spot cargoes. ` +
+          `Sources: World Bank Pink Sheet, monthly (Coal, Australian: Newcastle 6,000 kcal/kg; Liquefied natural gas, Japan)${lastW ? ', to ' + esc(MON3[+lastW.slice(5) - 1] + ' ' + lastW.slice(0, 4)) : ''}; ` +
+          `for later months, ICE globalCOAL Newcastle Coal Futures, next-month contract, month to date${lastN ? ' (latest ' + esc(fmtShortDay(lastN)) + ': $' + NC[lastN][0].toFixed(2) + '/t, ' + esc(NC[lastN][1]) + ')' : ''}; JKM as in the Fuel tab. `;
+        DL.ap_gc_cost = {name: 'apac-fuel-cost-japan-' + from + '-' + to, header: ['month', 'jkm_usd_mmbtu', 'lng_japan_import_usd_mmbtu', 'newcastle_usd_t', 'coal_source',
+          'gas_on_jkm_' + (eur ? 'eur' : 'usd') + '_mwh', 'gas_on_lng_import_' + (eur ? 'eur' : 'usd') + '_mwh', 'coal_' + (eur ? 'eur' : 'usd') + '_mwh'],
+          rows: ms.map(o => [o.ym, R2(o.jk), o.lng, R2(o.coal), o.coalSrc, R2(o.gJ), R2(o.gL), R2(o.cN)])};
+      }
+    }
+    $('#ap-gc-note').innerHTML = note + `Data: ${esc(G.meta.source || '')}.`;
+  }
+  // a line chart over categories (months of the year), one line per series
+  function catLines(box, o) {
+    const W = Math.max(300, box.clientWidth || 600), H = W < 520 ? 200 : 260, padL = 46, padR = 12, padT = 18, padB = 26, n = o.cats.length;
+    const vals = o.series.flatMap(s_ => s_.vals).filter(v => v !== null && isFinite(v));
+    if (!vals.length) { box.innerHTML = '<p class="map-msg" style="padding:24px 0">No data.</p>'; return; }
+    let lo = Math.min(...vals), hi = Math.max(...vals); if (hi - lo < 1e-9) hi = lo + 1;
+    const step = niceStep(hi - lo, 5); lo = Math.floor(lo / step) * step; hi = Math.ceil(hi / step) * step;
+    const x = i => padL + (i + 0.5) / n * (W - padL - padR), y = v => padT + (hi - v) / (hi - lo) * (H - padT - padB);
+    let s_ = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(o.aria || 'Chart')}">`;
+    for (let t = lo; t <= hi + 1e-9; t += step) { const yy = y(t).toFixed(1); s_ += `<line x1="${padL}" x2="${W - padR}" y1="${yy}" y2="${yy}" stroke="var(--line)"/><text x="${padL - 8}" y="${+yy + 4}" text-anchor="end" font-size="11" fill="var(--muted)">${+t.toFixed(step < 1 ? 1 : 0)}</text>`; }
+    if (o.unit) s_ += `<text x="${padL - 8}" y="${padT - 6}" text-anchor="end" font-size="11" fill="var(--muted)">${esc(o.unit)}</text>`;
+    o.cats.forEach((c, i) => { s_ += `<text x="${x(i).toFixed(1)}" y="${H - 8}" text-anchor="middle" font-size="11" fill="var(--muted)">${esc(c)}</text>`; });
+    for (const sr of o.series) {
+      let d = '', pen = false;
+      sr.vals.forEach((v, i) => { if (v === null || !isFinite(v)) { pen = false; return; } d += (pen ? 'L' : 'M') + x(i).toFixed(1) + ',' + y(v).toFixed(1); pen = true; });
+      s_ += `<path d="${d}" fill="none" stroke="${sr.color}" stroke-width="${sr.width || 2}" stroke-linejoin="round" stroke-linecap="round"/>`;
+      sr.vals.forEach((v, i) => { if (v !== null && isFinite(v) && (i === 0 || sr.vals[i - 1] === null) && (i === n - 1 || sr.vals[i + 1] === null)) s_ += `<circle cx="${x(i).toFixed(1)}" cy="${y(v).toFixed(1)}" r="2.5" fill="${sr.color}"/>`; });
+    }
+    s_ += `<line class="xh" x1="0" x2="0" y1="${padT}" y2="${H - padB}" stroke="var(--ink-2)" visibility="hidden" pointer-events="none"/><rect class="hit" x="${padL}" y="${padT}" width="${W - padL - padR}" height="${H - padT - padB}" fill="transparent"/></svg><div class="tip"></div>`;
+    box.innerHTML = s_;
+    const hit = box.querySelector('.hit'), xh = box.querySelector('.xh'), tip = box.querySelector('.tip');
+    hit.addEventListener('pointermove', e => {
+      const px = e.clientX - box.getBoundingClientRect().left, i = Math.max(0, Math.min(n - 1, Math.round((px - padL) / ((W - padL - padR) / n) - 0.5))), xx = x(i);
+      xh.setAttribute('x1', xx); xh.setAttribute('x2', xx); xh.setAttribute('visibility', 'visible');
+      tip.innerHTML = '<b>' + esc(o.cats[i]) + '</b>' + o.series.slice().reverse().map(sr => sr.vals[i] === null ? '' : `<br><span style="display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px;background:${sr.color}"></span>${esc(sr.name)} <b>${o.fmt ? o.fmt(sr.vals[i]) : sr.vals[i]}</b>${sr.days && sr.days[i] < 28 ? ' <span style="color:var(--muted)">(' + sr.days[i] + ' days)</span>' : ''}`).join('');
+      tip.style.display = 'block'; tip.style.left = Math.min(Math.max(xx, 100), W - 100) + 'px'; tip.style.top = (padT + 4) + 'px'; tip.style.transform = 'translate(-50%, 0)';
+    });
+    hit.addEventListener('pointerleave', () => { tip.style.display = 'none'; xh.setAttribute('visibility', 'hidden'); });
   }
   function stacked(box, rows, series, from, to, mode) {
     const W = Math.max(300, box.clientWidth || 700), H = W < 520 ? 220 : 280, padL = 46, padR = 12, padT = 18, padB = 26, n = Math.max(1, daysBetween(from, to));

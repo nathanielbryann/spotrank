@@ -64,6 +64,7 @@ jobs:
             if [ "$MARKETS" != "none" ]; then python scripts/fetch_apac.py --merge /tmp/apac_new.json --markets "${MARKETS:-JEPX,NEM,WEM,NZEM,NEMS}"; fi
             if [ -n "$GEN" ] && [ -f /tmp/apac_gen_new.json ]; then python scripts/fetch_apac_gen.py --merge /tmp/apac_gen_new.json --areas "${GEN_AREAS:-NZ,SG,NEM}"; fi
             python scripts/fetch_jkm.py || true
+            python scripts/fetch_newc.py || true
             for f in site/data/apac_prices.json site/data/apac_gen.json site/data/apac_fuel.json; do [ -f "$f" ] && git add "$f"; done
             git commit -m "Asia-Pacific price history $(date -u +%F)" || exit 0
             git push && break

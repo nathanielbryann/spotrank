@@ -201,6 +201,7 @@ jobs:
         run: |
           python scripts/fetch_apac_gen.py || true
           python scripts/fetch_jkm.py || true
+          python scripts/fetch_newc.py || true
 
       - name: Asia-Pacific Spot Price Daily (yesterday's delivery day, web page and PDF)
         # Built by the first run of the day that has yesterday's prices (normally the 08:50 CET morning run), then left

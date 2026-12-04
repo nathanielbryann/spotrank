@@ -150,6 +150,7 @@ def main():
                    "url": "https://www.ice.com/products/6753280/JKM-LNG-PLATTS-Future/data",
                    "manual_source": MANUAL_SOURCE if os.path.exists(MANUAL) else None, "days": dict(sorted(jkm.items()))},
            "usd": dict(sorted(usd.items()))}
+    out.update({k: v for k, v in ds.items() if k not in out})   # other keys (Newcastle coal, World Bank: scripts/fetch_newc.py) stay
     with open(OUT, "w", encoding="utf-8") as f:
         json.dump(out, f, separators=(",", ":"))
     for n in notes:
