@@ -603,6 +603,7 @@ def fetch_jp(start, end, only=None):
                         if e.code != 404:
                             raise
             else:
+                nofile = []
                 for y, m in months(start, end):
                     ym = f"{y}{m:02d}"
                     try:
@@ -610,6 +611,8 @@ def fetch_jp(start, end, only=None):
                     except urllib.error.HTTPError as e:
                         if e.code != 404 or area != "JP-CHB":
                             note(f"  {area}: {ym}: {'no file yet' if e.code == 404 else e}")
+                            if e.code == 404:
+                                nofile.append((y, m))
                             continue
                         raw = None
                         for zy in (y, y - 1 if m < 4 else y + 1):   # calendar or fiscal year
@@ -628,7 +631,15 @@ def fetch_jp(start, end, only=None):
                     time.sleep(1.0)
                 if area == "JP-THK":
                     # Tohoku posts a month's file only after the month; until then, the daily real-time files (kept a short time)
-                    for d in (end - timedelta(days=2), end - timedelta(days=1), end, end + timedelta(days=1)):
+                    # for the latest days and for any month without a file yet, newest first; stop after 3 days in a row are gone
+                    want = {end + timedelta(days=1)} | {end - timedelta(days=i) for i in range(3)}
+                    for y, m in nofile:
+                        d = date(y, m, 1)
+                        while d.month == m and d <= end:
+                            want.add(d)
+                            d += timedelta(days=1)
+                    gone = 0
+                    for d in sorted(want, reverse=True):
                         k = d.isoformat()
                         if d < start or out.get(k, {}).get("_n", 0) >= 48:
                             continue
@@ -636,11 +647,17 @@ def fetch_jp(start, end, only=None):
                             tmp = {}
                             jp_parse(get(f"https://setsuden.nw.tohoku-epco.co.jp/common/demand/realtime_jukyu/realtime_jukyu_{d:%Y%m%d}_02.csv",
                                          headers={"Referer": ref}), tmp, d, d)
+                            gone = 0
                             if tmp.get(k, {}).get("_n", 0) >= 48:
                                 out[k] = tmp[k]
                         except urllib.error.HTTPError as e:
                             if e.code != 404:
                                 note(f"  JP-THK: real-time file {d}: {e}")
+                            elif d < end:
+                                gone += 1
+                                if gone >= 3:
+                                    break
+                        time.sleep(0.5)
         except Exception as e:  # noqa
             note(f"  {area}: FAILED ({type(e).__name__}: {e})")
             continue

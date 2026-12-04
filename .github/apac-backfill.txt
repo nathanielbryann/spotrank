@@ -1,5 +1,5 @@
-from=2026-03-01
+from=2026-11-01
 markets=none
-gen=2026-03-01
-gen_areas=JP-KNS
-# run 9: Kansai March-September 2026 again (mixed line endings fixed)
+gen=2026-11-01
+gen_areas=JP-THK
+# run 10: Tohoku November 2026 from its daily real-time files (monthly file not posted yet)
