@@ -307,7 +307,18 @@ spikes, Records, Generation and Fuel. €/MWh by default, with a local-currency 
   in its pricing period, so ICE days after the manual history are one contract month further out and the line can step
   at the join; ICE-only days inside the manual history (US holidays) are dropped. To extend the history, download a
   newer CSV from Investing.com and replace the file (columns `date,usd_mmbtu`).
-- Both run in every **Update prices and deploy** (recent days only; failures keep the stored data). History: add
+- **Gas vs coal** (below the generation mix, for areas with both: Japan and its areas, the NEM, WA, New Zealand):
+  gas and coal as a share of generation (or GWh per day); gas ÷ (gas + coal), over the period with the same days a
+  year earlier, or month by month with one line per year (Japan by fiscal year, April to March); and, for Japan, the
+  fuel cost of a MWh by month: a gas plant on JKM and on Japan's LNG import price, a coal plant on Newcastle coal
+  (efficiencies and coal energy content from `fuel_prices.json`'s assumptions, no carbon).
+  `scripts/fetch_newc.py` adds two keys to `site/data/apac_fuel.json`: `wb`, the World Bank Pink Sheet monthly
+  averages from 2015 (Coal, Australian = Newcastle 6,000 kcal/kg FOB, USD/t; Liquefied natural gas, Japan = Japan's
+  average LNG import price, USD/MMBtu), found through the commodity-markets page; and `newc`, ICE's globalCOAL Newcastle
+  Coal Futures (chart data productId 1459, hubId 1296), daily settlement of the next-month contract, rolling on the
+  first business day of each month as for API2. The page uses the World Bank month where there is one and ICE's
+  month-to-date average for later months. `fetch_jkm.py` keeps these keys when it rewrites the file.
+- All three run in every **Update prices and deploy** (recent days only; failures keep the stored data). History: add
   `gen=YYYY-MM-DD` (and optionally `gen_areas=NZ,SG,NEM,WA,JP`) to `.github/apac-backfill.txt`; `markets=none` skips prices.
 
 ## One-time setup
