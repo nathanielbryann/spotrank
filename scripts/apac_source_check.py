@@ -1319,7 +1319,7 @@ def jp_debug():
     import importlib.util, traceback
     spec = importlib.util.spec_from_file_location("gen", os.path.join(os.path.dirname(os.path.abspath(__file__)), "fetch_apac_gen.py"))
     g = importlib.util.module_from_spec(spec); spec.loader.exec_module(g)
-    for area, ym in (("JP-KNS", "202404"), ("JP-KNS", "202611"), ("JP-THK", "202611"), ("JP-THK", "202612")):
+    for area, ym in (("JP-KNS", "202603"), ("JP-KNS", "202606"), ("JP-KNS", "202609")):
         code, name, url, ref = g.JP_AREAS[area]
         u = url.format(ym=ym)
         try:
@@ -1328,7 +1328,9 @@ def jp_debug():
             log(f"- {area} {ym}: {len(raw)} bytes, {len(lines)} lines; " + " | ".join(l[:150] for l in lines[:4]))
             out = {}
             n = g.jp_parse(raw, out, date(2024, 4, 1), date(2026, 12, 31))
-            log(f"  parsed {n} rows, {len(out)} days, slots on first days: {[(k, out[k]['_n']) for k in sorted(out)[:3]]}")
+            log(f"  parsed {n} rows, {len(out)} days, slots: {[(k, out[k]['_n']) for k in sorted(out) if out[k]['_n'] != 48][:6]}")
+            odd = [l for l in lines[2:] if not re.match(r"^\d{4}/\d{1,2}/\d{1,2},\d{1,2}:\d{2},", l)]
+            log(f"  odd lines: {len(odd)}: {odd[:4]}")
         except Exception as e:  # noqa
             log(f"- {area} {ym}: {type(e).__name__}: {e}")
             log("  " + traceback.format_exc()[-600:].replace("\n", " | "))
