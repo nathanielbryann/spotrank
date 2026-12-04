@@ -152,9 +152,9 @@ for _k, (_c, _n, _u, _r) in JP_AREAS.items():
                  "note": ("The grid company's figures under OCCTO's rules, sent-out basis; they include estimates and can be revised. "
                           "Pumped storage and batteries count when generating; interconnector flows are left out. "
                           "Other thermal: plants that can't be tied to LNG, coal or oil (co-firing, fuel switching). "
-                          "Curtailed solar and wind are shown apart, not as generation. Data from April 2024"
-                          + (" — Hokkaido keeps only the last two days online, so its data starts when this site began collecting it."
-                             if _k == "JP-HKD" else "."))}
+                          "Curtailed solar and wind are shown apart, not as generation."
+                          + (" Hokkaido keeps only the last two days online, so its data starts when this site began collecting it."
+                             if _k == "JP-HKD" else ""))}
 
 
 def note(m):

@@ -523,7 +523,7 @@
       curt.size ? ' No solar or wind was curtailed.' : '';
     const ren = order.filter(k => RENEW.has(G.fuels[k])).reduce((a, k) => a + tot[k], 0);
     const top = order.slice().sort((a, b) => tot[b] - tot[a])[0];
-    $('#ap-gen-sum').innerHTML = `${days.length} days, <b>${(sum / 1000).toLocaleString('en', {maximumFractionDigits: 0})} GWh</b> in total. Largest source: <b>${esc(G.fuels[top])}</b> (${(tot[top] / sum * 100).toFixed(1)}%). ` +
+    $('#ap-gen-sum').innerHTML = `${days.length} day${days.length === 1 ? '' : 's'}, <b>${(sum / 1000).toLocaleString('en', {maximumFractionDigits: 0})} GWh</b> in total. Largest source: <b>${esc(G.fuels[top])}</b> (${(tot[top] / sum * 100).toFixed(1)}%). ` +
       (S.gArea === 'SG' ? '' : `Renewables: <b>${(ren / sum * 100).toFixed(1)}%</b>.`) + curtTxt + (S.from < first || S.to > last ? ` <span class="ph-sub" style="display:inline">The data covers ${esc(fmtShortDay(from))} – ${esc(fmtShortDay(to))} of the period.</span>` : '') +
       (roofMissing ? ` <span class="ph-sub" style="display:inline">${roofMissing === 1 ? 'The last day is' : 'The last ' + roofMissing + ' days are'} left out until AEMO publishes the rooftop solar estimate (weekly).</span>` : '');
     // stacked chart by bucket
@@ -543,12 +543,12 @@
     const vals = rows.map(val), hi0 = mode === 'share' ? 100 : Math.max(...vals.map(v => v.reduce((a, b) => a + b, 0)));
     const step = niceStep(hi0 || 1, 5), hi = mode === 'share' ? 100 : Math.ceil(hi0 / step) * step;
     const x = k => padL + k / n * (W - padL - padR), y = v => padT + (hi - v) / hi * (H - padT - padB);
-    const bw = Math.max(1, (W - padL - padR) / Math.max(1, rows.length) * 0.92);
+    const bw = Math.min(48, Math.max(1, (W - padL - padR) / Math.max(1, rows.length) * 0.92));
     let s = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Generation mix">`;
     for (let t = 0; t <= hi + 1e-9; t += (mode === 'share' ? 20 : step)) { const yy = y(t).toFixed(1); s += `<line x1="${padL}" x2="${W - padR}" y1="${yy}" y2="${yy}" stroke="var(--line)"/><text x="${padL - 8}" y="${+yy + 4}" text-anchor="end" font-size="11" fill="var(--muted)">${+t.toFixed(1)}</text>`; }
     s += `<text x="${padL - 8}" y="${padT - 6}" text-anchor="end" font-size="11" fill="var(--muted)">${mode === 'share' ? '%' : 'GWh/d'}</text>`;
     rows.forEach((r, i) => {
-      let acc = 0; const cx = x(r.bk.x);
+      let acc = 0; const cx = Math.min(Math.max(x(r.bk.x), padL + bw / 2), W - padR - bw / 2);
       vals[i].forEach((v, k) => { if (v <= 0) return; s += `<rect x="${(cx - bw / 2).toFixed(1)}" y="${y(acc + v).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(0, y(acc) - y(acc + v)).toFixed(1)}" fill="${series[k].color}"/>`; acc += v; });
     });
     { let lastX = -Infinity; for (const [d, lab] of phTicks(from, to)) { const tx = x(daysBetween(from, d)), need = lab.length * 6.6 + 10; if (tx - lastX < need || tx > W - padR - need / 2 + 6) continue; lastX = tx; s += `<text x="${tx.toFixed(1)}" y="${H - 8}" text-anchor="middle" font-size="11" fill="var(--muted)">${esc(lab)}</text>`; } }
