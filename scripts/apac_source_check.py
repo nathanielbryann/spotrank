@@ -1370,10 +1370,86 @@ def jp_kansai():
         attempt(ym, a)
 
 
+
+# ---------------------------------------------------------------- Asian coal: Newcastle
+def newc():
+    """Newcastle coal: ICE's public chart data (as for JKM and API2) and the World Bank's monthly Australian coal price."""
+    section("Newcastle coal: ICE product pages")
+    from playwright.sync_api import sync_playwright
+    pages = ["https://www.ice.com/products/251/Newcastle-Coal-Futures/data", "https://www.ice.com/products/249/Richards-Bay-Coal-Futures/data",
+             "https://www.ice.com/products/Futures-Options/Energy/Coal"]
+    found = {}
+    with sync_playwright() as p:
+        b = p.chromium.launch(channel="chrome", headless=True)
+        for page in pages:
+            caps = []
+            pg = b.new_page(user_agent=UA, viewport={"width": 1400, "height": 1000})
+            pg.on("response", lambda r: caps.append((r.url, r.status)) if ("/api/" in r.url or r.request.resource_type in ("xhr", "fetch")) else None)
+            try:
+                resp = pg.goto(page, wait_until="networkidle", timeout=90000)
+                pg.wait_for_timeout(5000)
+                title = pg.title()
+                log(f"- {page}: HTTP {resp.status if resp else '?'}, title {title!r}")
+                if page.endswith("/Coal"):
+                    hrefs = pg.eval_on_selector_all("a", "els => els.map(e => [e.textContent.trim(), e.href])")
+                    hits = [h for h in hrefs if re.search(r"newcastle|globalcoal|richards|asia|coal", (h[0] + h[1]).lower()) and "/products/" in h[1]]
+                    for t, h in hits[:25]:
+                        log(f"    {t[:70]!r} {h}")
+            except Exception as e:  # noqa
+                log(f"- {page}: failed {type(e).__name__}: {str(e)[:150]}")
+            cd = [u for u, st in caps if "contract-data" in u]
+            m = re.search(r"productId=(\d+)&hubId=(\d+)", " ".join(cd))
+            log(f"  contract-data: {cd[:2]}")
+            if m:
+                found[page] = (m.group(1), m.group(2))
+            pg.close()
+        b.close()
+    base = "https://www.ice.com/marketdata/api/productguide/charting"
+    for page, (pid, hub) in found.items():
+        section(f"ICE product {pid}, hub {hub} ({page.split('/')[5] if len(page.split('/')) > 5 else page})")
+        def a(pid=pid, hub=hub):
+            st_, hd, body, dt = get(f"{base}/contract-data?productId={pid}&hubId={hub}&mode=2", timeout=30)
+            rows = json.loads(body)
+            log(f"- {len(rows)} contracts: " + ", ".join(f"{r.get('marketStrip')} (last {r.get('lastPrice')}, vol {r.get('volume')})" for r in rows[:14]))
+            for r in rows[:3] + rows[11:12] + rows[23:24]:
+                for span in (1, 2, 3):
+                    try:
+                        st_, hd, body, dt = get(f"{base}/data/historical?marketId={r['marketId']}&historicalSpan={span}", timeout=30)
+                        bars = json.loads(body).get("bars") or []
+                        log(f"  {r.get('marketStrip')} span {span}: {len(bars)} bars, first {bars[:1]}, last {bars[-1:]}")
+                    except Exception as e:  # noqa
+                        log(f"  {r.get('marketStrip')} span {span}: {type(e).__name__} {str(e)[:100]}")
+        attempt(f"product {pid}", a)
+
+    section("World Bank commodity prices (Pink Sheet), monthly")
+    def wb():
+        st_, hd, body, dt = get("https://www.worldbank.org/en/research/commodity-markets", timeout=60)
+        hrefs = sorted(set(re.findall(r'href="([^"]+\.xlsx)"', body.decode("utf-8", "replace"))))
+        log(f"- page HTTP {st_}; xlsx links: {hrefs[:6]}")
+        mon = [h for h in hrefs if "Monthly" in h]
+        if not mon:
+            return
+        st_, hd, x, dt = get(mon[0], timeout=120)
+        log(f"- {mon[0]}: HTTP {st_}, {len(x)} bytes")
+        import openpyxl
+        wbk = openpyxl.load_workbook(io.BytesIO(x), read_only=True, data_only=True)
+        log(f"- sheets: {wbk.sheetnames}")
+        ws = wbk["Monthly Prices"]
+        rows = list(ws.iter_rows(values_only=True))
+        hdr_i = next(i for i, r in enumerate(rows) if r and any(isinstance(c, str) and "Coal" in c for c in r))
+        hdr = rows[hdr_i]
+        cols = [(j, c) for j, c in enumerate(hdr) if isinstance(c, str) and ("Coal" in c or "LNG" in c or "gas" in c.lower())]
+        log(f"- columns: {cols}; units row: {[rows[hdr_i + 1][j] for j, _ in cols]}")
+        data = [r for r in rows[hdr_i + 1:] if r and isinstance(r[0], str) and re.match(r"\d{4}M\d\d", r[0])]
+        log(f"- months {data[0][0]} to {data[-1][0]}; last 8:")
+        for r in data[-8:]:
+            log("    " + r[0] + "  " + ", ".join(f"{c}={r[j]}" for j, c in cols))
+    attempt("World Bank", wb)
+
 def main():
     log(f"# APAC source check {datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC")
     which = sys.argv[1] if len(sys.argv) > 1 else "gen"
-    fns = {"gen": (jkm, gen_nem, gen_wem, gen_nz, gen_sg), "prices": (jepx, nem, wem, nz, sg, ecb), "nemscada": (nem_scada,), "wafac": (wa_fac,), "wadpv": (wa_dpv,), "china": (cn_discover, cn_sites), "chinatwo": (cn_explore,), "chinathree": (cn_stategrid,), "jkmmodes": (jkm_modes,), "jpgen": (jp_gen,), "jpgentwo": (jp_gen2,), "jpgenthree": (jp_gen3,), "jpgenfour": (jp_gen4,), "jpgenfive": (jp_gen5,), "jpdebug": (jp_debug,), "jpkansai": (jp_kansai,)}[which]
+    fns = {"gen": (jkm, gen_nem, gen_wem, gen_nz, gen_sg), "prices": (jepx, nem, wem, nz, sg, ecb), "nemscada": (nem_scada,), "wafac": (wa_fac,), "wadpv": (wa_dpv,), "china": (cn_discover, cn_sites), "chinatwo": (cn_explore,), "chinathree": (cn_stategrid,), "jkmmodes": (jkm_modes,), "jpgen": (jp_gen,), "jpgentwo": (jp_gen2,), "jpgenthree": (jp_gen3,), "jpgenfour": (jp_gen4,), "jpgenfive": (jp_gen5,), "jpdebug": (jp_debug,), "jpkansai": (jp_kansai,), "newc": (newc,)}[which]
     for fn in fns:
         try:
             fn()
