@@ -513,7 +513,8 @@ def jp_date(s):
 def jp_parse(raw, out, start, end):
     """One area file -> out[date][fuel] (MWh), plus out[date]['_n'] = half-hours seen. Returns the number of rows read."""
     import unicodedata
-    rows = list(csv.reader(io.StringIO(jp_text(raw))))
+    # some files mix line endings (a bare CR mid-file in Kansai's 2026 months)
+    rows = list(csv.reader(io.StringIO(jp_text(raw).replace("\r\n", "\n").replace("\r", "\n"))))
     hi = next((i for i, r in enumerate(rows[:8]) if any("エリア需要" in c for c in r)), None)
     if hi is None:
         raise ValueError("no header row with エリア需要")

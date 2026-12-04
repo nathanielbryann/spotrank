@@ -2,4 +2,4 @@ from=2026-03-01
 markets=none
 gen=2026-03-01
 gen_areas=JP-KNS
-# run 8: Kansai's March-September 2026 (refused in run 7)
+# run 9: Kansai March-September 2026 again (mixed line endings fixed)
