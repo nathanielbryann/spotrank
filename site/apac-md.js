@@ -445,11 +445,15 @@
   }
 
   /* ---------- Generation ---------- */
-  const FUEL_COL = {'Nuclear': '#d6336c', 'LNG': '#e8873a', 'Other thermal': '#c9a27e', 'Biomass': '#6a994e', 'Pumped storage': '#8fb8e0',
-    'Black coal': '#3d4148', 'Brown coal': '#7a5c3e', 'Coal': '#3d4148', 'Gas': '#e8873a', 'Oil': '#a0522d', 'Diesel': '#a0522d',
-    'Hydro': '#2b7bba', 'Wind': '#4fb3a9', 'Solar (utility)': '#f2c12e', 'Solar': '#f2c12e', 'Rooftop solar': '#f7e08a', 'Battery': '#8e6bbf',
-    'Storage (net)': '#8e6bbf', 'Bioenergy': '#6a994e', 'Wood': '#6a994e', 'Geothermal': '#c0504d', 'Other': '#9aa6b2',
-    'CCGT/cogen/trigen': '#e8873a', 'Steam turbine': '#b5562a', 'Gas turbine': '#f3b27a'};
+  // every name maps to a colour token in index.html (one palette for all generation charts)
+  const FUEL_TOK = {'Coal': 'coal', 'Black coal': 'coal', 'Brown coal': 'lignite', 'Lignite': 'lignite',
+    'Gas': 'gas', 'LNG': 'gas', 'CCGT/cogen/trigen': 'gas', 'Steam turbine': 'steam', 'Gas turbine': 'gt',
+    'Oil': 'oil', 'Diesel': 'oil', 'Other thermal': 'other', 'Other non-RES': 'other', 'Nuclear': 'nuclear',
+    'Wind': 'wind', 'Wind onshore': 'wind', 'Wind offshore': 'windoff', 'Solar': 'solar', 'Solar (utility)': 'solar', 'Rooftop solar': 'rooftop',
+    'Geothermal': 'geo', 'Biomass': 'bio', 'Bioenergy': 'bio', 'Wood': 'bio', 'Biogas': 'biogas', 'Other RES': 'otherres',
+    'Hydro': 'hydro', 'Pumped storage': 'pumped', 'Battery': 'battery', 'Storage (net)': 'battery',
+    'Net import/export': 'import', 'Import': 'import', 'Export': 'export', 'Other': 'unspec'};
+  const fuelCol = f => getComputedStyle(document.documentElement).getPropertyValue('--t-' + (FUEL_TOK[f] || 'unspec')).trim() || '#9aa6b2';
   const RENEW = new Set(['Hydro', 'Wind', 'Solar (utility)', 'Solar', 'Rooftop solar', 'Bioenergy', 'Biomass', 'Wood', 'Geothermal']);
   const JP_REGS = ['JP-HKD', 'JP-THK', 'JP-TKY', 'JP-CHB', 'JP-HKR', 'JP-KNS', 'JP-CGK', 'JP-SKK', 'JP-KYS'];
   const GEN_AREAS = [['JP', 'Japan (all areas)'], ['JP-HKD', 'Hokkaido'], ['JP-THK', 'Tohoku'], ['JP-TKY', 'Tokyo'], ['JP-CHB', 'Chubu'],
@@ -529,10 +533,10 @@
     // stacked chart by bucket
     const {buckets} = periodBuckets(from, to);
     const rows = buckets.map(bk => { const dd = bk.days.filter(d => G.days.has(d) && ok(d)); const v = order.map(k => dd.reduce((a, d) => a + (G.days.get(d)[k] || 0), 0)); const t = v.reduce((a, b) => a + b, 0); return {bk, v, t, n: dd.length}; }).filter(r => r.t > 0);
-    stacked($('#ap-gen-chart'), rows, order.map(k => ({name: G.fuels[k], color: FUEL_COL[G.fuels[k]] || '#9aa6b2'})), from, to, S.genUnit);
-    $('#ap-gen-key').innerHTML = order.map(k => `<span class="lg" style="padding:4px 10px"><i style="background:${FUEL_COL[G.fuels[k]] || '#9aa6b2'};height:10px;width:10px"></i>${esc(G.fuels[k])}</span>`).join('');
+    stacked($('#ap-gen-chart'), rows, order.map(k => ({name: G.fuels[k], color: fuelCol(G.fuels[k])})), from, to, S.genUnit);
+    $('#ap-gen-key').innerHTML = order.map(k => `<span class="lg" style="padding:4px 10px"><i style="background:${fuelCol(G.fuels[k])};height:10px;width:10px"></i>${esc(G.fuels[k])}</span>`).join('');
     $('#ap-gen-table').innerHTML = '<table><thead><tr><th>Fuel or type</th><th class="num">GWh</th><th class="num">Share</th><th class="num">Average MW</th></tr></thead><tbody>' +
-      order.slice().sort((a, b) => tot[b] - tot[a]).map(k => `<tr><td><span style="display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:7px;background:${FUEL_COL[G.fuels[k]] || '#9aa6b2'}"></span>${esc(G.fuels[k])}</td><td class="num">${(tot[k] / 1000).toLocaleString('en', {maximumFractionDigits: 1, minimumFractionDigits: 1})}</td><td class="num">${(tot[k] / sum * 100).toFixed(1)}%</td><td class="num">${Math.round(tot[k] / days.length / 24).toLocaleString('en')}</td></tr>`).join('') + '</tbody></table>';
+      order.slice().sort((a, b) => tot[b] - tot[a]).map(k => `<tr><td><span style="display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:7px;background:${fuelCol(G.fuels[k])}"></span>${esc(G.fuels[k])}</td><td class="num">${(tot[k] / 1000).toLocaleString('en', {maximumFractionDigits: 1, minimumFractionDigits: 1})}</td><td class="num">${(tot[k] / sum * 100).toFixed(1)}%</td><td class="num">${Math.round(tot[k] / days.length / 24).toLocaleString('en')}</td></tr>`).join('') + '</tbody></table>';
     DL.ap_gen = {name: 'apac-generation-' + S.gArea + '-' + from + '-' + to, header: ['date'].concat(G.fuels.map(f => f.replace(/[^\w]+/g, '_').toLowerCase() + '_mwh')),
       rows: days.map(d => [d].concat(G.days.get(d).map(v => v === null ? null : Math.round(v * 10) / 10)))};
   }

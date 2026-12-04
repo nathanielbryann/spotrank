@@ -301,13 +301,13 @@ tr.mine td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
 }
 :root[data-theme="dark"] { --map-land: #222c37; }
 
-/* Merit order */
-:root { --t-solar: #d9a400; --t-wind: #58b8e0; --t-ror: #2f5fb3; --t-nuclear: #d673b4; --t-bio: #4f9a45; --t-other: #9aa3ad;
-  --t-lignite: #94602e; --t-coal: #4a5058; --t-gas: #e8833a; --t-oil: #a8322b; --t-hydro: #4b3fa8; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --t-solar: #b88a00; --t-wind: #33a0c4; --t-ror: #4d62c9; --t-nuclear: #c76aaa; --t-bio: #469a3e;
-  --t-other: #5a636d; --t-lignite: #b06e30; --t-coal: #9aa3ad; --t-gas: #d98a3a; --t-oil: #b8344a; --t-hydro: #7a6fe0; } }
-:root[data-theme="dark"] { --t-solar: #b88a00; --t-wind: #33a0c4; --t-ror: #4d62c9; --t-nuclear: #c76aaa; --t-bio: #469a3e;
-  --t-other: #5a636d; --t-lignite: #b06e30; --t-coal: #9aa3ad; --t-gas: #d98a3a; --t-oil: #b8344a; --t-hydro: #7a6fe0; }
+/* Generation colours (one palette for every generation chart, merit order and capacity); the darkest greys are lifted in dark mode */
+:root { --t-solar: #ffad05; --t-rooftop: #ffd275; --t-wind: #66ced6; --t-windoff: #227b81; --t-hydro: #2589bd; --t-ror: #66b6e1; --t-pumped: #66b6e1;
+  --t-nuclear: #9883e5; --t-bio: #08a045; --t-biogas: #3f7d20; --t-geo: #7d2712; --t-otherres: #0ce964; --t-battery: #db866f;
+  --t-coal: #293132; --t-lignite: #49585a; --t-gas: #bcb8b1; --t-steam: #8f8a82; --t-gt: #dad7d1; --t-oil: #474044; --t-other: #536365; --t-unspec: #9aa6b2;
+  --t-import: #f63e02; --t-export: #4b7f52; --fp-gas: #e8833a; --fp-coal: #4a5058; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --t-coal: #4d585a; --t-lignite: #6b7c7e; --t-oil: #6e6469; --t-other: #7d8f90; --t-geo: #a3442a; --fp-gas: #d98a3a; --fp-coal: #9aa3ad; } }
+:root[data-theme="dark"] { --t-coal: #4d585a; --t-lignite: #6b7c7e; --t-oil: #6e6469; --t-other: #7d8f90; --t-geo: #a3442a; --fp-gas: #d98a3a; --fp-coal: #9aa3ad; }
 .mo { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--line); }
 .mo-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 8px 16px; margin-bottom: 6px; }
 .mo-head h3 { font-family: var(--f-display); font-weight: 800; text-transform: uppercase; font-size: 22px; letter-spacing: .02em; margin: 0 0 2px; }
@@ -319,7 +319,7 @@ tr.mine td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
 .mo-key { flex-wrap: wrap; gap: 6px 14px; margin-top: 8px; }
 .mo-key i.ln { height: 0; width: 16px; border-radius: 0; border-top: 2px solid var(--accent); }
 .mo-key i.dl { height: 12px; width: 0; border-radius: 0; border-left: 2px dashed var(--ink); }
-.mo-key i.hatch { background: repeating-linear-gradient(45deg, var(--muted) 0 2px, transparent 2px 5px); border: 1px solid var(--muted); }
+.mo-key i.hatch { background: repeating-linear-gradient(45deg, var(--t-import) 0 2px, transparent 2px 5px); border: 1px solid var(--t-import); }
 #mo-chart .blk { cursor: default; }
 
 .pmo-ctrl { justify-content: flex-start; gap: 10px 24px; }
@@ -2695,7 +2695,7 @@ function phToggle(z) {
   phSave(); renderPrices();
 }
 /* Market data region: Europe (this page's own tabs) or Asia-Pacific (apac-md.js, loaded on first use) */
-const APAC_JS = 'apac-md.js?v=8';
+const APAC_JS = 'apac-md.js?v=9';
 function showRegion(apac) {
   lsSet('md-region', apac ? 'apac' : 'eu');
   document.querySelectorAll('[data-region]').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.region === 'apac') === apac)));
@@ -3175,7 +3175,7 @@ function drawMerit(p, z, date, title) {
   yLo = Math.floor(yLo / ystep) * ystep; yHi = Math.ceil(yHi * 1.08 / ystep) * ystep;
   const x = v => padL + v / xMax * (W - padL - padR), y = v => padT + (yHi - v) / (yHi - yLo) * (H - padT - padB);
   let s = '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Merit order for ' + esc(z) + ': generation by technology, ordered by estimated running cost, with demand and the day\'s price">';
-  s += '<defs><pattern id="' + p + '-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="2" height="6" fill="var(--muted)"/></pattern></defs>';
+  s += '<defs><pattern id="' + p + '-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="2" height="6" fill="var(--t-import)"/></pattern></defs>';
   for (let t = yLo; t <= yHi + 1e-9; t += ystep) {
     const yy = y(t).toFixed(1);
     s += '<line x1="' + padL + '" x2="' + (W - padR) + '" y1="' + yy + '" y2="' + yy + '" stroke="var(--line)" stroke-width="1"/>';
@@ -3395,15 +3395,15 @@ function renderFuel() {
     const a = b.x - half, z = b.x + half, last = bands[bands.length - 1];
     if (last && a - last[1] < 1.01) last[1] = z; else bands.push([a, z]);
   }
-  const gasC = 'var(--t-gas)', coalC = 'var(--t-coal)';
+  const gasC = 'var(--fp-gas)', coalC = 'var(--fp-coal)';
   drawLines($('#fu-cost'), {from, to, xs, labels, aria: 'Running cost of gas and coal plants', unit: '€/MWh', fmt: v => fmtP(v, 0), bands,
     series: [{name: 'Gas CCGT', color: gasC, vals: buckets.map(b => b.g)}, {name: 'Coal plant', color: coalC, vals: buckets.map(b => b.k)}],
     extra: i => buckets[i].g !== null && buckets[i].k !== null ? '<br>' + (buckets[i].k < buckets[i].g ? 'Coal' : 'Gas') + ' cheaper by <b>' + fmtP(Math.abs(buckets[i].g - buckets[i].k), 0) + '</b>' : ''});
   $('#fu-key').innerHTML = keyHtml([[gasC, 'Gas CCGT (' + pct0(A.gas_ccgt.eff) + ' efficient)'], [coalC, 'Hard coal plant (' + pct0(A.coal.eff) + ')'], ['var(--accent-soft)', 'Coal cheaper to run']]);
   const small = (id, f, name, unit, color) => drawLines($('#' + id), {from, to, xs, labels, H: 150, aria: name, unit, fmt: v => fmtP(v, 1), series: [{name, color, vals: buckets.map(b => b[f])}]});
-  small('fu-ttf', 't', 'TTF gas', '€/MWh', 'var(--t-gas)');
+  small('fu-ttf', 't', 'TTF gas', '€/MWh', 'var(--fp-gas)');
   small('fu-eua', 'e', 'EUA carbon', '€/t', 'var(--s3)');
-  small('fu-coal', 'c', 'Coal CIF ARA', '€/t', 'var(--t-coal)');
+  small('fu-coal', 'c', 'Coal CIF ARA', '€/t', 'var(--fp-coal)');
   // how often coal was cheaper, and the lasting switches (a new order that held for 10 trading days)
   const td = days.filter(o => o.g !== null && o.k !== null);
   if (td.length) {
