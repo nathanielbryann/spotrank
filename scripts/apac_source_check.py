@@ -1313,10 +1313,37 @@ def jp_gen5():
     attempt("Hokkaido zip", c)
 
 
+def jp_debug():
+    """Why Kansai gave no days and Tohoku stops at October, with the real fetch code."""
+    section("Japan debug: Kansai and Tohoku")
+    import importlib.util, traceback
+    spec = importlib.util.spec_from_file_location("gen", os.path.join(os.path.dirname(os.path.abspath(__file__)), "fetch_apac_gen.py"))
+    g = importlib.util.module_from_spec(spec); spec.loader.exec_module(g)
+    for area, ym in (("JP-KNS", "202404"), ("JP-KNS", "202611"), ("JP-THK", "202611"), ("JP-THK", "202612")):
+        code, name, url, ref = g.JP_AREAS[area]
+        u = url.format(ym=ym)
+        try:
+            raw = g.get(u, headers={"Referer": ref}, timeout=60)
+            lines = g.jp_text(raw).splitlines()
+            log(f"- {area} {ym}: {len(raw)} bytes, {len(lines)} lines; " + " | ".join(l[:150] for l in lines[:4]))
+            out = {}
+            n = g.jp_parse(raw, out, date(2024, 4, 1), date(2026, 12, 31))
+            log(f"  parsed {n} rows, {len(out)} days, slots on first days: {[(k, out[k]['_n']) for k in sorted(out)[:3]]}")
+        except Exception as e:  # noqa
+            log(f"- {area} {ym}: {type(e).__name__}: {e}")
+            log("  " + traceback.format_exc()[-600:].replace("\n", " | "))
+    def a():
+        st_, hd, body, dt = get("https://setsuden.nw.tohoku-epco.co.jp/download.html", timeout=40)
+        t = jp_text(body)
+        hits = sorted(set(re.findall(r'href="([^"]*(?:2026|realtime)[^"]*\.csv)"', t)))
+        log(f"- Tohoku download page, 2026 and realtime files: {hits[-30:]}")
+    attempt("Tohoku list", a)
+
+
 def main():
     log(f"# APAC source check {datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC")
     which = sys.argv[1] if len(sys.argv) > 1 else "gen"
-    fns = {"gen": (jkm, gen_nem, gen_wem, gen_nz, gen_sg), "prices": (jepx, nem, wem, nz, sg, ecb), "nemscada": (nem_scada,), "wafac": (wa_fac,), "wadpv": (wa_dpv,), "china": (cn_discover, cn_sites), "chinatwo": (cn_explore,), "chinathree": (cn_stategrid,), "jkmmodes": (jkm_modes,), "jpgen": (jp_gen,), "jpgentwo": (jp_gen2,), "jpgenthree": (jp_gen3,), "jpgenfour": (jp_gen4,), "jpgenfive": (jp_gen5,)}[which]
+    fns = {"gen": (jkm, gen_nem, gen_wem, gen_nz, gen_sg), "prices": (jepx, nem, wem, nz, sg, ecb), "nemscada": (nem_scada,), "wafac": (wa_fac,), "wadpv": (wa_dpv,), "china": (cn_discover, cn_sites), "chinatwo": (cn_explore,), "chinathree": (cn_stategrid,), "jkmmodes": (jkm_modes,), "jpgen": (jp_gen,), "jpgentwo": (jp_gen2,), "jpgenthree": (jp_gen3,), "jpgenfour": (jp_gen4,), "jpgenfive": (jp_gen5,), "jpdebug": (jp_debug,)}[which]
     for fn in fns:
         try:
             fn()
