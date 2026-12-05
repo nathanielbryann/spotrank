@@ -200,6 +200,7 @@ jobs:
           PYTHONUNBUFFERED: "1"
         run: |
           python scripts/fetch_apac_gen.py || true
+          python scripts/fetch_apac_gen_monthly.py --areas JP || true
           python scripts/fetch_jkm.py || true
           python scripts/fetch_newc.py || true
 

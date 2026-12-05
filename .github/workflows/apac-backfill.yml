@@ -5,6 +5,7 @@ name: APAC price history
 #   from=2022-01-01        first day (required)
 #   markets=JEPX,NEM,WEM,NZEM,NEMS   (optional; default all; markets=none skips prices)
 #   gen=2022-01-01         generation history too (optional), for gen_areas=NZ,SG,NEM (default all)
+#   monthly=JP,NZ,NEM,WA   monthly gas and coal generation further back (optional), from monthly_from=2016-01
 on:
   push:
     branches: [main, apac]
@@ -22,7 +23,7 @@ concurrency:
 jobs:
   backfill:
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    timeout-minutes: 300
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -40,6 +41,14 @@ jobs:
           GEN="$(sed -n 's/^gen=//p' .github/apac-backfill.txt | head -1)"
           GEN_AREAS="$(sed -n 's/^gen_areas=//p' .github/apac-backfill.txt | head -1)"
           if [ -n "$GEN" ]; then python scripts/fetch_apac_gen.py --from "$GEN" --areas "${GEN_AREAS:-NZ,SG,NEM}"; fi
+          MONTHLY="$(sed -n 's/^monthly=//p' .github/apac-backfill.txt | head -1)"
+          MONTHLY_FROM="$(sed -n 's/^monthly_from=//p' .github/apac-backfill.txt | head -1)"
+          if [ -n "$MONTHLY" ]; then
+            echo '{"areas": {}}' > /tmp/genm_empty.json
+            cp site/data/apac_gen_monthly.json /tmp/genm_before.json 2>/dev/null || cp /tmp/genm_empty.json site/data/apac_gen_monthly.json
+            python scripts/fetch_apac_gen_monthly.py --areas "$MONTHLY" --from "${MONTHLY_FROM:-2016-01}"
+            cp site/data/apac_gen_monthly.json /tmp/apac_genm_new.json
+          fi
       - name: Commit
         env:
           GH_TOKEN: ${{ github.token }}
@@ -63,9 +72,10 @@ jobs:
             git fetch origin "$GITHUB_REF_NAME" && git reset --hard "origin/$GITHUB_REF_NAME"
             if [ "$MARKETS" != "none" ]; then python scripts/fetch_apac.py --merge /tmp/apac_new.json --markets "${MARKETS:-JEPX,NEM,WEM,NZEM,NEMS}"; fi
             if [ -n "$GEN" ] && [ -f /tmp/apac_gen_new.json ]; then python scripts/fetch_apac_gen.py --merge /tmp/apac_gen_new.json --areas "${GEN_AREAS:-NZ,SG,NEM}"; fi
+            if [ -f /tmp/apac_genm_new.json ]; then python scripts/fetch_apac_gen_monthly.py --merge /tmp/apac_genm_new.json; fi
             python scripts/fetch_jkm.py || true
             python scripts/fetch_newc.py || true
-            for f in site/data/apac_prices.json site/data/apac_gen.json site/data/apac_fuel.json; do [ -f "$f" ] && git add "$f"; done
+            for f in site/data/apac_prices.json site/data/apac_gen.json site/data/apac_fuel.json site/data/apac_gen_monthly.json; do [ -f "$f" ] && git add "$f"; done
             git commit -m "Asia-Pacific price history $(date -u +%F)" || exit 0
             git push && break
             sleep 10
