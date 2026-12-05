@@ -1668,10 +1668,34 @@ def fixmonthly():
         log(f"- {url}: " + ", ".join(n.rsplit('/', 2)[-2] + '/' for n in re.findall(r'href="([^"]+/)"', body.decode('utf-8', 'replace'), re.I)[:15]))
     attempt("MMSDM 2025 root", mm_root)
 
+
+def metidebug():
+    """Run the monthly script's METI reader on two fiscal years and show what it sees."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import fetch_apac_gen_monthly as M
+    import openpyxl
+    for fy in (2019, 2016):
+        url = M.METI + M.meti_file(fy)
+        raw = M.G.get(url, headers={"Referer": M.METI + "results.html"}, timeout=180)
+        log(f"- FY{fy}: {len(raw)} bytes, starts {raw[:4]!r}")
+        wb = openpyxl.load_workbook(io.BytesIO(raw), read_only=True, data_only=True)
+        sn = wb.sheetnames[1]
+        ws = wb[sn]
+        log(f"  {sn}: dims {ws.max_row} x {ws.max_column}, calc dims {getattr(ws, 'calculate_dimension', lambda: '?')()}")
+        rows = list(ws.iter_rows(values_only=True))
+        log(f"  rows {len(rows)}; lengths of rows 1-5: {[len(r) for r in rows[:6]]}; row 3 types: {[type(c).__name__ for c in rows[3][:28]]}")
+        for i, r in enumerate(rows):
+            if r and r[0] and str(r[0]).strip().replace(chr(12288), "") in ("合計", "計", "総計"):
+                log(f"  total-like row {i}: {r[:28]}")
+        log(f"  last rows: {[r[:3] for r in rows[-4:]]}")
+        time.sleep(5)
+    M.NOTES.clear()
+    log(f"- fetch_jp 2019-04..2019-05: {M.fetch_jp('2019-04', '2019-05')}; notes {M.NOTES}")
+
 def main():
     log(f"# APAC source check {datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC")
     which = sys.argv[1] if len(sys.argv) > 1 else "gen"
-    fns = {"gen": (jkm, gen_nem, gen_wem, gen_nz, gen_sg), "prices": (jepx, nem, wem, nz, sg, ecb), "nemscada": (nem_scada,), "wafac": (wa_fac,), "wadpv": (wa_dpv,), "china": (cn_discover, cn_sites), "chinatwo": (cn_explore,), "chinathree": (cn_stategrid,), "jkmmodes": (jkm_modes,), "jpgen": (jp_gen,), "jpgentwo": (jp_gen2,), "jpgenthree": (jp_gen3,), "jpgenfour": (jp_gen4,), "jpgenfive": (jp_gen5,), "jpdebug": (jp_debug,), "jpkansai": (jp_kansai,), "newc": (newc,), "longhist": (longhist,), "longhisttwo": (longhist2,), "fixmonthly": (fixmonthly,)}[which]
+    fns = {"gen": (jkm, gen_nem, gen_wem, gen_nz, gen_sg), "prices": (jepx, nem, wem, nz, sg, ecb), "nemscada": (nem_scada,), "wafac": (wa_fac,), "wadpv": (wa_dpv,), "china": (cn_discover, cn_sites), "chinatwo": (cn_explore,), "chinathree": (cn_stategrid,), "jkmmodes": (jkm_modes,), "jpgen": (jp_gen,), "jpgentwo": (jp_gen2,), "jpgenthree": (jp_gen3,), "jpgenfour": (jp_gen4,), "jpgenfive": (jp_gen5,), "jpdebug": (jp_debug,), "jpkansai": (jp_kansai,), "newc": (newc,), "longhist": (longhist,), "longhisttwo": (longhist2,), "fixmonthly": (fixmonthly,), "metidebug": (metidebug,)}[which]
     for fn in fns:
         try:
             fn()
