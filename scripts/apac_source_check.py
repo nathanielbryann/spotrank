@@ -1526,10 +1526,92 @@ def longhist():
                     log(f"    {m.group(2)} bytes  {name.rsplit('/', 1)[-1]}")
         attempt("MMSDM " + ym, mm)
 
+
+def longhist2():
+    """METI archive pages, the Climate Change Commission's NZ ETS spreadsheet, MfE auction reports, old WA facility files."""
+    section("METI archive")
+    def arch():
+        st_, hd, body, dt = get("https://www.enecho.meti.go.jp/statistics/electric_power/ep002/results_archive.html", timeout=60)
+        html = body.decode("utf-8", "replace")
+        links = sorted(set(re.findall(r'href="([^"]+)"', html)))
+        log(f"- HTTP {st_}; {len(links)} links")
+        for l in links:
+            if re.search(r"2-1-|results_archive|archive", l):
+                log(f"    {l}")
+    attempt("METI archive", arch)
+    def fy2016():
+        import openpyxl
+        for fy in (2016, 2023):
+            url = f"https://www.enecho.meti.go.jp/statistics/electric_power/ep002/xls/{fy}/2-1-{fy}.xlsx"
+            try:
+                st_, hd, x, dt = get(url, timeout=120)
+            except Exception as e:  # noqa
+                log(f"- {url}: {type(e).__name__} {str(e)[:80]}")
+                continue
+            wb = openpyxl.load_workbook(io.BytesIO(x), read_only=True, data_only=True)
+            log(f"- {url}: {len(x)} bytes, sheets {wb.sheetnames}")
+            ws = wb[wb.sheetnames[1]]
+            rows = list(ws.iter_rows(values_only=True))
+            for i in (0, 1, 2):
+                log(f"    row {i}: " + " | ".join(f"{j}:{str(c)[:10]}" for j, c in enumerate(rows[i]) if c is not None))
+            for i, r in enumerate(rows):
+                if r and isinstance(r[0], str) and ("合計" in r[0] or r[0].strip() in ("計", "総計")):
+                    log(f"    total row {i}: " + " | ".join(str(c)[:10] for c in r[:40]))
+            log(f"    rows: {len(rows)}; last: " + " | ".join(str(c)[:10] for c in rows[-1][:12]))
+    attempt("METI FY2016/2023 files", fy2016)
+
+    section("NZ carbon: Climate Change Commission spreadsheet")
+    def ccc():
+        st_, hd, body, dt = get("https://www.climatecommission.govt.nz/our-advice-on-the-nz-ets/nz-ets-2027-2031", timeout=60)
+        html = body.decode("utf-8", "replace")
+        xs = sorted(set(re.findall(r'href="([^"]+\.xlsx)"', html)))
+        log(f"- xlsx links: {xs}")
+        import openpyxl
+        for u in xs[:2]:
+            u = u if u.startswith("http") else "https://www.climatecommission.govt.nz" + u
+            st_, hd, x, dt = get(u, timeout=120)
+            wb = openpyxl.load_workbook(io.BytesIO(x), read_only=True, data_only=True)
+            log(f"- {u}: sheets {wb.sheetnames}")
+            for sn in wb.sheetnames:
+                if re.search(r"price|auction|secondary|NZU|market", sn, re.I):
+                    ws = wb[sn]
+                    rows = [r for r in ws.iter_rows(values_only=True)]
+                    log(f"  sheet {sn}: {len(rows)} rows")
+                    for i, r in enumerate(rows[:14]):
+                        log("    " + " | ".join(str(c)[:16] for c in r[:10] if c is not None))
+                    for r in rows[-4:]:
+                        log("    ... " + " | ".join(str(c)[:16] for c in r[:10] if c is not None))
+    attempt("CCC", ccc)
+    def mfe():
+        st_, hd, body, dt = get("https://environment.govt.nz/what-government-is-doing/areas-of-work/climate-change/ets/nz-ets-market/where-to-buy-new-zealand-emissions-units/", timeout=60)
+        html = body.decode("utf-8", "replace")
+        for l in sorted(set(re.findall(r'href="([^"]+)"', html))):
+            if re.search(r"auction", l, re.I):
+                log(f"    {l}")
+        st_, hd, body, dt = get("https://www.etsauctions.govt.nz/noticeboard/december-2026-auction-results", timeout=60)
+        t = re.sub(r"<[^>]+>", " ", body.decode("utf-8", "replace"))
+        t = re.sub(r"\s+", " ", t)
+        i = t.find("clearing")
+        log(f"- Dec 2026 results page: {t[max(0, i - 400):i + 600]}")
+    attempt("MfE / auctions", mfe)
+
+    section("WA: older facility files")
+    for name in ("facility-scada/facility-scada-2023-01.csv", "facility-scada/facility-scada-2016-01.csv", "facility-scada-csv/FacilityScada-2023-09.csv"):
+        def wa(name=name):
+            req = urllib.request.Request("https://data.wa.aemo.com.au/public/public-data/datafiles/" + name, method="HEAD", headers={"User-Agent": UA})
+            with urllib.request.urlopen(req, timeout=60) as r:
+                log(f"- {name}: HTTP {r.status}, {r.headers.get('Content-Length')} bytes")
+        attempt("WA " + name, wa)
+    def wa_head():
+        st_, hd, body, dt = get("https://data.wa.aemo.com.au/public/public-data/datafiles/facility-scada/facility-scada-2023-01.csv", timeout=120)
+        lines = body.decode("utf-8", "replace").splitlines()
+        log(f"- facility-scada-2023-01: {len(lines)} lines; " + " || ".join(lines[:3]))
+    attempt("WA old file head", wa_head)
+
 def main():
     log(f"# APAC source check {datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC")
     which = sys.argv[1] if len(sys.argv) > 1 else "gen"
-    fns = {"gen": (jkm, gen_nem, gen_wem, gen_nz, gen_sg), "prices": (jepx, nem, wem, nz, sg, ecb), "nemscada": (nem_scada,), "wafac": (wa_fac,), "wadpv": (wa_dpv,), "china": (cn_discover, cn_sites), "chinatwo": (cn_explore,), "chinathree": (cn_stategrid,), "jkmmodes": (jkm_modes,), "jpgen": (jp_gen,), "jpgentwo": (jp_gen2,), "jpgenthree": (jp_gen3,), "jpgenfour": (jp_gen4,), "jpgenfive": (jp_gen5,), "jpdebug": (jp_debug,), "jpkansai": (jp_kansai,), "newc": (newc,), "longhist": (longhist,)}[which]
+    fns = {"gen": (jkm, gen_nem, gen_wem, gen_nz, gen_sg), "prices": (jepx, nem, wem, nz, sg, ecb), "nemscada": (nem_scada,), "wafac": (wa_fac,), "wadpv": (wa_dpv,), "china": (cn_discover, cn_sites), "chinatwo": (cn_explore,), "chinathree": (cn_stategrid,), "jkmmodes": (jkm_modes,), "jpgen": (jp_gen,), "jpgentwo": (jp_gen2,), "jpgenthree": (jp_gen3,), "jpgenfour": (jp_gen4,), "jpgenfive": (jp_gen5,), "jpdebug": (jp_debug,), "jpkansai": (jp_kansai,), "newc": (newc,), "longhist": (longhist,), "longhisttwo": (longhist2,)}[which]
     for fn in fns:
         try:
             fn()
