@@ -1,0 +1,46 @@
+{
+  "about": "Carbon prices for the Asia-Pacific Fuel and CO2 tab, kept by hand (README: Asia-Pacific market data). Prices per tonne of CO2 in each country's currency. 'steps' hold from their date until the next step; 'points' are single dated prices, each held until the next one.",
+  "countries": {
+    "JP": {
+      "name": "Japan", "ccy": "JPY", "kind": "tax",
+      "label": "Carbon tax (地球温暖化対策税)",
+      "steps": [["2016-04-01", 289]],
+      "source": "Ministry of the Environment: Tax for Climate Change Mitigation, ¥289 per tonne of CO2 on all fossil fuels, at its full rate since 1 April 2016",
+      "url": "https://www.env.go.jp/policy/tax/about.html",
+      "note": "Japan's emissions trading scheme (GX-ETS) became mandatory in FY2026, but allowances are given free and no traded allowance price is published yet; auctions for power generators start in FY2033."
+    },
+    "SG": {
+      "name": "Singapore", "ccy": "SGD", "kind": "tax",
+      "label": "Carbon tax",
+      "steps": [["2019-01-01", 5], ["2024-01-01", 25], ["2026-01-01", 45]],
+      "source": "NEA / National Climate Change Secretariat: carbon tax S$5 per tonne in 2019–2023, S$25 in 2024–2025, S$45 in 2026–2027 (S$50–80 targeted by 2030)",
+      "url": "https://www.nea.gov.sg/our-services/climate-change-energy-efficiency/climate-change/carbon-tax",
+      "note": "Facilities emitting 25,000 tonnes or more a year pay it, power plants included."
+    },
+    "NZ": {
+      "name": "New Zealand", "ccy": "NZD", "kind": "market",
+      "label": "NZ ETS unit (NZU) price",
+      "points": [
+        ["2024-03-20", 64.00, "Auction cleared (partly) at the NZ$64 floor", "https://environment.govt.nz/assets/publications/climate-change/nzets-interim-auction-monitor-report-march-2025.pdf"],
+        ["2024-06-18", 49.00, "Secondary market close the day before the June auction, as disclosed by the auction operators (NZX/EEX); the auction got no bids", "https://www.argusmedia.com/de/news-and-insights/latest-market-news/2579466-new-zealand-s-carbon-credit-auction-fails-to-clear"],
+        ["2024-09-03", 61.78, "Secondary market close the day before the September auction (bid NZ$61.55, offer NZ$62.00)", "https://environment.govt.nz/assets/publications/New-Zealand-Emissions-Trading-Scheme-interim-auction-monitor-report-Sept-2004-ME1846.pdf"],
+        ["2024-12-03", 64.13, "Secondary market close the day before the December auction (NZ$64.05–64.20); the auction cleared at NZ$64", "https://environment.govt.nz/assets/publications/nzets-interim-auction-monitor-report-december-2024.pdf"],
+        ["2025-03-18", 60.09, "Secondary market close the day before the March auction (NZ$59.63–60.55)", "https://environment.govt.nz/assets/publications/climate-change/nzets-interim-auction-monitor-report-march-2025.pdf"],
+        ["2025-09-09", 57.85, "Secondary market close the day before the September auction", "https://environment.govt.nz/assets/publications/climate-change/nzets-interim-auction-monitor-report-sept-2025.pdf"],
+        ["2025-12-02", 41.70, "Secondary market close the day before the December auction, from the auction operators' (NZX) results dashboard", "https://www.interest.co.nz/sites/default/files/2025-12/Carbon%20Auction%20Dashboard%20December%202025.pdf"],
+        ["2026-06-08", 52.75, "Secondary market close the day before the June auction", "https://environment.govt.nz/assets/publications/climate-change/nzets-interim-auction-monitor-report-june-2026.pdf"]
+      ],
+      "source": "Ministry for the Environment, NZ ETS auction monitor reports (the secondary market price the day before each quarterly auction, and auction results); two points from the auction operators' own disclosures",
+      "url": "https://environment.govt.nz/what-government-is-doing/key-initiatives/ets/nz-ets-market/where-to-buy-new-zealand-emissions-units",
+      "note": "There is no free official daily NZU price, so this is one price a quarter at most, held until the next. Most auctions since 2023 got no bids because the market price sat below the auction floor."
+    },
+    "AU": {
+      "name": "Australia", "ccy": "AUD", "kind": "none",
+      "label": "No carbon price on power",
+      "steps": [["2014-07-01", 0]],
+      "source": "Clean Energy Regulator: the Safeguard Mechanism covers grid-connected generators only through a sector-wide baseline, which their emissions have stayed under",
+      "url": "https://cer.gov.au/schemes/safeguard-mechanism",
+      "note": "Australia's carbon tax ended on 1 July 2014."
+    }
+  }
+}

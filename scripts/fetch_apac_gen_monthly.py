@@ -99,14 +99,29 @@ def fetch_jp(first, last):
     out = {}
     fy0 = int(first[:4]) - (1 if int(first[5:7]) < 4 else 0)
     fy1 = int(last[:4]) - (1 if int(last[5:7]) < 4 else 0)
-    for fy in range(max(fy0, 2016), fy1 + 1):
+    fy0 = max(fy0, 2016)
+    for fy in range(fy0, fy1 + 1):
         url = METI + meti_file(fy)
-        try:
-            raw = G.get(url, headers={"Referer": METI + "results.html"}, timeout=180)
-        except urllib.error.HTTPError as e:
-            note(f"JP: FY{fy}: {e} ({url})")
+        raw = None
+        for attempt in range(3):
+            try:
+                raw = G.get(url, headers={"Referer": METI + "results.html"}, timeout=180)
+            except urllib.error.HTTPError as e:
+                note(f"JP: FY{fy}: {e} ({url})")
+                raw = None
+                break
+            if raw[:2] == b"PK":
+                break
+            note(f"JP: FY{fy}: not an Excel file ({len(raw)} bytes, starts {raw[:40]!r}); retrying")
+            raw = None
+            time.sleep(20)
+        if raw is None:
             continue
-        wb = openpyxl.load_workbook(io.BytesIO(raw), read_only=True, data_only=True)
+        try:
+            wb = openpyxl.load_workbook(io.BytesIO(raw), read_only=True, data_only=True)
+        except Exception as e:  # noqa
+            note(f"JP: FY{fy}: unreadable ({type(e).__name__})")
+            continue
         got = 0
         for sn in wb.sheetnames:
             m = re.fullmatch(r"(\d{4})\.(\d{1,2})", sn.strip())
@@ -133,14 +148,22 @@ def fetch_jp(first, last):
                     col["lng"] = j
                 elif g == "計" and not s_:
                     col["all"] = j
-            tot = next((r for r in rows if r and nfkc(r[0]) == "合計"), None)
-            if len(col) < 3 or tot is None:
-                note(f"JP: {sn}: columns {col}, total row {'found' if tot else 'missing'}; skipped")
+            if len(col) < 3:
+                note(f"JP: {sn}: columns found {col}; skipped")
                 continue
             num = lambda v: float(v) if isinstance(v, (int, float)) else None   # noqa: E731
-            g_, c_, a_ = num(tot[col["lng"]]), num(tot[col["coal"]]), num(tot[col["all"]])
-            if None in (g_, c_, a_) or a_ <= 0:
-                note(f"JP: {sn}: empty values; skipped")
+            ti = next((i for i, r in enumerate(rows) if r and nfkc(r[0]) == "合計"), None)
+            tot = rows[ti] if ti is not None else None
+            vals = [num(tot[col[k]]) if tot is not None and col[k] < len(tot) else None for k in ("lng", "coal", "all")]
+            if None in vals or vals[2] <= 0:
+                # no stored total (formulas without saved values): add up the companies instead
+                body = rows[hi + 2: ti if ti is not None else len(rows)]
+                vals = [sum(num(r[col[k]]) or 0 for r in body if r and len(r) > col[k] and r[0] and not nfkc(r[0]).startswith("備考") and not nfkc(r[0]).endswith("計")) for k in ("lng", "coal", "all")]
+                if fy == fy0 or sn.endswith(".4"):
+                    note(f"JP: {sn}: no stored total row values; summed {len(body)} company rows")
+            g_, c_, a_ = vals
+            if a_ <= 0:
+                note(f"JP: {sn}: no values; skipped")
                 continue
             out[k] = [round(g_), round(c_), round(a_)]
             got += 1
@@ -408,7 +431,11 @@ def main():
         if area == "JP":
             fy = today.year - (1 if today.month < 4 else 0)
             first = a.frm or ym(fy - 1, 4)
-            got = fetch_jp(first, ym(today.year, today.month))
+            try:
+                got = fetch_jp(max(first, "2016-04"), ym(today.year, today.month))
+            except Exception as e:  # noqa
+                note(f"JP failed: {type(e).__name__}: {str(e)[:150]}")
+                continue
         else:
             first = a.frm or "2016-01"
             fd = first_daily_month("NEM-NSW" if area == "NEM" else area)

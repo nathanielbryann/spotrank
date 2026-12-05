@@ -3,4 +3,4 @@ markets=none
 gen=
 monthly=JP,NZ,WA,NEM
 monthly_from=2016-01
-# run 12: monthly gas, coal and all generation from 2016 (Japan from April 2016) for the Gas vs coal chart
+# run 12b: monthly history again (METI reader sums companies when the total row has no stored values)
