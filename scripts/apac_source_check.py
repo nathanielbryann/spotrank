@@ -1608,10 +1608,70 @@ def longhist2():
         log(f"- facility-scada-2023-01: {len(lines)} lines; " + " || ".join(lines[:3]))
     attempt("WA old file head", wa_head)
 
+
+def fixmonthly():
+    """Formats behind the monthly history: METI's older and newer 2-(1) files, NZ's old dates, WA's rooftop files, MMSDM names."""
+    import openpyxl
+    section("METI 2-(1) files")
+    for fy, name in ((2016, "2-1-H28.xlsx"), (2019, "2-1-2019.xlsx"), (2022, "2-1-2022.xlsx")):
+        def m(fy=fy, name=name):
+            url = f"https://www.enecho.meti.go.jp/statistics/electric_power/ep002/xls/{fy}/{name}"
+            req = urllib.request.Request(url, headers={"User-Agent": UA, "Referer": "https://www.enecho.meti.go.jp/statistics/electric_power/ep002/results_archive.html"})
+            with urllib.request.urlopen(req, timeout=120) as r:
+                x = r.read()
+                log(f"- {url}: HTTP {r.status}, {len(x)} bytes, {r.headers.get('Content-Type')}, {r.headers.get('Content-Encoding')}")
+            wb = openpyxl.load_workbook(io.BytesIO(x), read_only=True, data_only=True)
+            log(f"  sheets: {wb.sheetnames}")
+            ws = wb[wb.sheetnames[1]]
+            rows = list(ws.iter_rows(values_only=True))
+            for i, r in enumerate(rows[:6]):
+                log(f"  row {i}: " + " | ".join(f"{j}:{c!r}"[:40] for j, c in enumerate(r) if c is not None))
+            for i, r in enumerate(rows):
+                if r and r[0] and ("合計" in str(r[0]) or "ＪＥＲＡ" in str(r[0]) or "JERA" in str(r[0])):
+                    log(f"  row {i}: " + " | ".join(f"{j}:{c!r}"[:40] for j, c in enumerate(r) if c is not None))
+            time.sleep(10)
+        attempt(f"METI FY{fy}", m)
+    section("NZ Generation_MD 201601 head")
+    def nz():
+        st_, hd, body, dt = get("https://emidatasets.blob.core.windows.net/publicdata/Datasets/Wholesale/Generation/Generation_MD/201601_Generation_MD.csv", timeout=120)
+        lines = body.decode("utf-8", "replace").splitlines()
+        for l in lines[:3]:
+            log("    " + l[:300])
+    attempt("NZ", nz)
+    section("WA datafiles")
+    def wa():
+        for u in ("https://data.wa.aemo.com.au/public/public-data/datafiles/", "https://data.wa.aemo.com.au/public/public-data/datafiles/estimated-dpv-csv/",
+                  "https://data.wa.aemo.com.au/public/public-data/datafiles/distributed-pv/"):
+            try:
+                st_, hd, body, dt = get(u, timeout=60)
+                t = body.decode("utf-8", "replace")
+                links = sorted(set(re.findall(r'href="([^"]+)"', t)))
+                log(f"- {u}: HTTP {st_}; {len(links)} links: " + ", ".join(l.rsplit('/', 2)[-2] + "/" + l.rsplit('/', 1)[-1] if l.endswith('/') else l.rsplit('/', 1)[-1] for l in links[:60]))
+            except Exception as e:  # noqa
+                log(f"- {u}: {type(e).__name__} {str(e)[:80]}")
+    attempt("WA", wa)
+    section("MMSDM names")
+    for ym in ("2016/MMSDM_2016_01", "2020/MMSDM_2020_06", "2025/MMSDM_2025_01"):
+        def mm(ym=ym):
+            url = f"https://nemweb.com.au/Data_Archive/Wholesale_Electricity/MMSDM/{ym}/MMSDM_Historical_Data_SQLLoader/DATA/"
+            st_, hd, body, dt = get(url, timeout=120)
+            t = body.decode("utf-8", "replace")
+            names = re.findall(r'href="([^"]+)"', t, re.I)
+            hit = [n.rsplit("/", 1)[-1] for n in names if re.search(r"UNIT_SCADA|ROOFTOP|GENUNITS|DUALLOC|DUDETAILSUMMARY", n, re.I)]
+            log(f"- {ym}: {len(names)} links; " + ", ".join(hit[:12]))
+            if not hit:
+                log("    first links: " + ", ".join(n.rsplit('/', 1)[-1] for n in names[:15]))
+        attempt("MMSDM " + ym, mm)
+    def mm_root():
+        url = "https://nemweb.com.au/Data_Archive/Wholesale_Electricity/MMSDM/2025/MMSDM_2025_01/"
+        st_, hd, body, dt = get(url, timeout=120)
+        log(f"- {url}: " + ", ".join(n.rsplit('/', 2)[-2] + '/' for n in re.findall(r'href="([^"]+/)"', body.decode('utf-8', 'replace'), re.I)[:15]))
+    attempt("MMSDM 2025 root", mm_root)
+
 def main():
     log(f"# APAC source check {datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC")
     which = sys.argv[1] if len(sys.argv) > 1 else "gen"
-    fns = {"gen": (jkm, gen_nem, gen_wem, gen_nz, gen_sg), "prices": (jepx, nem, wem, nz, sg, ecb), "nemscada": (nem_scada,), "wafac": (wa_fac,), "wadpv": (wa_dpv,), "china": (cn_discover, cn_sites), "chinatwo": (cn_explore,), "chinathree": (cn_stategrid,), "jkmmodes": (jkm_modes,), "jpgen": (jp_gen,), "jpgentwo": (jp_gen2,), "jpgenthree": (jp_gen3,), "jpgenfour": (jp_gen4,), "jpgenfive": (jp_gen5,), "jpdebug": (jp_debug,), "jpkansai": (jp_kansai,), "newc": (newc,), "longhist": (longhist,), "longhisttwo": (longhist2,)}[which]
+    fns = {"gen": (jkm, gen_nem, gen_wem, gen_nz, gen_sg), "prices": (jepx, nem, wem, nz, sg, ecb), "nemscada": (nem_scada,), "wafac": (wa_fac,), "wadpv": (wa_dpv,), "china": (cn_discover, cn_sites), "chinatwo": (cn_explore,), "chinathree": (cn_stategrid,), "jkmmodes": (jkm_modes,), "jpgen": (jp_gen,), "jpgentwo": (jp_gen2,), "jpgenthree": (jp_gen3,), "jpgenfour": (jp_gen4,), "jpgenfive": (jp_gen5,), "jpdebug": (jp_debug,), "jpkansai": (jp_kansai,), "newc": (newc,), "longhist": (longhist,), "longhisttwo": (longhist2,), "fixmonthly": (fixmonthly,)}[which]
     for fn in fns:
         try:
             fn()
