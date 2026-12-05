@@ -296,29 +296,51 @@ spikes, Records, Generation and Fuel. €/MWh by default, with a local-currency 
     April 2024), nine areas plus a Japan total. Chubu's older months come in yearly ZIPs; Kyushu labels half-hours by
     their end. Hokkaido keeps only the last two days online, so its data (and its part of the total) starts when the
     daily run began collecting it. Solar and wind curtailment are stored as their own columns and shown apart.
-- **Fuel**: `scripts/fetch_jkm.py` writes `site/data/apac_fuel.json` with the JKM LNG front-month settlement from
-  ICE's public product page (USD/MMBtu), shown in €/MWh next to Europe's TTF, and a gas plant's fuel cost on JKM
-  (efficiency 0.56, as in the European tab) against Japan's and Singapore's prices. ICE shows only recent days, so
-  the series grows from its first run; older days can go in `data/jkm_manual.csv` (`date,usd_mmbtu`), which wins
-  over ICE. ICE's first listed contract changes around the 16th of each month (when the old one enters its
-  pricing period); a stored day keeps the contract that was nearest on that day, and the new one only adds later days.
+- **Gas vs coal** (below the generation mix, for areas with both: Japan and its areas, the NEM and its regions, WA,
+  New Zealand): gas and coal by month as a share of all generation (or GWh per day), over all the history there is
+  (the period picker doesn't apply). `scripts/fetch_apac_gen_monthly.py` writes `site/data/apac_gen_monthly.json`
+  (`months: {YYYY-MM: [gas, coal, all] MWh}` per area); the page uses it for its months and the daily file for the
+  months after it.
+  - Japan: METI's 電力調査統計 2-(1) 発電実績 (one Excel file per fiscal year, monthly sheets, the 合計 row or the
+    companies added up when the row has no stored values), from April 2016, when the statistics began covering all
+    licensed electricity companies. It counts the companies' generation for all of Japan, so it can step against the
+    grid companies' area data, which take over after METI's latest month. The areas have no monthly history: METI has
+    no area split. The daily update refreshes the last two fiscal years (METI revises them).
+  - New Zealand: the Electricity Authority's Generation_MD files, the daily file's fuel mapping, from 2016.
+  - NEM: AEMO's MMSDM monthly archive (DISPATCH_UNIT_SCADA; fuel from GENUNITS.CO2E_ENERGY_SOURCE via DUALLOC; region
+    and loads from DUDETAILSUMMARY; rooftop solar from ROOFTOP_PV_ACTUAL where the month has it), from 2016 to the
+    month before the daily data.
+  - WA: AEMO WA's facility-scada files (the format before the October 2023 reform) with `WA_FUEL`, plus the yearly
+    rooftop solar estimate where there is one; the run summary lists facilities counted as Other.
+  - History: `monthly=JP,NZ,NEM,WA` (and `monthly_from=2016-01`) in `.github/apac-backfill.txt`.
+- **Fuel & CO2** (`renderFuel` in `site/apac-md.js`), laid out like the European Fuel and CO2 section:
+  - Running cost of a gas plant on JKM and a coal plant on Newcastle coal, with the carbon price of the country picked
+    (Japan, Singapore, New Zealand, Australia), using the European tab's assumptions (`fuel_prices.json`: efficiency,
+    t CO2 per MWh of fuel, operating cost, coal 6.978 MWh/t); € or, with the local-currency switch, the country's
+    currency (¥/kWh for Japan). Small charts: LNG (JKM, and Japan's monthly LNG import price), Newcastle coal, carbon.
+  - `site/data/apac_carbon.json` holds the carbon prices by hand, in each country's currency per tonne, with sources:
+    Japan's carbon tax (¥289/t since April 2016; GX-ETS has no published allowance price), Singapore's carbon tax
+    (S$5, S$25 from 2024, S$45 from 2026), New Zealand's NZU price one point a quarter (the secondary market price the
+    day before each auction from the Ministry's auction monitor reports, or the auction result), Australia none. Add
+    a point or step there when a new one is published (a new NZ auction report, a new Singapore rate).
+  - Below it, JKM next to TTF and the gas-to-power table (the earlier Fuel tab).
+- **JKM**: `scripts/fetch_jkm.py` writes `site/data/apac_fuel.json` with the JKM LNG front-month settlement from
+  ICE's public product page (USD/MMBtu). ICE shows only recent days, so the series grows from its first run; older
+  days are in `data/jkm_manual.csv` (`date,usd_mmbtu`), which wins over ICE. ICE's first listed contract changes
+  around the 16th of each month (when the old one enters its pricing period); a stored day keeps the contract that was
+  nearest on that day, and the new one only adds later days.
 - JKM history: `data/jkm_manual.csv` holds Investing.com's JKMc1 history (CME JKM futures, nearest contract, including
   the month in its pricing period), 4 Jan 2021 to 3 Dec 2026, downloaded by hand. ICE's public chart skips the month
   in its pricing period, so ICE days after the manual history are one contract month further out and the line can step
   at the join; ICE-only days inside the manual history (US holidays) are dropped. To extend the history, download a
   newer CSV from Investing.com and replace the file (columns `date,usd_mmbtu`).
-- **Gas vs coal** (below the generation mix, for areas with both: Japan and its areas, the NEM, WA, New Zealand):
-  gas and coal as a share of generation (or GWh per day); gas ÷ (gas + coal), over the period with the same days a
-  year earlier, or month by month with one line per year (Japan by fiscal year, April to March); and, for Japan, the
-  fuel cost of a MWh by month: a gas plant on JKM and on Japan's LNG import price, a coal plant on Newcastle coal
-  (efficiencies and coal energy content from `fuel_prices.json`'s assumptions, no carbon).
-  `scripts/fetch_newc.py` adds two keys to `site/data/apac_fuel.json`: `wb`, the World Bank Pink Sheet monthly
-  averages from 2015 (Coal, Australian = Newcastle 6,000 kcal/kg FOB, USD/t; Liquefied natural gas, Japan = Japan's
-  average LNG import price, USD/MMBtu), found through the commodity-markets page; and `newc`, ICE's globalCOAL Newcastle
-  Coal Futures (chart data productId 1459, hubId 1296), daily settlement of the next-month contract, rolling on the
-  first business day of each month as for API2. The page uses the World Bank month where there is one and ICE's
-  month-to-date average for later months. `fetch_jkm.py` keeps these keys when it rewrites the file.
-- All three run in every **Update prices and deploy** (recent days only; failures keep the stored data). History: add
+- **Newcastle coal and the World Bank**: `scripts/fetch_newc.py` adds two keys to `site/data/apac_fuel.json`: `wb`,
+  the World Bank Pink Sheet monthly averages from 2015 (Coal, Australian = Newcastle 6,000 kcal/kg FOB, USD/t;
+  Liquefied natural gas, Japan = Japan's average LNG import price, USD/MMBtu), found through the commodity-markets
+  page; and `newc`, ICE's globalCOAL Newcastle Coal Futures (chart data productId 1459, hubId 1296), daily settlement
+  of the next-month contract, rolling on the first business day of each month as for API2. The page uses ICE's daily
+  price where there is one and the World Bank month before that. `fetch_jkm.py` keeps these keys when it rewrites the file.
+- These run in every **Update prices and deploy** (recent days only; failures keep the stored data). History: add
   `gen=YYYY-MM-DD` (and optionally `gen_areas=NZ,SG,NEM,WA,JP`) to `.github/apac-backfill.txt`; `markets=none` skips prices.
 
 ## One-time setup
