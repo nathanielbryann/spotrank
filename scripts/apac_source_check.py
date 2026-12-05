@@ -1455,10 +1455,81 @@ def newc():
     if "wb" in sys.argv[1:]:
         attempt("World Bank", wb)
 
+
+# ---------------------------------------------------------------- long generation history
+def longhist():
+    """METI's monthly electricity statistics (電力調査統計 2-(1) 発電実績), NZ's oldest Generation_MD file, AEMO's MMSDM archive."""
+    section("METI 電力調査統計: pages and files")
+    base = "https://www.enecho.meti.go.jp/statistics/electric_power/ep002/"
+    pages = {}
+    def meti_pages():
+        st_, hd, body, dt = get(base + "results.html", timeout=60)
+        html = body.decode("utf-8", "replace")
+        links = sorted(set(re.findall(r'href="([^"]+)"', html)))
+        log(f"- results.html HTTP {st_}; {len(links)} links")
+        for l in links:
+            if re.search(r"xlsx?$|archive|results|\d{4}", l):
+                log(f"    {l}")
+        pages["html"] = html
+    attempt("METI pages", meti_pages)
+    def meti_file():
+        html = pages.get("html", "")
+        cand = re.findall(r'href="([^"]+\.xlsx?)"[^>]*>([^<]*)', html)
+        hit = [h for h, t in cand if "2-1" in h or "2-(1)" in t or "発電実績" in t]
+        log(f"- 2-(1) candidates: {hit[:6]}")
+        url = hit[0] if hit else None
+        if not url:
+            return
+        url = url if url.startswith("http") else base + url.lstrip("./") if not url.startswith("/") else "https://www.enecho.meti.go.jp" + url
+        st_, hd, x, dt = get(url, timeout=120)
+        log(f"- {url}: HTTP {st_}, {len(x)} bytes")
+        import openpyxl
+        wb = openpyxl.load_workbook(io.BytesIO(x), read_only=True, data_only=True)
+        log(f"- sheets: {wb.sheetnames}")
+        for sn in wb.sheetnames[:3]:
+            ws = wb[sn]
+            log(f"  sheet {sn}:")
+            for i, r in enumerate(ws.iter_rows(values_only=True)):
+                if i >= 45:
+                    break
+                cells = [str(c)[:14] for c in r[:16] if c is not None]
+                if cells:
+                    log("    " + str(i) + ": " + " | ".join(cells))
+    attempt("METI 2-(1)", meti_file)
+    def meti_machine():
+        html = pages.get("html", "")
+        for h in sorted(set(re.findall(r'href="([^"]+)"', html))):
+            if "layout" in h.lower() or "kikai" in h.lower() or "csv" in h.lower() or "machine" in h.lower():
+                log(f"    machine-readable? {h}")
+    attempt("METI machine-readable", meti_machine)
+
+    section("NZ Generation_MD: oldest files")
+    NZB = "https://emidatasets.blob.core.windows.net/publicdata/Datasets/Wholesale/Generation/Generation_MD/"
+    for ym in ("199801", "200501", "201001", "201401", "201601", "201801"):
+        def nz(ym=ym):
+            req = urllib.request.Request(NZB + ym + "_Generation_MD.csv", method="HEAD", headers={"User-Agent": UA})
+            with urllib.request.urlopen(req, timeout=60) as r:
+                log(f"- {ym}: HTTP {r.status}, {r.headers.get('Content-Length')} bytes")
+        attempt("NZ " + ym, nz)
+
+    section("AEMO MMSDM archive")
+    for ym in ("2023/MMSDM_2023_01", "2024/MMSDM_2024_01"):
+        def mm(ym=ym):
+            url = f"https://nemweb.com.au/Data_Archive/Wholesale_Electricity/MMSDM/{ym}/MMSDM_Historical_Data_SQLLoader/DATA/"
+            st_, hd, body, dt = get(url, timeout=120)
+            html = body.decode("utf-8", "replace")
+            rows = re.findall(r'(\d+)\s*<A HREF="([^"]+)"', html, re.I) or re.findall(r'<A HREF="([^"]+)"', html, re.I)
+            log(f"- {url}: HTTP {st_}, {len(html)} chars")
+            for m in re.finditer(r'(\S+\s+\S+\s+(?:AM|PM)?\s*)?(\d+)\s+<A HREF="([^"]+)">', html, re.I):
+                name = m.group(3)
+                if re.search(r"UNIT_SCADA|ROOFTOP_PV_ACTUAL|GENUNITS|DUALLOC|DUDETAILSUMMARY", name, re.I):
+                    log(f"    {m.group(2)} bytes  {name.rsplit('/', 1)[-1]}")
+        attempt("MMSDM " + ym, mm)
+
 def main():
     log(f"# APAC source check {datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC")
     which = sys.argv[1] if len(sys.argv) > 1 else "gen"
-    fns = {"gen": (jkm, gen_nem, gen_wem, gen_nz, gen_sg), "prices": (jepx, nem, wem, nz, sg, ecb), "nemscada": (nem_scada,), "wafac": (wa_fac,), "wadpv": (wa_dpv,), "china": (cn_discover, cn_sites), "chinatwo": (cn_explore,), "chinathree": (cn_stategrid,), "jkmmodes": (jkm_modes,), "jpgen": (jp_gen,), "jpgentwo": (jp_gen2,), "jpgenthree": (jp_gen3,), "jpgenfour": (jp_gen4,), "jpgenfive": (jp_gen5,), "jpdebug": (jp_debug,), "jpkansai": (jp_kansai,), "newc": (newc,)}[which]
+    fns = {"gen": (jkm, gen_nem, gen_wem, gen_nz, gen_sg), "prices": (jepx, nem, wem, nz, sg, ecb), "nemscada": (nem_scada,), "wafac": (wa_fac,), "wadpv": (wa_dpv,), "china": (cn_discover, cn_sites), "chinatwo": (cn_explore,), "chinathree": (cn_stategrid,), "jkmmodes": (jkm_modes,), "jpgen": (jp_gen,), "jpgentwo": (jp_gen2,), "jpgenthree": (jp_gen3,), "jpgenfour": (jp_gen4,), "jpgenfive": (jp_gen5,), "jpdebug": (jp_debug,), "jpkansai": (jp_kansai,), "newc": (newc,), "longhist": (longhist,)}[which]
     for fn in fns:
         try:
             fn()
