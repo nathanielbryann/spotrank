@@ -303,15 +303,20 @@ spikes, Records, Generation and Fuel. €/MWh by default, with a local-currency 
   months after it.
   - Japan: METI's 電力調査統計 2-(1) 発電実績 (one Excel file per fiscal year, monthly sheets, the 合計 row or the
     companies added up when the row has no stored values), from April 2016, when the statistics began covering all
-    licensed electricity companies. It counts the companies' generation for all of Japan, so it can step against the
-    grid companies' area data, which take over after METI's latest month. The areas have no monthly history: METI has
-    no area split. The daily update refreshes the last two fiscal years (METI revises them).
+    licensed electricity companies. It counts the companies' generation for all of Japan at the generator (Okinawa
+    included), so the page draws it next to the grid companies' area data rather than joining them: LNG shares agree
+    within about a point, METI's coal share runs about 5 points higher. Checked against METI's own yearly summaries
+    (FY2018, FY2019: same totals). The areas have no monthly history: METI has no area split. The daily update
+    refreshes the last two fiscal years (METI revises them). METI's server sends empty files after many downloads in
+    a row, so a full rerun may need a second run for the later years (`monthly_from=2022-04`).
   - New Zealand: the Electricity Authority's Generation_MD files, the daily file's fuel mapping, from 2016.
   - NEM: AEMO's MMSDM monthly archive (DISPATCH_UNIT_SCADA; fuel from GENUNITS.CO2E_ENERGY_SOURCE via DUALLOC; region
     and loads from DUDETAILSUMMARY; rooftop solar from ROOFTOP_PV_ACTUAL where the month has it), from 2016 to the
     month before the daily data.
-  - WA: AEMO WA's facility-scada files (the format before the October 2023 reform) with `WA_FUEL`, plus the yearly
-    rooftop solar estimate where there is one; the run summary lists facilities counted as Other.
+  - WA: AEMO WA's facility-scada files (the format before the October 2023 reform) with `WA_FUEL`; the run summary
+    lists facilities counted as Other. AEMO WA's rooftop solar estimate only starts with the reform, so before October
+    2023 (and for the NEM before March 2018, before ROOFTOP_PV_ACTUAL) all generation leaves rooftop solar out: those
+    months carry a fourth value 0 and the page says so.
   - History: `monthly=JP,NZ,NEM,WA` (and `monthly_from=2016-01`) in `.github/apac-backfill.txt`.
 - **Fuel & CO2** (`renderFuel` in `site/apac-md.js`), laid out like the European Fuel and CO2 section:
   - Running cost of a gas plant on JKM and a coal plant on Newcastle coal, with the carbon price of the country picked
