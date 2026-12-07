@@ -50,13 +50,12 @@ META = {
     "JP": {"name": "Japan", "gas": "LNG",
            "source": "METI, 電力調査統計 2-(1) 発電実績 (monthly generation of the licensed electricity companies, all of Japan)",
            "url": METI + "results.html",
-           "note": "METI's statistics count the generation of licensed electricity companies, Okinawa and Hokkaido included; "
-                   "the grid companies' area data, used after METI's latest month, count what each area's plants supplied. "
-                   "The shares are close but the two can step at the join."},
+           "note": "METI's statistics count the generation of licensed electricity companies at the generator, Okinawa and "
+                   "Hokkaido included; the page draws them next to the grid companies' area data where the two overlap."},
     "NZ": {"name": "New Zealand", "gas": "Gas", "source": "Electricity Authority, generation output by plant (Generation_MD), CC BY 4.0",
            "url": "https://www.emi.ea.govt.nz/Wholesale/Datasets/Generation/Generation_MD", "note": ""},
     "WA": {"name": "Western Australia", "gas": "Gas",
-           "source": "AEMO WA: facility output (facility-scada, before the October 2023 reform) by fuel from a hand-made facility table; rooftop solar estimate (distributed-pv)",
+           "source": "AEMO WA: facility output (facility-scada, before the October 2023 reform) by fuel from a hand-made facility table",
            "url": "https://data.wa.aemo.com.au/public/public-data/datafiles/facility-scada/", "note": ""},
 }
 for _k, _n in [("NEM", "NEM"), ("NEM-NSW", "New South Wales"), ("NEM-QLD", "Queensland"), ("NEM-VIC", "Victoria"),

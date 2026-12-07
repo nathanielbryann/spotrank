@@ -560,51 +560,66 @@
     }
     const M = side.GENM && side.GENM.areas ? side.GENM.areas[S.gArea] : null, mm = M ? M.months : {};
     const mKeys = Object.keys(mm).sort(), lastM = mKeys[mKeys.length - 1];
-    // the monthly history for its months, the daily data for the months after it
-    const months = mKeys.map(k => ({k, g: mm[k][0], c: mm[k][1], t: mm[k][2], n: daysInYM(k), src: 'm', noroof: mm[k][3] === 0}))
-      .concat([...dm.keys()].sort().filter(k => !lastM || k > lastM).map(k => Object.assign({k, src: 'd'}, dm.get(k))));
-    const gT = months.reduce((a, o) => a + o.g, 0), cT = months.reduce((a, o) => a + o.c, 0);
+    const fromM = mKeys.map(k => ({k, g: mm[k][0], c: mm[k][1], t: mm[k][2], n: daysInYM(k), src: 'm', noroof: mm[k][3] === 0}));
+    const fromD = [...dm.keys()].sort().map(k => Object.assign({k, src: 'd'}, dm.get(k)));
+    // Japan: METI counts all licensed companies' generation (Okinawa included) at the generator, the grid companies' data
+    // what each area's plants supplied, so the two are drawn side by side where they overlap rather than joined
+    const sep = S.gArea === 'JP' && fromM.length > 0;
+    const months = sep ? fromM : fromM.concat(fromD.filter(o => !lastM || o.k > lastM));
+    const gT = months.concat(sep ? fromD : []).reduce((a, o) => a + o.g, 0), cT = months.concat(sep ? fromD : []).reduce((a, o) => a + o.c, 0);
     if (!months.length || gT <= 0 || cT <= 0) { box.innerHTML = ''; return; }
     const gn = M ? M.gas : gK.length === 1 ? G.fuels[gK[0]] : 'Gas', gl = gn === 'LNG' ? 'LNG' : 'gas', gwh = S.genUnit === 'gwh';
-    const from = months[0].k + '-01', lastK = months[months.length - 1].k, to = lastK + '-' + String(daysInYM(lastK)).padStart(2, '0');
+    const keys = [...new Set(months.map(o => o.k).concat(sep ? fromD.map(o => o.k) : []))].sort();
+    const byM = new Map(months.map(o => [o.k, o])), byD = new Map(fromD.map(o => [o.k, o]));
+    const from = keys[0] + '-01', lastK = keys[keys.length - 1], to = lastK + '-' + String(daysInYM(lastK)).padStart(2, '0');
     const firstD = months.find(o => o.src === 'd');
     box.innerHTML = `<section class="panel"><div class="lb-head"><div><h2 style="margin-bottom:4px">Gas vs coal · ${esc(G.meta.name)}</h2>
-        <p class="ph-sub">${esc(gn)} and coal by month, ${gwh ? 'in GWh per day' : 'as a share of all generation'}, over all the history there is (${esc(ymLabel(months[0].k))} to ${esc(ymLabel(lastK))}); the period above doesn't apply here.</p></div>
+        <p class="ph-sub">${esc(gn)} and coal by month, ${gwh ? 'in GWh per day' : 'as a share of all generation'}, over all the history there is (${esc(ymLabel(keys[0]))} to ${esc(ymLabel(lastK))}); the period above doesn't apply here.</p></div>
         <button class="btn dl" type="button" data-dl="ap_gc">Download CSV</button></div>
         <p class="mo-sum" id="ap-gc-sum"></p>
         <div class="chart-wrap" id="ap-gc-a"></div><div class="ph-legend" id="ap-gc-key" style="margin-top:6px"></div>
         <p class="map-note" style="max-width:none;margin-left:0" id="ap-gc-note"></p></section>`;
-    const gCol = 'var(--t-steam)', cCol = 'var(--t-coal)';
-    const val = (o, f) => o.t > 0 ? (gwh ? o[f] / 1000 / o.n : o[f] / o.t * 100) : null;
+    const gCol = 'var(--t-steam)', cCol = 'var(--t-coal)', gCol2 = 'var(--t-gas)', cCol2 = 'var(--t-unspec)';
+    const val = (o, f) => o && o.t > 0 ? (gwh ? o[f] / 1000 / o.n : o[f] / o.t * 100) : null;
     const srcName = o => o.src === 'm' ? (S.gArea === 'JP' ? 'METI monthly statistics' : 'monthly history') : (S.gArea === 'JP' || S.gArea.indexOf('JP-') === 0 ? 'grid companies\' area data' : 'daily data');
-    drawLines($('#ap-gc-a'), {from, to, xs: months.map(o => daysBetween(from, o.k + '-15')), labels: months.map(o => ymLabel(o.k)), aria: gn + ' and coal by month', unit: gwh ? 'GWh/d' : '%', zeroBase: true,
-      series: [{name: gn, color: gCol, vals: months.map(o => val(o, 'g')), width: 2.25}, {name: 'Coal', color: cCol, vals: months.map(o => val(o, 'c')), width: 2.25}],
-      fmt: v => gwh ? v.toFixed(1) + ' GWh/d' : v.toFixed(1) + '%',
-      extra: i => '<br><span style="color:var(--muted)">' + esc(srcName(months[i])) + (months[i].n < daysInYM(months[i].k) ? ', ' + months[i].n + ' days' : '') + (months[i].noroof ? ', no rooftop solar' : '') + '</span>'});
-    $('#ap-gc-key').innerHTML = [[gCol, gn], [cCol, 'Coal']].map(([c, t]) => `<span class="lg" style="padding:4px 10px"><i style="background:${c};height:3px;width:14px;border-radius:2px"></i>${esc(t)}</span>`).join('');
+    const series = sep ? [
+      {name: gn + ' (METI)', color: gCol, vals: keys.map(k => val(byM.get(k), 'g')), width: 2.25}, {name: 'Coal (METI)', color: cCol, vals: keys.map(k => val(byM.get(k), 'c')), width: 2.25},
+      {name: gn + ' (grid companies)', color: gCol2, vals: keys.map(k => val(byD.get(k), 'g')), width: 1.75}, {name: 'Coal (grid companies)', color: cCol2, vals: keys.map(k => val(byD.get(k), 'c')), width: 1.75}] : [
+      {name: gn, color: gCol, vals: keys.map(k => val(byM.get(k), 'g')), width: 2.25}, {name: 'Coal', color: cCol, vals: keys.map(k => val(byM.get(k), 'c')), width: 2.25}];
+    drawLines($('#ap-gc-a'), {from, to, xs: keys.map(k => daysBetween(from, k + '-15')), labels: keys.map(ymLabel), aria: gn + ' and coal by month', unit: gwh ? 'GWh/d' : '%', zeroBase: true,
+      series, fmt: v => gwh ? v.toFixed(1) + ' GWh/d' : v.toFixed(1) + '%',
+      extra: i => { const o = sep ? byD.get(keys[i]) : byM.get(keys[i]); if (!o) return ''; return sep ? (o.n < daysInYM(o.k) ? '<br><span style="color:var(--muted)">Grid companies: ' + o.n + ' days</span>' : '') :
+        '<br><span style="color:var(--muted)">' + esc(srcName(o)) + (o.n < daysInYM(o.k) ? ', ' + o.n + ' days' : '') + (o.noroof ? ', no rooftop solar' : '') + '</span>'; }});
+    $('#ap-gc-key').innerHTML = series.map(sr => `<span class="lg" style="padding:4px 10px"><i style="background:${sr.color};height:3px;width:14px;border-radius:2px"></i>${esc(sr.name)}</span>`).join('');
     // summary: the latest full month against the same month a year earlier
-    const full = months.filter(o => o.n >= daysInYM(o.k) - 1), L = full[full.length - 1];
-    const prevK = L ? (+L.k.slice(0, 4) - 1) + L.k.slice(4) : null, P = months.find(o => o.k === prevK);
     const sh = (o, f) => o[f] / o.t * 100;
-    let sum = '';
-    if (L) {
-      sum = `${esc(ymLabel(L.k))}: ${esc(gl)} <b>${sh(L, 'g').toFixed(1)}%</b> of generation, coal <b>${sh(L, 'c').toFixed(1)}%</b>` +
-        (P ? ` (a year earlier: ${sh(P, 'g').toFixed(1)}% and ${sh(P, 'c').toFixed(1)}%).` : '.');
+    const latest = (list, label) => {
+      const full = list.filter(o => o.n >= daysInYM(o.k) - 1), L = full[full.length - 1]; if (!L) return '';
+      const pk = (+L.k.slice(0, 4) - 1) + L.k.slice(4), P = list.find(o => o.k === pk);
+      return `${esc(ymLabel(L.k))}${label}: ${esc(gl)} <b>${sh(L, 'g').toFixed(1)}%</b> of generation, coal <b>${sh(L, 'c').toFixed(1)}%</b>` + (P ? ` (a year earlier: ${sh(P, 'g').toFixed(1)}% and ${sh(P, 'c').toFixed(1)}%).` : '.');
+    };
+    const full = months.filter(o => o.n >= daysInYM(o.k) - 1);
+    let sum = latest(months, sep ? ' (METI)' : '');
+    if (sep) sum += ' ' + latest(fromD, ' (grid companies)');
+    if (full.length) {
       const cMax = full.reduce((m, o) => !m || sh(o, 'c') > sh(m, 'c') ? o : m, null), gMin = full.reduce((m, o) => !m || sh(o, 'g') < sh(m, 'g') ? o : m, null);
       const over = full.filter(o => o.c > o.g);
-      sum += ` Coal's highest share: ${sh(cMax, 'c').toFixed(1)}% in ${esc(ymLabel(cMax.k))}; ${esc(gl)}'s lowest: ${sh(gMin, 'g').toFixed(1)}% in ${esc(ymLabel(gMin.k))}.` +
+      sum += ` ${sep ? 'In METI\'s series, coal' : 'Coal'}'s highest share: ${sh(cMax, 'c').toFixed(1)}% in ${esc(ymLabel(cMax.k))}; ${esc(gl)}'s lowest: ${sh(gMin, 'g').toFixed(1)}% in ${esc(ymLabel(gMin.k))}.` +
         (over.length ? ` Coal made more than ${esc(gl)} in ${over.length} of ${full.length} months${over.length <= 6 ? ' (' + over.map(o => esc(ymLabel(o.k))).join(', ') + ')' : ''}.` : ` Coal never made more than ${esc(gl)} in a month.`);
     }
     $('#ap-gc-sum').innerHTML = sum;
-    DL.ap_gc = {name: 'apac-gas-vs-coal-monthly-' + S.gArea, header: ['month', 'gas_mwh', 'coal_mwh', 'all_generation_mwh', 'days', 'gas_share_pct', 'coal_share_pct', 'source'],
-      rows: months.map(o => [o.k, Math.round(o.g), Math.round(o.c), Math.round(o.t), o.n, R2(o.g / o.t * 100), R2(o.c / o.t * 100), srcName(o)])};
+    const csvRows = sep ? fromM.concat(fromD) : months;
+    DL.ap_gc = {name: 'apac-gas-vs-coal-monthly-' + S.gArea, header: ['month', 'gas_mwh', 'coal_mwh', 'all_generation_mwh', 'days', 'gas_share_pct', 'coal_share_pct', 'rooftop_solar_included', 'source'],
+      rows: csvRows.map(o => [o.k, Math.round(o.g), Math.round(o.c), Math.round(o.t), o.n, R2(o.g / o.t * 100), R2(o.c / o.t * 100), o.noroof ? 'no' : 'yes', srcName(o)])};
     let note = '';
-    if (M) note += `${esc(ymLabel(mKeys[0]))} to ${esc(ymLabel(lastM))}: ${esc(M.source)}. ` + (firstD ? `From ${esc(ymLabel(firstD.k))}: ${esc(G.meta.source || '')}. ` : '') + (M.note ? esc(M.note) + ' ' : '');
+    if (sep) note += `METI: ${esc(M.source)}, ${esc(ymLabel(mKeys[0]))} to ${esc(ymLabel(lastM))}. Grid companies: ${esc(G.meta.source || '')}, from ${esc(ymLabel(fromD[0].k))}. ` +
+      `Both are drawn where they overlap: ${esc(gl)}'s shares agree within about a point, but METI's coal share runs about 5 points higher, because it counts Okinawa (outside the nine areas, mostly coal) and Hokkaido before December 2026, and measures at the generator, where coal plants use more of their own output than gas plants. `;
+    else if (M) note += `${esc(ymLabel(mKeys[0]))} to ${esc(ymLabel(lastM))}: ${esc(M.source)}. ` + (firstD ? `From ${esc(ymLabel(firstD.k))}: ${esc(G.meta.source || '')}. ` : '') + (M.note ? esc(M.note) + ' ' : '');
     else note += `${esc(G.meta.source || '')}. ` + (S.gArea.indexOf('JP-') === 0 ? 'METI\'s monthly statistics have no area split, so the areas start in April 2024; the Japan total goes back to April 2016. ' : '');
     const nr = months.filter(o => o.noroof);
     if (nr.length) note += `${esc(ymLabel(nr[0].k))} to ${esc(ymLabel(nr[nr.length - 1].k))}: no rooftop solar estimate in the archive, so all generation leaves it out and the shares read higher than later. `;
     if (side.genm === 'loading') note += 'Loading the monthly history… ';
-    note += (S.gArea === 'NEM' || S.gArea.indexOf('NEM') === 0 ? 'Coal: black and brown coal together. ' : '') + 'The latest month can be part of a month.';
+    note += ((S.gArea === 'NEM' || S.gArea.indexOf('NEM') === 0) && note.indexOf('black and brown') < 0 ? 'Coal: black and brown coal together. ' : '') + 'The latest month can be part of a month.';
     $('#ap-gc-note').innerHTML = note;
   }
   function stacked(box, rows, series, from, to, mode) {
