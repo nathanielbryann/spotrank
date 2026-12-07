@@ -561,7 +561,7 @@
     const M = side.GENM && side.GENM.areas ? side.GENM.areas[S.gArea] : null, mm = M ? M.months : {};
     const mKeys = Object.keys(mm).sort(), lastM = mKeys[mKeys.length - 1];
     // the monthly history for its months, the daily data for the months after it
-    const months = mKeys.map(k => ({k, g: mm[k][0], c: mm[k][1], t: mm[k][2], n: daysInYM(k), src: 'm'}))
+    const months = mKeys.map(k => ({k, g: mm[k][0], c: mm[k][1], t: mm[k][2], n: daysInYM(k), src: 'm', noroof: mm[k][3] === 0}))
       .concat([...dm.keys()].sort().filter(k => !lastM || k > lastM).map(k => Object.assign({k, src: 'd'}, dm.get(k))));
     const gT = months.reduce((a, o) => a + o.g, 0), cT = months.reduce((a, o) => a + o.c, 0);
     if (!months.length || gT <= 0 || cT <= 0) { box.innerHTML = ''; return; }
@@ -580,7 +580,7 @@
     drawLines($('#ap-gc-a'), {from, to, xs: months.map(o => daysBetween(from, o.k + '-15')), labels: months.map(o => ymLabel(o.k)), aria: gn + ' and coal by month', unit: gwh ? 'GWh/d' : '%', zeroBase: true,
       series: [{name: gn, color: gCol, vals: months.map(o => val(o, 'g')), width: 2.25}, {name: 'Coal', color: cCol, vals: months.map(o => val(o, 'c')), width: 2.25}],
       fmt: v => gwh ? v.toFixed(1) + ' GWh/d' : v.toFixed(1) + '%',
-      extra: i => '<br><span style="color:var(--muted)">' + esc(srcName(months[i])) + (months[i].n < daysInYM(months[i].k) ? ', ' + months[i].n + ' days' : '') + '</span>'});
+      extra: i => '<br><span style="color:var(--muted)">' + esc(srcName(months[i])) + (months[i].n < daysInYM(months[i].k) ? ', ' + months[i].n + ' days' : '') + (months[i].noroof ? ', no rooftop solar' : '') + '</span>'});
     $('#ap-gc-key').innerHTML = [[gCol, gn], [cCol, 'Coal']].map(([c, t]) => `<span class="lg" style="padding:4px 10px"><i style="background:${c};height:3px;width:14px;border-radius:2px"></i>${esc(t)}</span>`).join('');
     // summary: the latest full month against the same month a year earlier
     const full = months.filter(o => o.n >= daysInYM(o.k) - 1), L = full[full.length - 1];
@@ -601,6 +601,8 @@
     let note = '';
     if (M) note += `${esc(ymLabel(mKeys[0]))} to ${esc(ymLabel(lastM))}: ${esc(M.source)}. ` + (firstD ? `From ${esc(ymLabel(firstD.k))}: ${esc(G.meta.source || '')}. ` : '') + (M.note ? esc(M.note) + ' ' : '');
     else note += `${esc(G.meta.source || '')}. ` + (S.gArea.indexOf('JP-') === 0 ? 'METI\'s monthly statistics have no area split, so the areas start in April 2024; the Japan total goes back to April 2016. ' : '');
+    const nr = months.filter(o => o.noroof);
+    if (nr.length) note += `${esc(ymLabel(nr[0].k))} to ${esc(ymLabel(nr[nr.length - 1].k))}: no rooftop solar estimate in the archive, so all generation leaves it out and the shares read higher than later. `;
     if (side.genm === 'loading') note += 'Loading the monthly history… ';
     note += (S.gArea === 'NEM' || S.gArea.indexOf('NEM') === 0 ? 'Coal: black and brown coal together. ' : '') + 'The latest month can be part of a month.';
     $('#ap-gc-note').innerHTML = note;

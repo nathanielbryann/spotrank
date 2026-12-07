@@ -3,4 +3,4 @@ markets=none
 gen=
 monthly=JP,NZ,WA,NEM
 monthly_from=2016-01
-# run 12b: monthly history again (METI reader sums companies when the total row has no stored values)
+# run 13: monthly history again (METI's older layouts, NZ's old date column, WA's older plants, AEMO's new archive names)

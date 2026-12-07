@@ -31,6 +31,8 @@ import sys
 import time
 import unicodedata
 import urllib.error
+import urllib.parse
+import urllib.request
 import zipfile
 from collections import defaultdict
 from datetime import date, datetime, timedelta, timezone
@@ -94,6 +96,25 @@ def meti_file(fy):
     return f"xls/{fy}/2-1-{fy}.xlsx"
 
 
+def meti_get(url):
+    """METI's server sometimes answers gzip-accepting requests with an empty body, so ask for the plain file."""
+    req = urllib.request.Request(url, headers={"User-Agent": G.UA, "Referer": METI + "results_archive.html"})
+    with urllib.request.urlopen(req, timeout=180) as r:
+        return r.read()
+
+
+def sheet_month(sn):
+    """'2019.4' -> (2019, 4); 'H28.4' (Heisei 28) -> (2016, 4); 'R1.5' (Reiwa 1) -> (2019, 5)."""
+    sn = nfkc(sn)
+    m = re.fullmatch(r"(\d{4})\.(\d{1,2})", sn)
+    if m:
+        return int(m.group(1)), int(m.group(2))
+    m = re.fullmatch(r"([HR])(\d{1,2})\.(\d{1,2})", sn)
+    if m:
+        return (1988 if m.group(1) == "H" else 2018) + int(m.group(2)), int(m.group(3))
+    return None
+
+
 def fetch_jp(first, last):
     import openpyxl
     out = {}
@@ -105,7 +126,7 @@ def fetch_jp(first, last):
         raw = None
         for attempt in range(3):
             try:
-                raw = G.get(url, headers={"Referer": METI + "results.html"}, timeout=180)
+                raw = meti_get(url)
             except urllib.error.HTTPError as e:
                 note(f"JP: FY{fy}: {e} ({url})")
                 raw = None
@@ -124,14 +145,14 @@ def fetch_jp(first, last):
             continue
         got = 0
         for sn in wb.sheetnames:
-            m = re.fullmatch(r"(\d{4})\.(\d{1,2})", sn.strip())
-            if not m:
+            sm = sheet_month(sn)
+            if not sm:
                 continue
-            k = ym(int(m.group(1)), int(m.group(2)))
+            k = ym(*sm)
             if not (first <= k <= last):
                 continue
             rows = list(wb[sn].iter_rows(values_only=True))
-            hi = next((i for i, r in enumerate(rows[:10]) if r and nfkc(r[0]) == "事業者名"), None)
+            hi = next((i for i, r in enumerate(rows[:10]) if r and nfkc(r[0]) in ("事業者名", "事業社名")), None)
             if hi is None:
                 note(f"JP: {sn}: no header row")
                 continue
@@ -142,12 +163,13 @@ def fetch_jp(first, last):
             sub = [nfkc(c) for c in rows[hi + 1]]
             col = {}
             for j, (g, s_) in enumerate(zip(grp, sub)):
+                # the first match only: forward-filled group names run on into empty columns after 計
                 if g.startswith("火力") and s_ == "石炭":
-                    col["coal"] = j
+                    col.setdefault("coal", j)
                 elif g.startswith("火力") and s_ == "LNG":
-                    col["lng"] = j
+                    col.setdefault("lng", j)
                 elif g == "計" and not s_:
-                    col["all"] = j
+                    col.setdefault("all", j)
             if len(col) < 3:
                 note(f"JP: {sn}: columns found {col}; skipped")
                 continue
@@ -168,30 +190,62 @@ def fetch_jp(first, last):
             out[k] = [round(g_), round(c_), round(a_)]
             got += 1
         note(f"JP: FY{fy}: {got} month(s)")
-        time.sleep(1)
+        time.sleep(8)
     return {"JP": out}
 
 
 # ---------------------------------------------------------------- New Zealand
 def fetch_nz(first, last):
-    y1, m1 = int(last[:4]), int(last[5:7])
-    end = (date(y1 + (m1 == 12), m1 % 12 + 1, 1) - timedelta(days=1))
-    days = G.fetch_nz(date(int(first[:4]), int(first[5:7]), 1), end)
-    acc = defaultdict(lambda: [0.0, 0.0, 0.0, set()])
-    for d, fu in days.items():
-        a = acc[d[:7]]
-        a[0] += fu.get("Gas", 0)
-        a[1] += fu.get("Coal", 0)
-        a[2] += sum(fu.values())
-        a[3].add(d)
+    """Generation_MD month files; older files call the date column Trading_date, so headers are matched in any case."""
     out = {}
-    for k, (g_, c_, t, ds) in acc.items():
-        y, m = int(k[:4]), int(k[5:7])
+    unknown = set()
+    for y, m in month_iter(first, last):
+        k = ym(y, m)
+        try:
+            body = G.get(f"{G.NZ_BLOB}/{G.NZ_GEN}{y}{m:02d}_Generation_MD.csv", timeout=300)
+        except urllib.error.HTTPError as e:
+            note(f"NZ: {k}: {e}")
+            continue
+        rd = csv.reader(io.StringIO(body.decode("utf-8", "replace")))
+        hdr = next(rd)
+        ix = {h.strip().lower(): i for i, h in enumerate(hdr)}
+        tps = [ix[f"tp{j}"] for j in range(1, 51) if f"tp{j}" in ix]
+        g_ = c_ = t = 0.0
+        days = set()
+        for r in rd:
+            try:
+                d = r[ix["trading_date"]].strip()
+                fuel = G.NZ_FUEL.get(r[ix["fuel_code"]].strip().lower())
+            except (KeyError, IndexError):
+                continue
+            if not fuel:
+                unknown.add(r[ix["fuel_code"]])
+                continue
+            if not d.startswith(k):
+                continue
+            kwh = 0.0
+            for j in tps:
+                v = r[j] if j < len(r) else ""
+                if v:
+                    try:
+                        kwh += float(v)
+                    except ValueError:
+                        pass
+            mwh = kwh / 1000
+            days.add(d)
+            if fuel == "Gas":
+                g_ += mwh
+            elif fuel == "Coal":
+                c_ += mwh
+            t += mwh
         n = (date(y + (m == 12), m % 12 + 1, 1) - date(y, m, 1)).days
-        if len(ds) < n:
-            note(f"NZ: {k}: {len(ds)} of {n} days; skipped")
+        if len(days) < n or t <= 0:
+            note(f"NZ: {k}: {len(days)} of {n} days; skipped")
             continue
         out[k] = [round(g_), round(c_), round(t)]
+        time.sleep(0.2)
+    if unknown:
+        note(f"NZ: fuel codes left out: {sorted(unknown)}")
     note(f"NZ: {len(out)} month(s)")
     return {"NZ": out}
 
@@ -216,15 +270,64 @@ def mmsdm_rows(zb, table):
 
 
 def mmsdm_listing(y, m):
+    """{file name: url} of a month's MMSDM archive. Names are PUBLIC_DVD_<TABLE>_<date>.zip up to mid-2024 and
+    PUBLIC_ARCHIVE#<TABLE>#FILEnn#<date>.zip after (# written %23 in links)."""
     url = f"{MMSDM}{y}/MMSDM_{y}_{m:02d}/MMSDM_Historical_Data_SQLLoader/DATA/"
     t = G.get(url, timeout=120).decode("utf-8", "replace")
-    return {n.rsplit("/", 1)[-1]: (n if n.startswith("http") else "https://nemweb.com.au" + n)
-            for n in re.findall(r'href="([^"]+\.zip)"', t, re.I)}
+    out = {}
+    for n in re.findall(r'href="([^"]+\.zip)"', t, re.I):
+        name = urllib.parse.unquote(n.rsplit("/", 1)[-1])
+        out[name] = n if n.startswith("http") else "https://nemweb.com.au" + n
+    return out
+
+
+def mmsdm_pick(files, table):
+    """All files of one table (the new archive splits big tables into FILE01, FILE02, ...)."""
+    pat = re.compile(r"^PUBLIC_(?:DVD_" + table + r"_\d{12}|ARCHIVE#" + table + r"#FILE\d+#\d{12})\.zip$", re.I)
+    return [u for n, u in sorted(files.items()) if pat.match(n)]
+
+
+NEM_REF = {"fuel": {}, "reg": {}, "loaded": set()}
+NEM_REF_YM = None   # a recent month whose archive has all three reference tables (set by main)
+
+
+def nem_refs(y, m, files=None):
+    """Adds the month's GENUNITS energy sources, DUALLOC and DUDETAILSUMMARY to NEM_REF, table by table."""
+    if (y, m) in NEM_REF["loaded"]:
+        return
+    NEM_REF["loaded"].add((y, m))
+    files = files or mmsdm_listing(y, m)
+    gen_src = {}
+    for u in mmsdm_pick(files, "GENUNITS"):
+        try:
+            for h, c in mmsdm_rows(G.get(u, timeout=120), "GENUNITS"):
+                if "CO2E_ENERGY_SOURCE" in h and c[h["CO2E_ENERGY_SOURCE"]]:
+                    gen_src[c[h["GENSETID"]]] = c[h["CO2E_ENERGY_SOURCE"]]
+        except Exception as e:  # noqa
+            note(f"NEM: {ym(y, m)}: GENUNITS: {type(e).__name__}")
+    for u in mmsdm_pick(files, "DUALLOC"):
+        try:
+            for h, c in mmsdm_rows(G.get(u, timeout=120), "DUALLOC"):
+                src = gen_src.get(c[h["GENSETID"]])
+                if src:
+                    NEM_REF["fuel"][c[h["DUID"]]] = src
+        except Exception as e:  # noqa
+            note(f"NEM: {ym(y, m)}: DUALLOC: {type(e).__name__}")
+    for u in mmsdm_pick(files, "DUDETAILSUMMARY"):
+        try:
+            for h, c in mmsdm_rows(G.get(u, timeout=120), "DUDETAILSUMMARY"):
+                NEM_REF["reg"][c[h["DUID"]]] = (c[h["REGIONID"]], c[h["DISPATCHTYPE"]])
+        except Exception as e:  # noqa
+            note(f"NEM: {ym(y, m)}: DUDETAILSUMMARY: {type(e).__name__}")
 
 
 def fetch_nem(first, last):
     out = defaultdict(dict)
-    fuel_of, reg_of = {}, {}
+    if NEM_REF_YM:   # a recent month first: its tables hold the units of earlier years too
+        try:
+            nem_refs(int(NEM_REF_YM[:4]), int(NEM_REF_YM[5:7]))
+        except Exception as e:  # noqa
+            note(f"NEM: reference month {NEM_REF_YM}: {type(e).__name__} {e}")
     for y, m in month_iter(first, last):
         k = ym(y, m)
         try:
@@ -232,58 +335,46 @@ def fetch_nem(first, last):
         except Exception as e:  # noqa
             note(f"NEM: {k}: no archive listing ({e})")
             continue
-        pick = lambda key: next((u for n, u in files.items() if re.search(key, n, re.I)), None)   # noqa: E731
-        # reference tables: energy source per generating set, DUID to set, region and type per DUID
-        try:
-            gen_src = {}
-            for h, c in mmsdm_rows(G.get(pick(r"_GENUNITS_\d"), timeout=120), "GENUNITS"):
-                gen_src[c[h["GENSETID"]].strip('"')] = c[h["CO2E_ENERGY_SOURCE"]].strip('"') if "CO2E_ENERGY_SOURCE" in h else ""
-            for h, c in mmsdm_rows(G.get(pick(r"_DUALLOC_\d"), timeout=120), "DUALLOC"):
-                src = gen_src.get(c[h["GENSETID"]].strip('"'))
-                if src:
-                    fuel_of[c[h["DUID"]].strip('"')] = src
-            for h, c in mmsdm_rows(G.get(pick(r"_DUDETAILSUMMARY_\d"), timeout=120), "DUDETAILSUMMARY"):
-                reg_of[c[h["DUID"]].strip('"')] = (c[h["REGIONID"]].strip('"'), c[h["DISPATCHTYPE"]].strip('"'))
-        except Exception as e:  # noqa
-            note(f"NEM: {k}: reference tables: {type(e).__name__} {e}")
-        su = pick(r"DISPATCH_UNIT_SCADA_\d")
-        if not su:
+        nem_refs(y, m, files)
+        fuel_of, reg_of = NEM_REF["fuel"], NEM_REF["reg"]
+        scada = mmsdm_pick(files, "DISPATCH_UNIT_SCADA")
+        if not scada:
             note(f"NEM: {k}: no DISPATCH_UNIT_SCADA file")
             continue
         acc = defaultdict(lambda: [0.0, 0.0, 0.0])
         unknown = defaultdict(float)
         n_int = set()
-        for h, c in mmsdm_rows(G.get(su, timeout=600), "UNIT_SCADA"):
-            try:
-                mw = float(c[h["SCADAVALUE"]])
-            except (ValueError, KeyError):
-                continue
-            if mw <= 0:
-                continue
-            t = datetime.strptime(c[h["SETTLEMENTDATE"]].strip('"'), "%Y/%m/%d %H:%M:%S") - timedelta(minutes=5)
-            if ym(t.year, t.month) != k:
-                continue
-            n_int.add(t)
-            duid = c[h["DUID"]].strip('"')
-            reg, kind = reg_of.get(duid, (None, ""))
-            area = G.NEM_REGIONS.get(reg)
-            if not area or kind.upper() == "LOAD":
-                unknown[duid] += mw / 12
-                continue
-            fu = G.nem_fuel_of("", fuel_of.get(duid, ""), "")
-            a = acc[area]
-            if fu == "Gas":
-                a[0] += mw / 12
-            elif fu in ("Black coal", "Brown coal"):
-                a[1] += mw / 12
-            a[2] += mw / 12
+        for su in scada:
+            for h, c in mmsdm_rows(G.get(su, timeout=600), "UNIT_SCADA"):
+                try:
+                    mw = float(c[h["SCADAVALUE"]])
+                except (ValueError, KeyError):
+                    continue
+                if mw <= 0:
+                    continue
+                t = datetime.strptime(c[h["SETTLEMENTDATE"]], "%Y/%m/%d %H:%M:%S") - timedelta(minutes=5)
+                if ym(t.year, t.month) != k:
+                    continue
+                n_int.add(t)
+                duid = c[h["DUID"]]
+                reg, kind = reg_of.get(duid, (None, ""))
+                area = G.NEM_REGIONS.get(reg)
+                if not area or kind.upper() == "LOAD":
+                    unknown[duid] += mw / 12
+                    continue
+                fu = G.nem_fuel_of("", fuel_of.get(duid, ""), "")
+                a = acc[area]
+                if fu == "Gas":
+                    a[0] += mw / 12
+                elif fu in ("Black coal", "Brown coal"):
+                    a[1] += mw / 12
+                a[2] += mw / 12
         roof_ok = False
-        ru = pick(r"ROOFTOP_PV_ACTUAL_\d")
-        if ru:
+        for ru in mmsdm_pick(files, "ROOFTOP_PV_ACTUAL"):
             roof = defaultdict(dict)
             for h, c in mmsdm_rows(G.get(ru, timeout=300), "ACTUAL"):
                 try:
-                    reg, ts, typ, p = c[h["REGIONID"]].strip('"'), c[h["INTERVAL_DATETIME"]].strip('"'), c[h["TYPE"]].strip('"'), float(c[h["POWER"]] or 0)
+                    reg, ts, typ, p = c[h["REGIONID"]], c[h["INTERVAL_DATETIME"]], c[h["TYPE"]], float(c[h["POWER"]] or 0)
                 except (KeyError, ValueError):
                     continue
                 if reg in G.NEM_REGIONS:
@@ -295,18 +386,18 @@ def fetch_nem(first, last):
                     acc[area][2] += p / 2
                     roof_ok = True
         days_in = (date(y + (m == 12), m % 12 + 1, 1) - date(y, m, 1)).days
-        if len(n_int) < days_in * 288 * 0.98:
-            note(f"NEM: {k}: only {len(n_int)} of {days_in * 288} intervals; skipped")
+        tot = [sum(acc[a][i] for a in acc) for i in range(3)]
+        if len(n_int) < days_in * 288 * 0.98 or tot[2] <= 0:
+            note(f"NEM: {k}: {len(n_int)} of {days_in * 288} intervals, {tot[2]:,.0f} MWh placed; skipped")
             continue
         for area, (g_, c_, t) in acc.items():
-            out[area][k] = [round(g_), round(c_), round(t)]
-        tot = [sum(acc[a][i] for a in acc) for i in range(3)]
-        out["NEM"][k] = [round(v) for v in tot]
-        if unknown:
+            out[area][k] = [round(g_), round(c_), round(t)] + ([] if roof_ok else [0])
+        out["NEM"][k] = [round(v) for v in tot] + ([] if roof_ok else [0])
+        lost = sum(unknown.values())
+        if lost > 0.005 * tot[2]:
             top = sorted(unknown.items(), key=lambda kv: -kv[1])[:5]
-            if sum(unknown.values()) > 0.005 * tot[2]:
-                note(f"NEM: {k}: {sum(unknown.values()):,.0f} MWh from units without a region or that are loads: "
-                     + ", ".join(f"{d} {v:,.0f}" for d, v in top))
+            note(f"NEM: {k}: {lost:,.0f} MWh ({lost / (tot[2] + lost):.1%}) from units without a region or that are loads: "
+                 + ", ".join(f"{d} {v:,.0f}" for d, v in top))
         if not roof_ok:
             note(f"NEM: {k}: no rooftop solar in the archive; all generation leaves it out")
         print(f"NEM {k}: gas {tot[0] / tot[2]:.1%}, coal {tot[1] / tot[2]:.1%}", flush=True)
@@ -369,7 +460,7 @@ def fetch_wa(first, last):
         roof = dpv[y].get(k, 0.0)
         if not roof:
             note(f"WA: {k}: no rooftop solar estimate; all generation leaves it out")
-        out[k] = [round(g_), round(c_), round(t + roof)]
+        out[k] = [round(g_), round(c_), round(t + roof)] + ([] if roof else [0])
         print(f"WA {k}: gas {g_ / (t + roof):.1%}, coal {c_ / (t + roof):.1%}", flush=True)
         time.sleep(0.5)
     if unknown:
@@ -447,6 +538,9 @@ def main():
                 note(f"{area}: nothing to fetch ({first} to {last})")
                 continue
             note(f"{area}: {first} to {last}")
+            if area == "NEM":
+                global NEM_REF_YM
+                NEM_REF_YM = last
             got = {}
             for y in range(int(first[:4]), int(last[:4]) + 1):   # a year at a time, so one failure loses one year at most
                 a_, b_ = max(first, f"{y}-01"), min(last, f"{y}-12")
