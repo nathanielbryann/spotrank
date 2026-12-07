@@ -564,8 +564,9 @@
     const fromD = [...dm.keys()].sort().map(k => Object.assign({k, src: 'd'}, dm.get(k)));
     // Japan: METI counts all licensed companies' generation (Okinawa included) at the generator, the grid companies' data
     // what each area's plants supplied, so the two are drawn side by side where they overlap rather than joined
-    const sep = S.gArea === 'JP' && fromM.length > 0;
-    const months = sep ? fromM : fromM.concat(fromD.filter(o => !lastM || o.k > lastM));
+    // Japan: METI only (its basis differs from the grid companies' data, so the two are not joined)
+    const jpM = S.gArea === 'JP' && fromM.length > 0, sep = false;
+    const months = jpM ? fromM : fromM.concat(fromD.filter(o => !lastM || o.k > lastM));
     const gT = months.concat(sep ? fromD : []).reduce((a, o) => a + o.g, 0), cT = months.concat(sep ? fromD : []).reduce((a, o) => a + o.c, 0);
     if (!months.length || gT <= 0 || cT <= 0) { box.innerHTML = ''; return; }
     const gn = M ? M.gas : gK.length === 1 ? G.fuels[gK[0]] : 'Gas', gl = gn === 'LNG' ? 'LNG' : 'gas', gwh = S.genUnit === 'gwh';
@@ -612,7 +613,8 @@
     DL.ap_gc = {name: 'apac-gas-vs-coal-monthly-' + S.gArea, header: ['month', 'gas_mwh', 'coal_mwh', 'all_generation_mwh', 'days', 'gas_share_pct', 'coal_share_pct', 'rooftop_solar_included', 'source'],
       rows: csvRows.map(o => [o.k, Math.round(o.g), Math.round(o.c), Math.round(o.t), o.n, R2(o.g / o.t * 100), R2(o.c / o.t * 100), o.noroof ? 'no' : 'yes', srcName(o)])};
     let note = '';
-    if (sep) note += `METI: ${esc(M.source)}, ${esc(ymLabel(mKeys[0]))} to ${esc(ymLabel(lastM))}. Grid companies: ${esc(G.meta.source || '')}, from ${esc(ymLabel(fromD[0].k))}. ` +
+    if (jpM) note += `${esc(M.source)}, ${esc(ymLabel(mKeys[0]))} to ${esc(ymLabel(lastM))}: one source throughout. METI publishes about three months after the month ends; the daily update adds each new month. It counts the generation of licensed electricity companies at the generator, Okinawa and Hokkaido included, so its shares differ a little from the grid companies' area data in the generation mix above (coal about 5 points higher). `;
+    else if (sep) note += `METI: ${esc(M.source)}, ${esc(ymLabel(mKeys[0]))} to ${esc(ymLabel(lastM))}. Grid companies: ${esc(G.meta.source || '')}, from ${esc(ymLabel(fromD[0].k))}. ` +
       `Both are drawn where they overlap: ${esc(gl)}'s shares agree within about a point, but METI's coal share runs about 5 points higher, because it counts Okinawa (outside the nine areas, mostly coal) and Hokkaido before December 2026, and measures at the generator, where coal plants use more of their own output than gas plants. `;
     else if (M) note += `${esc(ymLabel(mKeys[0]))} to ${esc(ymLabel(lastM))}: ${esc(M.source)}. ` + (firstD ? `From ${esc(ymLabel(firstD.k))}: ${esc(G.meta.source || '')}. ` : '') + (M.note ? esc(M.note) + ' ' : '');
     else note += `${esc(G.meta.source || '')}. ` + (S.gArea.indexOf('JP-') === 0 ? 'METI\'s monthly statistics have no area split, so the areas start in April 2024; the Japan total goes back to April 2016. ' : '');
