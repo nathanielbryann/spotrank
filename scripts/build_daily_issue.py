@@ -481,6 +481,54 @@ def map_svg(mapdata, values, partial, title, tip_suffix, regions=None, vs=None, 
 
 
 # ---------------------------------------------------------------- issue
+# "Copy image": put the map's PNG (made at build time) on the clipboard; where a browser can't copy images, download it instead.
+COPY_JS = """async function copyImg(btn) {
+  const url = btn.dataset.img, text = btn.textContent;
+  const png = fetch(url).then(r => { if (!r.ok) throw new Error(r.status); return r.blob(); })
+                        .then(b => b.type === 'image/png' ? b : new Blob([b], { type: 'image/png' }));
+  try {
+    if (!navigator.clipboard || !window.ClipboardItem) throw new Error('no clipboard');
+    await navigator.clipboard.write([new ClipboardItem({ 'image/png': png })]);
+    btn.textContent = 'Copied';
+  } catch (e) {
+    try {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(await png); a.download = btn.dataset.name;
+      document.body.appendChild(a); a.click(); a.remove();
+      btn.textContent = 'Downloaded';
+    } catch (e2) { btn.textContent = 'Could not copy'; }
+  }
+  setTimeout(() => { btn.textContent = text; }, 1800);
+}"""
+SHOT_CSS = ("<style>body { background: #fff; } main { padding: 0; margin: 0; max-width: 860px; } "
+            "section { box-shadow: none; margin: 0; border-radius: 0; padding: 22px 24px 18px; } "
+            ".cap, .regrow, .copy { display: none !important; }</style>")
+
+
+def render_shots(doc, target, chrome):
+    """Save each map area (title, comparison line, map, colour scale) as a PNG: the desktop layout, 2x, white background."""
+    from PIL import Image, ImageChops
+    head = doc[:doc.index("<body>")].replace("</head>", SHOT_CSS + "\n</head>", 1)
+    script = doc[doc.index("<script>"):doc.index("</script>") + len("</script>")]
+    made = []
+    for key, part in re.findall(r"<!--shot:(\w+)-->(.*?)<!--/shot-->", doc, re.S):
+        with tempfile.TemporaryDirectory() as tmp:
+            page, png = os.path.join(tmp, "shot.html"), os.path.join(tmp, "shot.png")
+            with open(page, "w", encoding="utf-8") as f:
+                f.write(f"{head}<body><main><section>{part}</section></main>\n{script}\n</body></html>")
+            subprocess.run([chrome, "--headless=new", "--no-sandbox", "--disable-gpu", f"--user-data-dir={tmp}/profile", "--hide-scrollbars",
+                            "--force-device-scale-factor=2", "--window-size=860,2000", "--virtual-time-budget=8000",
+                            f"--screenshot={png}", "file://" + page], check=True, capture_output=True, timeout=180)
+            im = Image.open(png).convert("RGB")
+        box = ImageChops.difference(im, Image.new("RGB", im.size, (255, 255, 255))).getbbox()
+        im = im.crop((0, 0, im.width, min(im.height, box[3] + 36)))          # trim the empty space under the colour scale
+        name = f"map-{key}.png"
+        im.quantize(colors=256, method=Image.Quantize.FASTOCTREE).save(os.path.join(target, name), optimize=True)
+        print(f"wrote {name} ({im.width}x{im.height}, {os.path.getsize(os.path.join(target, name)) // 1024} KB)")
+        made.append(name)
+    return made
+
+
 def ranked(vals, n=5, rev=False):
     return sorted(vals.items(), key=lambda kv: kv[1], reverse=rev)[:n]
 
@@ -511,7 +559,7 @@ def build(D, out_dir, pdf, skip_done=False):
     if skip_done and os.path.exists(meta_path):
         with open(meta_path, encoding="utf-8") as f:
             done = json.load(f)
-        if done.get("zones", 0) >= len(today) and (not pdf or done.get("pdf")):
+        if done.get("zones", 0) >= len(today) and (not pdf or (done.get("pdf") and "images" in done)):   # issues before the map images get them once
             print(f"The issue for {D} is already built with {done['zones']} zones: left as it is.")
             return False
     Dd = date.fromisoformat(D)
@@ -662,6 +710,8 @@ def build(D, out_dir, pdf, skip_done=False):
     star = lambda part: (lambda z: "*" if z in part else "")   # noqa: E731
     li = lambda xs: "".join(f"<li>{html.escape(x)}</li>" for x in xs)   # noqa: E731
     pdf_name = f"european-spot-price-daily-{D}.pdf"
+    copy = lambda k: (f'<button type="button" class="copy" data-img="map-{k}.png" data-name="european-spot-price-{D}-{k}.png" '
+                      f'onclick="copyImg(this)">Copy image</button>' if pdf else "")   # noqa: E731  (the PNGs are made with the PDF)
     doc = f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -687,6 +737,9 @@ header {{ display: flex; flex-wrap: wrap; align-items: flex-end; justify-content
 .spoiler {{ background: #fff7e0; border: 1px solid #f0d58a; border-radius: 10px; padding: 8px 12px; font-size: 13.5px; margin-bottom: 14px; }}
 section {{ background: var(--surface); border-radius: 14px; padding: 18px 20px; margin-bottom: 14px; box-shadow: 0 1px 2px rgba(15,23,34,.06); }}
 h2 {{ font-family: var(--f-display); font-weight: 800; text-transform: uppercase; letter-spacing: .03em; font-size: 22px; line-height: 1; margin: 0 0 10px; }}
+h2 .copy {{ float: right; margin-left: 8px; font: 600 12.5px/1 var(--f-body); text-transform: none; letter-spacing: 0; color: var(--accent);
+  background: #fff; border: 1px solid var(--line); border-radius: 999px; padding: 6px 11px; cursor: pointer; }}
+h2 .copy:hover {{ border-color: var(--accent); }}
 .cmp {{ margin: -4px 0 8px; font-size: 12.5px; color: var(--ink-2); border-left: 3px solid var(--accent); padding: 1px 0 1px 8px; }}
 h2 small {{ font-family: var(--f-body); font-weight: 600; text-transform: none; letter-spacing: 0; font-size: 14px; color: var(--muted); margin-left: 6px; }}
 ul.find {{ margin: 0; padding-left: 18px; }} ul.find li {{ margin: 4px 0; }}
@@ -718,7 +771,7 @@ footer a {{ color: var(--muted); }}
 .map.small .nm, .map.small .tiny {{ display: none; }}
 @media (max-width: 640px) {{ .grid {{ grid-template-columns: 1fr; }} .regrow {{ display: grid; }} svg.map .rlab, svg.map .eu {{ display: none; }} .wordmark {{ font-size: 32px; }} section {{ padding: 14px; }} }}
 @page {{ size: A4; margin: 11mm; }}
-@media print {{ body {{ background: #fff; font-size: 11.5px; }} main {{ max-width: none; padding: 0; }} .actions, .spoiler {{ display: none; }}
+@media print {{ body {{ background: #fff; font-size: 11.5px; }} main {{ max-width: none; padding: 0; }} .actions, .spoiler, .copy {{ display: none; }}
   header {{ margin-bottom: 8px; }} .wordmark {{ font-size: 32px; }}
   section {{ box-shadow: none; border: 1px solid var(--line); break-inside: avoid; page-break-inside: avoid; padding: 10px 14px; margin-bottom: 8px; }}
   h2 {{ font-size: 18px; margin-bottom: 6px; }} .key ul.find li {{ font-size: 12.5px; }} ul.find li {{ margin: 2px 0; }}
@@ -739,9 +792,9 @@ footer a {{ color: var(--muted); }}
 <section class="key"><h2>Key findings</h2><ul class="find">{li(key)}</ul></section>
 
 
-<section class="today"><h2>Today <small>{nice_day(D, True)}, €/MWh</small></h2>
+<section class="today"><!--shot:today--><h2>{copy("today")}Today <small>{nice_day(D, True)}, €/MWh</small></h2>
 <p class="cmp">Changes are against yesterday ({WDAYS[(Dd - timedelta(days=1)).weekday()][:3]} {(Dd - timedelta(days=1)).day} {MONS[(Dd - timedelta(days=1)).month - 1]}).</p>
-{day_map}
+{day_map}<!--/shot-->
 <div class="grid">
 {table(cheap, "Cheapest")}
 {table(dear, "Most expensive")}
@@ -753,9 +806,9 @@ footer a {{ color: var(--muted); }}
 {('<p class="note">No price today for ' + ', '.join(missing) + '.</p>') if missing else ''}
 </section>
 
-<section class="month"><h2>{MONTHS[Dd.month - 1]} so far <small>1–{Dd.day} {MONTHS[Dd.month - 1]}, average €/MWh</small></h2>
+<section class="month"><!--shot:month--><h2>{copy("month")}{MONTHS[Dd.month - 1]} so far <small>1–{Dd.day} {MONTHS[Dd.month - 1]}, average €/MWh</small></h2>
 <p class="cmp">Changes are against the whole of {MONTHS[lm_end.month - 1]} (1–{lm_end.day} {MONS[lm_end.month - 1]} {lm_end.year}), the previous full month.</p>
-{mon_map}
+{mon_map}<!--/shot-->
 <div class="grid">
 {table(ranked(monr, 10), "Cheapest", extra=star(mon_part_r))}
 {table(ranked(monr, 10, rev=True), "Most expensive", extra=star(mon_part_r))}
@@ -765,9 +818,9 @@ footer a {{ color: var(--muted); }}
 <ul class="find" style="margin-top:12px">{li(mf)}</ul>
 </section>
 
-<section><h2>{Dd.year} so far <small>1 Jan–{nice_day(D)}, average €/MWh</small></h2>
+<section><!--shot:year--><h2>{copy("year")}{Dd.year} so far <small>1 Jan–{nice_day(D)}, average €/MWh</small></h2>
 <p class="cmp">Changes are against the whole of {Dd.year - 1} (1 Jan–31 Dec {Dd.year - 1}), the previous full year.</p>
-{yr_map}
+{yr_map}<!--/shot-->
 <div class="grid">
 {table(ranked(yrr, 10), "Cheapest", extra=star(yr_part_r))}
 {table(ranked(yrr, 10, rev=True), "Most expensive", extra=star(yr_part_r))}
@@ -796,6 +849,7 @@ function fitLabels() {{
   }});
 }}
 fitLabels(); addEventListener('resize', fitLabels); addEventListener('beforeprint', fitLabels);
+{COPY_JS}
 </script>
 </body>
 </html>
@@ -826,8 +880,9 @@ fitLabels(); addEventListener('resize', fitLabels); addEventListener('beforeprin
             if pages <= 3:
                 break
         print(f"wrote {out} ({os.path.getsize(out) // 1024} KB, {pages} pages, map {mh} mm)")
+        images = render_shots(doc, target, chrome)
     meta = dict(date=D, zones=len(today), countries=len({NAMES.get(z, (z, ""))[0] for z in today}),
-                pdf=pdf_name if pdf else None, headline=key[0] if key else "",
+                pdf=pdf_name if pdf else None, images=images if pdf else [], headline=key[0] if key else "",
                 built=datetime.now(ZoneInfo("Europe/Helsinki")).isoformat(timespec="minutes"))
     with open(meta_path, "w", encoding="utf-8") as f:
         json.dump(meta, f, ensure_ascii=False, indent=1)
