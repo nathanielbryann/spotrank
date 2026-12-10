@@ -296,6 +296,11 @@ spikes, Records, Generation and Fuel. €/MWh by default, with a local-currency 
     April 2024), nine areas plus a Japan total. Chubu's older months come in yearly ZIPs; Kyushu labels half-hours by
     their end. Hokkaido keeps only the last two days online, so its data (and its part of the total) starts when the
     daily run began collecting it. Solar and wind curtailment are stored as their own columns and shown apart.
+- **India** (zone `IN`, market `IEX`): the IEX day-ahead market clearing price, 96 fifteen-minute blocks, INR/MWh,
+  from 1 April 2022. IEX offers no data file, so `fetch_iex` in `scripts/fetch_apac.py` reads IEX's public market
+  snapshot page in a browser (Playwright, Chrome): a fresh page per month of history, the table one delivery day per
+  page. IEX's terms allow personal, non-commercial use; the site credits IEX. Not on the map yet. When day-ahead
+  market coupling goes live, Grid-India (the coupling operator) will publish one national price; switch to it then.
 - **Gas vs coal** (below the generation mix, for areas with both: Japan and its areas, the NEM and its regions, WA,
   New Zealand): gas and coal by month as a share of all generation (or GWh per day), over all the history there is
   (the period picker doesn't apply). `scripts/fetch_apac_gen_monthly.py` writes `site/data/apac_gen_monthly.json`

@@ -69,7 +69,7 @@
   function val(z, i, unit, kind = 'loc') { const v = D()[kind][z][i]; return (unit || S.unit) === 'eur' ? eurAt(z, v, i) : v; }
   const shortOf = z => D().meta[z].short;
   const nameOf = z => (z === 'JP-SYS' ? 'Japan system price' : D().meta[z].name);
-  const ctryOf = z => ({JP: 'Japan', AU: 'Australia', NZ: 'New Zealand', SG: 'Singapore'})[D().meta[z].country];
+  const ctryOf = z => ({JP: 'Japan', AU: 'Australia', NZ: 'New Zealand', SG: 'Singapore', IN: 'India'})[D().meta[z].country];
   function unitLabel(z, unit) { unit = unit || S.unit; if (unit === 'eur') return '€/MWh'; const m = D().meta[z]; return SYM[m.ccy] + (m.unit === 'JPY/kWh' ? '/kWh' : '/MWh'); }
   function fmtV(z, v, unit, dp) {
     unit = unit || S.unit;
@@ -172,7 +172,7 @@
       if (S.preset === 'custom' && S.from && S.to && S.from >= d.first && S.to <= d.last && S.from <= S.to) { /* keep */ }
       else { if (S.preset === 'custom') S.preset = '90d'; [S.from, S.to] = range(S.preset); }
     }
-    $('#ap-sub').textContent = 'Daily spot prices from JEPX, AEMO, the Electricity Authority (New Zealand) and EMC (Singapore), ' + fmtShortDay(d.first) + ' to ' + fmtShortDay(d.last) +
+    $('#ap-sub').textContent = 'Daily spot prices from JEPX, AEMO, the Electricity Authority (New Zealand), EMC (Singapore) and IEX (India, from April 2022), ' + fmtShortDay(d.first) + ' to ' + fmtShortDay(d.last) +
       '. Each market\'s own local day; euro at the ECB rate of each day. The period applies to every tab.';
     document.querySelectorAll('[data-ap-unit]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.apUnit === S.unit)));
     $('#ap-presets').innerHTML = PRE.map(([k, l]) => `<button type="button" data-ap-preset="${k}" aria-pressed="${S.preset === k}">${l}</button>`).join('');
