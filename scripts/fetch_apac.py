@@ -435,8 +435,23 @@ def iex_rows(pg):
     return out
 
 
+def iex_all_pages(pg):
+    """The table shows one delivery day per page: read each page, then the next, until the last."""
+    out = {}
+    for _ in range(40):
+        for d, v in iex_rows(pg).items():
+            out[d] = v
+        nxt = pg.locator("button[aria-label='Go to next page']")
+        if not nxt.count() or nxt.first.is_disabled():
+            break
+        nxt.first.click()
+        pg.wait_for_timeout(700)
+    return out
+
+
 def iex_choose(pg, option, start=None, end=None):
     """Pick a delivery period on the page (Yesterday, Last 31 Days, or -Select Range- with two dates) and update."""
+    pg.locator(".MuiSelect-select").nth(1).wait_for(timeout=60000)
     pg.locator(".MuiSelect-select").nth(1).click()
     pg.get_by_role("option", name=option, exact=True).click()
     pg.wait_for_timeout(800)
@@ -464,22 +479,16 @@ def fetch_iex(start, end):
         pg = b.new_context(user_agent=UA, viewport={"width": 1400, "height": 1000}).new_page()
         pg.goto(IEX_PAGE, wait_until="networkidle", timeout=90000)
         pg.wait_for_timeout(3000)
-        today = datetime.now(ZoneInfo("Asia/Kolkata")).date()
         chunks = []
-        if (today - start).days <= 30:
-            chunks.append(("Last 31 Days", None, None))
-        else:
-            a = start
-            while a <= end:
-                z = min(end, a + timedelta(days=30))
-                chunks.append(("-Select Range-", a, z))
-                a = z + timedelta(days=1)
-        if end > today:
-            chunks.append(("Tomorrow", None, None))
+        a = start
+        while a <= end:
+            z = min(end, a + timedelta(days=30))
+            chunks.append(("-Select Range-", a, z))
+            a = z + timedelta(days=1)
         for opt, a, z in chunks:
             try:
                 iex_choose(pg, opt, a, z)
-                got = iex_rows(pg)
+                got = iex_all_pages(pg)
             except Exception as e:  # noqa
                 note(f"  IEX {opt} {a or ''}–{z or ''}: {type(e).__name__} {str(e)[:120]}")
                 continue
