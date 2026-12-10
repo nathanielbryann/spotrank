@@ -1,8 +1,4 @@
-# APAC source check 2026-12-10 18:37 UTC
-- selects: 2, texts ['15-Min-Block', 'Today']
-- tr: 102, tbody tr: 100, td in row 1: ['11-12-2026', '1', '00:00 - 00:15', '14803.20', '13551.10', '6173.44', '6173.44', '4185.61']
-- th in row 1: ['11-12-2026', '1', '00:00 - 00:15', '14803.20', '13551.10', '6173.44', '6173.44', '4185.61']
-- options: ['Yesterday', 'Today', 'Tomorrow', 'Last 8 Days', 'Last 31 Days', '-Select Range-']
-- inputs after range: [(None, 'ONE_FOURTH_HOUR', 'MuiSelect-nativeInput mui-1k3x8v3'), (None, 'SELECT_RANGE', 'MuiSelect-nativeInput mui-1k3x8v3'), ('DD-MM-YYYY', '', 'MuiInputBase-input MuiOutlinedInput-input MuiInputBase-inputAdornedEnd mui-w1jawv'), ('DD-MM-YYYY', '', 'MuiInputBase-input MuiOutlinedInput-input MuiInputBase-inputAdornedEnd mui-w1jawv'), (None, None, 'PrivateSwitchBase-input mui-1m9pwf3')]
-- after Last 31 Days: tr 222; rows parsed {'2026-11-11': 96}
-  pagination? ['1–1 of 31']
+# APAC source check 2026-12-10 18:38 UTC
+- 2026-11-30 to 2026-12-11: 12 days; first ['2026-11-30'] [(4618.673, 1326.38, 10000.0, 0.0)]; last ['2026-12-11'] [(6254.2869, 2168.86, 10000.0, 0.0)]
+- 2022-04-01 to 2022-04-20: 20 days; first ['2022-04-01'] [(13764.0164, 4200.68, 20000.0, 0.0)]; last ['2022-04-20'] [(11444.1293, 8000.4, 12000.0, 0.0)]
+- notes: 
