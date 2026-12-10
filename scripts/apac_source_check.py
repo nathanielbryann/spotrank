@@ -1831,10 +1831,46 @@ def iextest():
         log(f"- {a} to {z}: {len(ks)} days; first {ks[:1]} {[out[k]['IN'] for k in ks[:1]]}; last {ks[-1:]} {[out[k]['IN'] for k in ks[-1:]]}")
     log("- notes: " + " | ".join(A.SUMMARY[-10:]))
 
+
+def iexdebug():
+    """What the IEX page looks like at each step of fetch_iex."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import fetch_apac as A
+    from playwright.sync_api import sync_playwright
+    with sync_playwright() as p:
+        b = p.chromium.launch(channel="chrome", headless=True)
+        pg = b.new_context(user_agent=A.UA, viewport={"width": 1400, "height": 1000}).new_page()
+        pg.goto(A.IEX_PAGE, wait_until="networkidle", timeout=90000)
+        pg.wait_for_timeout(3000)
+        log(f"- selects: {pg.locator('.MuiSelect-select').count()}, texts {pg.locator('.MuiSelect-select').all_inner_texts()}")
+        log(f"- tr: {pg.locator('table tr').count()}, tbody tr: {pg.locator('table tbody tr').count()}, td in row 1: {pg.locator('table tbody tr').first.locator('td').all_inner_texts() if pg.locator('table tbody tr').count() else '-'}")
+        log(f"- th in row 1: {pg.locator('table tr').nth(1).locator('th, td').all_inner_texts() if pg.locator('table tr').count() > 1 else '-'}")
+        pg.screenshot(path="diagnostics/apac/iex_1.png", full_page=False)
+        try:
+            pg.locator(".MuiSelect-select").nth(1).click()
+            pg.wait_for_timeout(800)
+            log(f"- options: {pg.get_by_role('option').all_inner_texts()}")
+            pg.get_by_role("option", name="-Select Range-", exact=True).click()
+            pg.wait_for_timeout(1500)
+            pg.screenshot(path="diagnostics/apac/iex_2.png", full_page=False)
+            ins = pg.locator("input:not([type=hidden])")
+            log(f"- inputs after range: {[(ins.nth(i).get_attribute('placeholder'), ins.nth(i).get_attribute('value'), ins.nth(i).get_attribute('class')) for i in range(min(ins.count(), 10))]}")
+        except Exception as e:  # noqa
+            log(f"- range: {type(e).__name__} {str(e)[:200]}")
+        try:
+            pg.keyboard.press("Escape")
+            A.iex_choose(pg, "Last 31 Days")
+            log(f"- after Last 31 Days: tr {pg.locator('table tr').count()}; rows parsed { {k: len(v) for k, v in A.iex_rows(pg).items()} }")
+            log(f"  pagination? {pg.locator('.MuiTablePagination-root, [class*=pagination]').all_inner_texts()[:3]}")
+            pg.screenshot(path="diagnostics/apac/iex_3.png", full_page=False)
+        except Exception as e:  # noqa
+            log(f"- last31: {type(e).__name__} {str(e)[:200]}")
+        b.close()
+
 def main():
     log(f"# APAC source check {datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC")
     which = sys.argv[1] if len(sys.argv) > 1 else "gen"
-    fns = {"gen": (jkm, gen_nem, gen_wem, gen_nz, gen_sg), "prices": (jepx, nem, wem, nz, sg, ecb), "nemscada": (nem_scada,), "wafac": (wa_fac,), "wadpv": (wa_dpv,), "china": (cn_discover, cn_sites), "chinatwo": (cn_explore,), "chinathree": (cn_stategrid,), "jkmmodes": (jkm_modes,), "jpgen": (jp_gen,), "jpgentwo": (jp_gen2,), "jpgenthree": (jp_gen3,), "jpgenfour": (jp_gen4,), "jpgenfive": (jp_gen5,), "jpdebug": (jp_debug,), "jpkansai": (jp_kansai,), "newc": (newc,), "longhist": (longhist,), "longhisttwo": (longhist2,), "fixmonthly": (fixmonthly,), "metidebug": (metidebug,), "india": (india,), "indiatwo": (indiatwo,), "iex": (iex,), "iextest": (iextest,)}[which]
+    fns = {"gen": (jkm, gen_nem, gen_wem, gen_nz, gen_sg), "prices": (jepx, nem, wem, nz, sg, ecb), "nemscada": (nem_scada,), "wafac": (wa_fac,), "wadpv": (wa_dpv,), "china": (cn_discover, cn_sites), "chinatwo": (cn_explore,), "chinathree": (cn_stategrid,), "jkmmodes": (jkm_modes,), "jpgen": (jp_gen,), "jpgentwo": (jp_gen2,), "jpgenthree": (jp_gen3,), "jpgenfour": (jp_gen4,), "jpgenfive": (jp_gen5,), "jpdebug": (jp_debug,), "jpkansai": (jp_kansai,), "newc": (newc,), "longhist": (longhist,), "longhisttwo": (longhist2,), "fixmonthly": (fixmonthly,), "metidebug": (metidebug,), "india": (india,), "indiatwo": (indiatwo,), "iex": (iex,), "iextest": (iextest,), "iexdebug": (iexdebug,)}[which]
     for fn in fns:
         try:
             fn()
