@@ -32,10 +32,11 @@ SITE = os.path.join(HERE, "..", "site")
 DATA = os.path.join(SITE, "data")
 SITE_URL = "https://nathanielbryann.github.io/spotrank/"
 PARTIAL = 0.9
-SYM = {"JPY": "¥", "AUD": "A$", "NZD": "NZ$", "SGD": "S$"}
+SYM = {"JPY": "¥", "AUD": "A$", "NZD": "NZ$", "SGD": "S$", "INR": "₹"}
 NEM = ["AU-QLD", "AU-NSW", "AU-VIC", "AU-SA", "AU-TAS"]
 JP_AREAS = ["JP-HKD", "JP-THK", "JP-TKY", "JP-CHB", "JP-HKR", "JP-KNS", "JP-CGK", "JP-SKK", "JP-KYS"]
-COUNTRY = {"JP": "Japan", "AU": "Australia", "NZ": "New Zealand", "SG": "Singapore"}
+COUNTRY = {"JP": "Japan", "AU": "Australia", "NZ": "New Zealand", "SG": "Singapore", "IN": "India"}
+IEX_CAP = 10000   # INR/MWh, the day-ahead price ceiling
 
 # composite map: where each panel goes on the canvas (x, y, scale), and label positions in panel units
 # Singapore sits above Australia and New Zealand, as on a globe; Japan is on the left
@@ -285,6 +286,20 @@ def finding_sg(D, prev):
     return s + "."
 
 
+def finding_in(D, prev):
+    L = D_.L[D]
+    if "IN" not in L:
+        return None
+    s = f"India's IEX day-ahead price averaged {loc('IN', L['IN'])}"
+    if prev and "IN" in D_.L.get(prev, {}):
+        s += f" ({loc_signed('IN', L['IN'] - D_.L[prev]['IN'])} on the day before)"
+    hi, lo = D_.HI[D]["IN"], D_.LO[D]["IN"]
+    s += f", from {loc('IN', lo)} to {loc('IN', hi)} across its 15-minute blocks"
+    if hi >= IEX_CAP:
+        s += f", touching the ₹{IEX_CAP:,}/MWh price ceiling"
+    return s + "."
+
+
 def finding_wa(D, E):
     L = D_.L[D]
     if "AU-WA" not in L:
@@ -368,7 +383,8 @@ def box_svg(x, y, title, value, ch, sub, dark=False, ax="center", ay="center"):
 
 def map_svg(mapdata, values, partial, title, tip, boxes):
     """One canvas: Japan on the left; Singapore (inset) above Australia, New Zealand (inset) to Australia's south-east."""
-    ramp, bucket, b0, step, nb = colour_scale(list(values.values()))
+    on_map = {z for p in mapdata["panels"].values() for z in p["zones"]}
+    ramp, bucket, b0, step, nb = colour_scale([v for z, v in values.items() if z in on_map])   # India isn't on the map yet
     W, H = CANVAS
     s = [f'<svg class="map" viewBox="0 0 {W} {H}" role="img" aria-label="{html.escape(title)}">']
     P = mapdata["panels"]
@@ -436,11 +452,11 @@ def all_zones_table(D, E, prev, R):
                     f'<td class="num">{loc(z, HI[z]).rsplit("/", 1)[0]}</td><td class="num">{NEG[z] * 100:.0f}%</td></tr>')
         if z == "NZ-SI" and nz_row:
             rows.append(nz_row)
-    rates = " · ".join(f"{c} {R[c][1]:,.2f}" for c in ("JPY", "AUD", "NZD", "SGD") if c in R)
+    rates = " · ".join(f"{c} {R[c][1]:,.2f}" for c in ("JPY", "AUD", "NZD", "SGD", "INR") if R.get(c))
     return (f'<div class="tscroll"><table class="all"><thead><tr><th>Zone</th><th class="num">Local</th><th class="num">€/MWh</th>'
             f'<th class="num"><span class="lg">vs day before</span><span class="sm">±day</span></th>'
             f'<th class="num">Low</th><th class="num">High</th><th class="num">&lt;0</th></tr></thead><tbody>{"".join(rows)}</tbody></table></div>'
-            f'<p class="tnote">Low and high: the day\'s cheapest and dearest interval (5 minutes in the NEM, 30 minutes elsewhere), in local currency. '
+            f'<p class="tnote">Low and high: the day\'s cheapest and dearest interval (5 minutes in the NEM, 15 minutes in India, 30 minutes elsewhere), in local currency. '
             f'&lt;0: share of intervals with a negative price. Euro at the ECB reference rate of {nice_day(R["JPY"][0], True)} (per euro: {rates}).</p>')
 
 
@@ -472,7 +488,7 @@ def build(D, out_dir, pdf, skip_done=False):
     if prev not in D_.L:
         prev = None
     E = D_.eur_day(D)
-    R = {c: D_.rate(c, D) for c in ("JPY", "AUD", "NZD", "SGD")}
+    R = {c: D_.rate(c, D) for c in ("JPY", "AUD", "NZD", "SGD", "INR")}
     status = D_.status.get(D, {})
 
     # ---- the day
@@ -497,6 +513,7 @@ def build(D, out_dir, pdf, skip_done=False):
     nem = finding_nem(D)
     nz = finding_nz(D, E)
     sg = finding_sg(D, prev)
+    ind = finding_in(D, prev)
     wa = finding_wa(D, E)
     streaks = []
     for pick, word in ((min, "cheapest"), (max, "most expensive")):
@@ -505,7 +522,7 @@ def build(D, out_dir, pdf, skip_done=False):
             streaks.append(f"{label(z)} is the region's {word} zone for the {ordinal(n)} day running.")
     key = [findings[0]] + [x for x in (rec, big, jp, nem[0] if nem else None, sg) if x]
     key = list(dict.fromkeys(key))[:5]
-    rest = [x for x in [jp, *nem, nz, wa, sg, *streaks, big, rec] if x and x not in key]
+    rest = [x for x in [jp, *nem, nz, wa, sg, ind, *streaks, big, rec] if x and x not in key]
     rest = list(dict.fromkeys(rest))
 
     # Japan: the days its auction has already cleared
@@ -553,6 +570,8 @@ def build(D, out_dir, pdf, skip_done=False):
             bits.append(f"New Zealand {eur(nzv)} (all nodes)")
         if "SG" in vals:
             bits.append(f"Singapore {eur(vals['SG'])}")
+        if "IN" in vals:
+            bits.append(f"India {eur(vals['IN'])}")
         if bits:
             f.append("Market by market: " + ", ".join(bits) + ". (NEM: simple average of its five regions.)")
         return f
@@ -756,13 +775,13 @@ footer a {{ color: var(--muted); }}
 <footer>
 <p><b>Method.</b> A day's price is the simple average of all its market intervals over the market's local calendar day: JEPX 48 half-hours (Japan time);
 NEM regional reference price, 288 five-minute intervals (market time, AEST, UTC+10; an interval belongs to the day it starts in); WEM Reference Trading Price, 48 half-hours (Perth time);
-New Zealand final or interim energy prices at Otahuhu (OTA2201) and Benmore (BEN2201), every trading period of the New Zealand day; Singapore's USEP, 48 half-hours.
+New Zealand final or interim energy prices at Otahuhu (OTA2201) and Benmore (BEN2201), every trading period of the New Zealand day; Singapore's USEP, 48 half-hours; India's IEX day-ahead market clearing price, 96 fifteen-minute blocks (India time). India is not on the map yet.
 A day counts only when every interval has a price. Euro values use the ECB euro reference rate, the latest on or before the day. Month and year figures average the daily prices
 in local currency and convert both periods at the issue day's rate; an asterisk marks an average on fewer than 90% of the period's days. NEM average: simple mean of its five regions. New Zealand average: the mean of every node's trading-period prices for the day, the national figure the Electricity Authority quotes in its monitoring reports.
 Japan's map areas are groups of prefectures (approximate: Shizuoka is drawn as Chubu, Fukui as Hokuriku); Western Australia is coloured as a whole though the WEM serves its south-west.
 Findings are generated by fixed rules from the same data.</p>
 <p><b>Sources.</b> Japan: Japan Electric Power Exchange (JEPX), spot market data. Australia: AEMO, aggregated price and demand data (NEM) and Reference Trading Price (WEM), used under AEMO's copyright permissions.
-New Zealand: www.emi.ea.govt.nz provided by the Electricity Authority (New Zealand), CC BY 4.0. Singapore: Energy Market Company (EMC), NEMS prices.
+New Zealand: www.emi.ea.govt.nz provided by the Electricity Authority (New Zealand), CC BY 4.0. Singapore: Energy Market Company (EMC), NEMS prices. India: data courtesy of Indian Energy Exchange (IEX), day-ahead market.
 Exchange rates: European Central Bank. Maps: Natural Earth; Singapore's outline from geoBoundaries (URA Master Plan 2014, data.gov.sg, ODbL).</p>
 </footer>
 </main>

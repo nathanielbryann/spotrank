@@ -7,10 +7,10 @@
   const AP = {state: 'idle', D: null, MAP: null, el: null};
   const PRE = [['30d', 'Last 30 days'], ['90d', 'Last 90 days'], ['mtd', 'This month'], ['lm', 'Last month'], ['ytd', 'Year to date'], ['ly', 'Last year'], ['12m', 'Last 12 months'], ['all', 'All']];
   const TABS = [['prices', 'Prices'], ['spreads', 'Spreads'], ['neg', 'Negative prices & spikes'], ['records', 'Records'], ['gen', 'Generation'], ['fuel', 'Fuel & CO2']];
-  const SYM = {JPY: '¥', AUD: 'A$', NZD: 'NZ$', SGD: 'S$'};
+  const SYM = {JPY: '¥', AUD: 'A$', NZD: 'NZ$', SGD: 'S$', INR: '₹'};
   const GROUPS = [['Japan', ['JP-SYS', 'JP-HKD', 'JP-THK', 'JP-TKY', 'JP-CHB', 'JP-HKR', 'JP-KNS', 'JP-CGK', 'JP-SKK', 'JP-KYS']],
                   ['Australia', ['AU-QLD', 'AU-NSW', 'AU-VIC', 'AU-SA', 'AU-TAS', 'AU-WA']],
-                  ['New Zealand', ['NZ-NI', 'NZ-SI', 'NZ-AVG']], ['Singapore', ['SG']]];
+                  ['New Zealand', ['NZ-NI', 'NZ-SI', 'NZ-AVG']], ['Singapore', ['SG']], ['India', ['IN']]];
   const NEM = ['AU-QLD', 'AU-NSW', 'AU-VIC', 'AU-SA', 'AU-TAS'];
   const PAIRS = [   // [a, b, market, note]
     ['JP-HKD', 'JP-THK', 'JP', 'Hokkaido–Honshu link'], ['JP-THK', 'JP-TKY', 'JP', ''], ['JP-TKY', 'JP-CHB', 'JP', '50/60 Hz converters'],
@@ -22,7 +22,7 @@
   // exactly the same price whenever they're coupled, so any gap means a split in at least one half-hour; NEM regions
   // and New Zealand's nodes always differ a little (losses), so they need a real gap
   const SPLIT = {JP: 0.005, AU: 10, NZ: 10};
-  const SPIKE = {JPY: 50, AUD: 1000, NZD: 1000, SGD: 1000};   // local units (JPY per kWh, others per MWh)
+  const SPIKE = {JPY: 50, AUD: 1000, NZD: 1000, SGD: 1000, INR: 10000};   // India: a block at the ₹10,000/MWh ceiling   // local units (JPY per kWh, others per MWh)
   const RAMP9 = ['#1a9850', '#66bd63', '#a6d96a', '#d9ef8b', '#ffffbf', '#fee08b', '#fdae61', '#f46d43', '#d73027'];
   // the newsletter's map layout: canvas units, panels placed at their own scale
   const CANVAS = [1270, 640];   // Singapore above Australia and New Zealand
@@ -54,7 +54,7 @@
     });
     // ECB rate per day: the latest on or before it (before the first, the first)
     const fxd = Object.keys(ds.fx || {}).sort(), rate = {};
-    for (const c of ['JPY', 'AUD', 'NZD', 'SGD']) {
+    for (const c of ['JPY', 'AUD', 'NZD', 'SGD', 'INR']) {
       const a = arr(); let k = 0, cur = null;
       const first = fxd.find(d => ds.fx[d][c] !== undefined); if (first) cur = ds.fx[first][c];
       dates.forEach((d, i) => { while (k < fxd.length && fxd[k] <= d) { if (ds.fx[fxd[k]][c] !== undefined) cur = ds.fx[fxd[k]][c]; k++; } a[i] = cur; });
@@ -258,7 +258,7 @@
     const pe = {}; d.real.forEach(z => { const a = avgZ(z, S.from, S.to, 'eur'); if (a) pe[z] = a; });
     $('#ap-map-sub').textContent = fmtShortDay(S.from) + ' – ' + fmtShortDay(S.to) + ', average €/MWh (each day at its own ECB rate). Hover a zone for its local price.';
     $('#ap-map').innerHTML = mapSvg(Object.fromEntries(Object.entries(pe).map(([z, a]) => [z, a.avg])), z => { const a = avgZ(z, S.from, S.to, 'loc'); return a ? fmtV(z, a.avg, 'loc') + ' average' : ''; }) +
-      chips([['JAPAN · SYSTEM PRICE', pe['JP-SYS']], ['NEM AVERAGE', nemAvg(pe)], ['NZ AVERAGE', avgZ('NZ-AVG', S.from, S.to, 'eur')], ['SINGAPORE · USEP', pe['SG']]]);
+      chips([['JAPAN · SYSTEM PRICE', pe['JP-SYS']], ['NEM AVERAGE', nemAvg(pe)], ['NZ AVERAGE', avgZ('NZ-AVG', S.from, S.to, 'eur')], ['SINGAPORE · USEP', pe['SG']], ['INDIA · IEX', pe['IN']]]);
     fitMap();
     // table
     const rows = d.zones.map(z => ({z, a: avgZ(z, S.from, S.to)})).filter(o => o.a);
@@ -291,7 +291,7 @@
   function ink(hex) { const n = parseInt(hex.slice(1), 16), c = [n >> 16, (n >> 8) & 255, n & 255].map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2] > 0.3 ? '#0f1722' : '#ffffff'; }
   function mapSvg(values, tip) {
     const M = AP.MAP; if (!M || !Object.keys(values).length) return '<p class="map-msg">No prices for this period.</p>';
-    const sc = scale(Object.values(values)), P = M.panels;
+    const P = M.panels, onMap = new Set(Object.values(P).flatMap(p => Object.keys(p.zones))), sc = scale(Object.entries(values).filter(([z]) => onMap.has(z)).map(([, v]) => v));
     let s = `<svg class="ap-map" viewBox="0 0 ${CANVAS[0]} ${CANVAS[1]}" role="img" aria-label="Average prices by zone">`;
     for (const key of ['JP', 'AU', 'NZ', 'SG']) {
       const [x0, y0, k] = PLACE[key], vb = P[key].viewBox;

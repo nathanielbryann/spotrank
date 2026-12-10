@@ -477,8 +477,6 @@ def fetch_iex(start, end):
     with sync_playwright() as p:
         b = p.chromium.launch(channel="chrome", headless=True)
         pg = b.new_context(user_agent=UA, viewport={"width": 1400, "height": 1000}).new_page()
-        pg.goto(IEX_PAGE, wait_until="networkidle", timeout=90000)
-        pg.wait_for_timeout(3000)
         chunks = []
         a = start
         while a <= end:
@@ -486,7 +484,9 @@ def fetch_iex(start, end):
             chunks.append(("-Select Range-", a, z))
             a = z + timedelta(days=1)
         for opt, a, z in chunks:
-            try:
+            try:   # a fresh page each time: the table keeps its page number from the last request
+                pg.goto(IEX_PAGE, wait_until="networkidle", timeout=90000)
+                pg.wait_for_timeout(3000)
                 iex_choose(pg, opt, a, z)
                 got = iex_all_pages(pg)
             except Exception as e:  # noqa
