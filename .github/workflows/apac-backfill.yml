@@ -35,8 +35,9 @@ jobs:
         run: |
           FROM="$(sed -n 's/^from=//p' .github/apac-backfill.txt | head -1)"
           MARKETS="$(sed -n 's/^markets=//p' .github/apac-backfill.txt | head -1)"
+          TO="$(sed -n 's/^to=//p' .github/apac-backfill.txt | head -1)"
           if [ "$MARKETS" != "none" ]; then
-            python scripts/fetch_apac.py --from "${FROM:-2024-01-01}" --markets "${MARKETS:-JEPX,NEM,WEM,NZEM,NEMS}"
+            python scripts/fetch_apac.py --from "${FROM:-2024-01-01}" ${TO:+--to "$TO"} --markets "${MARKETS:-JEPX,NEM,WEM,NZEM,NEMS}"
           fi
           GEN="$(sed -n 's/^gen=//p' .github/apac-backfill.txt | head -1)"
           GEN_AREAS="$(sed -n 's/^gen_areas=//p' .github/apac-backfill.txt | head -1)"
