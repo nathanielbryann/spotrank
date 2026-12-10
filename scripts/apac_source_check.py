@@ -1819,10 +1819,22 @@ def iex():
             log(f"  export: {type(e).__name__} {str(e)[:120]}")
         b.close()
 
+
+def iextest():
+    """fetch_apac.fetch_iex on the daily window and on a month of history."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import fetch_apac as A
+    from datetime import date as _d, timedelta as _td
+    for a, z in ((_d.today() - _td(days=10), _d.today() + _td(days=1)), (_d(2022, 4, 1), _d(2022, 4, 20))):
+        out, _ = A.fetch_iex(a, z)
+        ks = sorted(out)
+        log(f"- {a} to {z}: {len(ks)} days; first {ks[:1]} {[out[k]['IN'] for k in ks[:1]]}; last {ks[-1:]} {[out[k]['IN'] for k in ks[-1:]]}")
+    log("- notes: " + " | ".join(A.SUMMARY[-10:]))
+
 def main():
     log(f"# APAC source check {datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC")
     which = sys.argv[1] if len(sys.argv) > 1 else "gen"
-    fns = {"gen": (jkm, gen_nem, gen_wem, gen_nz, gen_sg), "prices": (jepx, nem, wem, nz, sg, ecb), "nemscada": (nem_scada,), "wafac": (wa_fac,), "wadpv": (wa_dpv,), "china": (cn_discover, cn_sites), "chinatwo": (cn_explore,), "chinathree": (cn_stategrid,), "jkmmodes": (jkm_modes,), "jpgen": (jp_gen,), "jpgentwo": (jp_gen2,), "jpgenthree": (jp_gen3,), "jpgenfour": (jp_gen4,), "jpgenfive": (jp_gen5,), "jpdebug": (jp_debug,), "jpkansai": (jp_kansai,), "newc": (newc,), "longhist": (longhist,), "longhisttwo": (longhist2,), "fixmonthly": (fixmonthly,), "metidebug": (metidebug,), "india": (india,), "indiatwo": (indiatwo,), "iex": (iex,)}[which]
+    fns = {"gen": (jkm, gen_nem, gen_wem, gen_nz, gen_sg), "prices": (jepx, nem, wem, nz, sg, ecb), "nemscada": (nem_scada,), "wafac": (wa_fac,), "wadpv": (wa_dpv,), "china": (cn_discover, cn_sites), "chinatwo": (cn_explore,), "chinathree": (cn_stategrid,), "jkmmodes": (jkm_modes,), "jpgen": (jp_gen,), "jpgentwo": (jp_gen2,), "jpgenthree": (jp_gen3,), "jpgenfour": (jp_gen4,), "jpgenfive": (jp_gen5,), "jpdebug": (jp_debug,), "jpkansai": (jp_kansai,), "newc": (newc,), "longhist": (longhist,), "longhisttwo": (longhist2,), "fixmonthly": (fixmonthly,), "metidebug": (metidebug,), "india": (india,), "indiatwo": (indiatwo,), "iex": (iex,), "iextest": (iextest,)}[which]
     for fn in fns:
         try:
             fn()

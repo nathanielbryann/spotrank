@@ -16,7 +16,10 @@ lowest and highest interval price and the share of intervals below zero. Sources
   the national figure the Authority quotes in its weekly market monitoring reports.
 - Singapore, EMC (NEMS): Uniform Singapore Energy Price (USEP), 48 half-hours, SGD/MWh. Final prices come
   six business days after the trading day; until then the day uses EMC's real-time (provisional) prices.
-- ECB euro reference rates for JPY, AUD, NZD and SGD (conversion is done by the issue builder).
+- India, IEX day-ahead market: market clearing price, 96 fifteen-minute blocks, INR/MWh, read in a browser from IEX's
+  public market snapshot page (no data file is offered); IEX has about 99% of India's day-ahead volume. A month
+  per page view for history, the last 31 days in the daily run. Personal, non-commercial use, attributed to IEX.
+- ECB euro reference rates for JPY, AUD, NZD, SGD and INR (conversion is done by the issue builder).
 
     python scripts/fetch_apac.py                       # recent days for every market (the daily run)
     python scripts/fetch_apac.py --from 2022-01-01     # backfill
@@ -67,6 +70,7 @@ ZONES = [
     ("NZ-NI", "North Island (Otahuhu)", "NZ North", "NZEM", "NZD", "NZD/MWh", "NZ"),
     ("NZ-SI", "South Island (Benmore)", "NZ South", "NZEM", "NZD", "NZD/MWh", "NZ"),
     ("SG", "Singapore (USEP)", "Singapore", "NEMS", "SGD", "SGD/MWh", "SG"),
+    ("IN", "India (IEX day-ahead)", "India", "IEX", "INR", "INR/MWh", "IN"),
 ]
 ZID = [z[0] for z in ZONES]
 MARKETS = {
@@ -85,6 +89,9 @@ MARKETS = {
     "NEMS": {"name": "National Electricity Market of Singapore", "tz": "Asia/Singapore", "kind": "real-time",
              "interval": "30 min", "source": "Energy Market Company (EMC), NEMS prices",
              "url": "https://www.nems.emcsg.com/nems-prices"},
+    "IEX": {"name": "IEX day-ahead market (India)", "tz": "Asia/Kolkata", "kind": "day-ahead auction",
+            "interval": "15 min", "source": "Indian Energy Exchange (IEX), day-ahead market snapshot, market clearing price; data courtesy of IEX",
+            "url": "https://www.iexindia.com/market-data/day-ahead-market/market-snapshot"},
 }
 NEM_REGIONS = {"QLD1": "AU-QLD", "NSW1": "AU-NSW", "VIC1": "AU-VIC", "SA1": "AU-SA", "TAS1": "AU-TAS"}
 NZ_NODES = {"OTA2201": "NZ-NI", "BEN2201": "NZ-SI"}
@@ -94,7 +101,9 @@ WEM_FROM = date(2023, 10, 1)   # Reference Trading Price starts with the market 
 NZ_BLOB = "https://emidatasets.blob.core.windows.net/publicdata"
 NZ_PREFIX = "Datasets/Wholesale/DispatchAndPricing/FinalEnergyPrices/"
 EMC = "https://www.nems.emcsg.com"
-ECB = "https://data-api.ecb.europa.eu/service/data/EXR/D.JPY+AUD+NZD+SGD.EUR.SP00.A"
+ECB = "https://data-api.ecb.europa.eu/service/data/EXR/D.JPY+AUD+NZD+SGD+INR.EUR.SP00.A"
+IEX_PAGE = "https://www.iexindia.com/market-data/day-ahead-market/market-snapshot"
+IEX_FROM = date(2022, 4, 1)   # 15-minute blocks from this delivery day
 SUMMARY = []
 
 
@@ -404,6 +413,89 @@ def fetch_sg(start, end):
     return out, statuses, extra
 
 
+# ---------------------------------------------------------------- IEX (India)
+def iex_rows(pg):
+    """{day: [96 MCP values]} from the snapshot table on the page. The first row of a day carries the date
+    (DD-MM-YYYY) and the hour; the rest of its rows carry only the block; summary rows (Min/Max/Avg) are skipped."""
+    out, cur = defaultdict(list), None
+    for tr in pg.locator("table tbody tr").all():
+        cells = [c.strip() for c in tr.locator("td").all_inner_texts()]
+        if not cells:
+            continue
+        if re.fullmatch(r"\d{2}-\d{2}-\d{4}", cells[0]):
+            if not re.search(r"\d{2}:\d{2}\s*-\s*\d{2}:\d{2}", " ".join(cells[1:3])):
+                continue   # a summary row
+            cur = f"{cells[0][6:10]}-{cells[0][3:5]}-{cells[0][0:2]}"
+        if cur is None or not any(re.fullmatch(r"\d{2}:\d{2}\s*-\s*\d{2}:\d{2}", c) for c in cells[:3]):
+            continue
+        try:
+            out[cur].append(float(cells[-1].replace(",", "")))
+        except ValueError:
+            pass
+    return out
+
+
+def iex_choose(pg, option, start=None, end=None):
+    """Pick a delivery period on the page (Yesterday, Last 31 Days, or -Select Range- with two dates) and update."""
+    pg.locator(".MuiSelect-select").nth(1).click()
+    pg.get_by_role("option", name=option, exact=True).click()
+    pg.wait_for_timeout(800)
+    if start:
+        boxes = pg.locator("input[placeholder*='DD'], input[placeholder*='dd']")
+        for i, d in enumerate((start, end)):
+            b = boxes.nth(i)
+            b.click()
+            b.press("Control+a")
+            b.type(d.strftime("%d%m%Y"), delay=40)
+        pg.wait_for_timeout(500)
+    pg.get_by_text("Update Report", exact=True).first.click()
+    pg.wait_for_load_state("networkidle", timeout=60000)
+    pg.wait_for_timeout(2500)
+
+
+def fetch_iex(start, end):
+    """IEX day-ahead market clearing price (INR/MWh), 96 blocks a day, read from IEX's public market snapshot page
+    in a browser (IEX offers no data file). One page view per request; the history goes a month at a time."""
+    from playwright.sync_api import sync_playwright
+    start, end = max(start, IEX_FROM), min(end, datetime.now(ZoneInfo("Asia/Kolkata")).date() + timedelta(days=1))
+    out = {}
+    with sync_playwright() as p:
+        b = p.chromium.launch(channel="chrome", headless=True)
+        pg = b.new_context(user_agent=UA, viewport={"width": 1400, "height": 1000}).new_page()
+        pg.goto(IEX_PAGE, wait_until="networkidle", timeout=90000)
+        pg.wait_for_timeout(3000)
+        today = datetime.now(ZoneInfo("Asia/Kolkata")).date()
+        chunks = []
+        if (today - start).days <= 30:
+            chunks.append(("Last 31 Days", None, None))
+        else:
+            a = start
+            while a <= end:
+                z = min(end, a + timedelta(days=30))
+                chunks.append(("-Select Range-", a, z))
+                a = z + timedelta(days=1)
+        if end > today:
+            chunks.append(("Tomorrow", None, None))
+        for opt, a, z in chunks:
+            try:
+                iex_choose(pg, opt, a, z)
+                got = iex_rows(pg)
+            except Exception as e:  # noqa
+                note(f"  IEX {opt} {a or ''}–{z or ''}: {type(e).__name__} {str(e)[:120]}")
+                continue
+            n = 0
+            for d, v in got.items():
+                if start.isoformat() <= d <= end.isoformat() and len(v) == 96:
+                    out.setdefault(d, {})["IN"] = day_stats(v)
+                    n += 1
+                elif len(v) != 96:
+                    note(f"  IEX {d}: {len(v)} blocks, not used")
+            print(f"IEX {opt} {a or ''} {z or ''}: {n} days", flush=True)
+            time.sleep(4)
+        b.close()
+    return out, {}
+
+
 # ---------------------------------------------------------------- ECB
 def fetch_fx(start):
     _, body = get(f"{ECB}?startPeriod={start.isoformat()}&format=csvdata")
@@ -504,7 +596,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--from", dest="start", help="first day to (re)fetch, YYYY-MM-DD")
     ap.add_argument("--to", dest="end", help="last day, default tomorrow (JEPX publishes it)")
-    ap.add_argument("--markets", default="JEPX,NEM,WEM,NZEM,NEMS")
+    ap.add_argument("--markets", default="JEPX,NEM,WEM,NZEM,NEMS,IEX")
     ap.add_argument("--merge", help="overlay this file's days for --markets onto the stored file, fetching nothing "
                                     "(the history workflow uses it when the daily run has committed in the meantime)")
     a = ap.parse_args()
@@ -522,10 +614,10 @@ def main():
         else:   # the daily run: a window that covers revisions and late finals
             start = {"JEPX": today - timedelta(days=10), "NEM": (today.replace(day=1) - timedelta(days=1)).replace(day=1),
                      "WEM": today - timedelta(days=20), "NZEM": today - timedelta(days=12),
-                     "NEMS": today - timedelta(days=25)}[m]
+                     "NEMS": today - timedelta(days=25), "IEX": today - timedelta(days=12)}[m]
         t0 = time.time()
         try:
-            res = {"JEPX": fetch_jepx, "NEM": fetch_nem, "WEM": fetch_wem, "NZEM": fetch_nz, "NEMS": fetch_sg}[m](start, end)
+            res = {"JEPX": fetch_jepx, "NEM": fetch_nem, "WEM": fetch_wem, "NZEM": fetch_nz, "NEMS": fetch_sg, "IEX": fetch_iex}[m](start, end)
         except Exception as e:  # noqa
             note(f"{m}: FAILED ({type(e).__name__}: {e}); stored days unchanged")
             continue
