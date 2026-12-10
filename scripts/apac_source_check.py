@@ -1760,10 +1760,69 @@ def indiatwo():
             log(f"- {u}: HTTP {st_}, {len(body)} bytes; links: {links[:8]}")
         attempt(u, f)
 
+
+def iex():
+    """IEX day-ahead snapshot: the delivery-period choices, the request behind Update Report, and Export."""
+    from playwright.sync_api import sync_playwright
+    page = "https://www.iexindia.com/market-data/day-ahead-market/market-snapshot"
+    reqs = []
+    with sync_playwright() as p:
+        b = p.chromium.launch(channel="chrome", headless=True)
+        ctx = b.new_context(user_agent=UA, viewport={"width": 1400, "height": 1000}, accept_downloads=True)
+        pg = ctx.new_page()
+        def onreq(r):
+            if r.method == "POST" or "api" in r.url.lower():
+                reqs.append(r)
+        pg.on("request", onreq)
+        pg.goto(page, wait_until="networkidle", timeout=90000)
+        pg.wait_for_timeout(4000)
+        log(f"- loaded; url {pg.url}")
+        html = pg.content()
+        for m in re.finditer(r'<(select|input|button)[^>]*>', html):
+            t = m.group(0)
+            if re.search(r"deliver|period|interval|update|export|date|select", t, re.I):
+                log(f"  el: {t[:220]}")
+        # the delivery period control
+        for txt in ("Today", "Delivery Period"):
+            try:
+                el = pg.get_by_text(txt, exact=True).first
+                el.click(timeout=5000)
+                pg.wait_for_timeout(1500)
+                opts = pg.locator("[role=option], li").all_inner_texts()
+                log(f"  after clicking {txt!r}: options {[o.strip() for o in opts if o.strip()][:40]}")
+                break
+            except Exception as e:  # noqa
+                log(f"  click {txt!r}: {type(e).__name__}")
+        try:
+            pg.get_by_text("Yesterday", exact=True).first.click(timeout=5000)
+            pg.wait_for_timeout(800)
+            pg.get_by_text("Update Report").first.click(timeout=5000)
+            pg.wait_for_timeout(5000)
+            rows = pg.locator("table tr").all_inner_texts()
+            log(f"  yesterday: {len(rows)} rows; first {rows[1:3]}; last {rows[-2:]}")
+        except Exception as e:  # noqa
+            log(f"  yesterday: {type(e).__name__} {str(e)[:120]}")
+        for r in reqs[:12]:
+            try:
+                resp = r.response()
+                body = resp.text()[:500] if resp else ""
+            except Exception:  # noqa
+                body = "?"
+            log(f"  {r.method} {r.url[:160]} hdr={ {k: v for k, v in r.headers.items() if k.lower() in ('next-action', 'content-type', 'next-router-state-tree')} } post={str(r.post_data)[:300]!r} -> {body[:400]!r}")
+        try:
+            with pg.expect_download(timeout=20000) as dl:
+                pg.get_by_text("Export").first.click()
+            d = dl.value
+            path = d.path()
+            log(f"  export: {d.suggested_filename}, {os.path.getsize(path)} bytes")
+        except Exception as e:  # noqa
+            log(f"  export: {type(e).__name__} {str(e)[:120]}")
+        b.close()
+
 def main():
     log(f"# APAC source check {datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC")
     which = sys.argv[1] if len(sys.argv) > 1 else "gen"
-    fns = {"gen": (jkm, gen_nem, gen_wem, gen_nz, gen_sg), "prices": (jepx, nem, wem, nz, sg, ecb), "nemscada": (nem_scada,), "wafac": (wa_fac,), "wadpv": (wa_dpv,), "china": (cn_discover, cn_sites), "chinatwo": (cn_explore,), "chinathree": (cn_stategrid,), "jkmmodes": (jkm_modes,), "jpgen": (jp_gen,), "jpgentwo": (jp_gen2,), "jpgenthree": (jp_gen3,), "jpgenfour": (jp_gen4,), "jpgenfive": (jp_gen5,), "jpdebug": (jp_debug,), "jpkansai": (jp_kansai,), "newc": (newc,), "longhist": (longhist,), "longhisttwo": (longhist2,), "fixmonthly": (fixmonthly,), "metidebug": (metidebug,), "india": (india,), "indiatwo": (indiatwo,)}[which]
+    fns = {"gen": (jkm, gen_nem, gen_wem, gen_nz, gen_sg), "prices": (jepx, nem, wem, nz, sg, ecb), "nemscada": (nem_scada,), "wafac": (wa_fac,), "wadpv": (wa_dpv,), "china": (cn_discover, cn_sites), "chinatwo": (cn_explore,), "chinathree": (cn_stategrid,), "jkmmodes": (jkm_modes,), "jpgen": (jp_gen,), "jpgentwo": (jp_gen2,), "jpgenthree": (jp_gen3,), "jpgenfour": (jp_gen4,), "jpgenfive": (jp_gen5,), "jpdebug": (jp_debug,), "jpkansai": (jp_kansai,), "newc": (newc,), "longhist": (longhist,), "longhisttwo": (longhist2,), "fixmonthly": (fixmonthly,), "metidebug": (metidebug,), "india": (india,), "indiatwo": (indiatwo,), "iex": (iex,)}[which]
     for fn in fns:
         try:
             fn()
