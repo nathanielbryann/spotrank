@@ -1692,10 +1692,65 @@ def metidebug():
     M.NOTES.clear()
     log(f"- fetch_jp 2019-04..2019-05: {M.fetch_jp('2019-04', '2019-05')}; notes {M.NOTES}")
 
+
+def india():
+    """India: IEX day-ahead prices (the page's own data calls), Grid-India's daily PSP report files."""
+    from playwright.sync_api import sync_playwright
+    section("IEX day-ahead market snapshot: data calls")
+    for page in ("https://www.iexindia.com/market-data/day-ahead-market/market-snapshot", "https://www.iexindia.com/market-data/day-ahead-market/area-prices"):
+        def f(page=page):
+            caps = []
+            with sync_playwright() as p:
+                b = p.chromium.launch(channel="chrome", headless=True)
+                pg = b.new_page(user_agent=UA, viewport={"width": 1400, "height": 1000})
+                pg.on("response", lambda r: caps.append((r.url, r.status, r.headers.get("content-type", ""))) if r.request.resource_type in ("xhr", "fetch") else None)
+                resp = pg.goto(page, wait_until="networkidle", timeout=90000)
+                pg.wait_for_timeout(6000)
+                log(f"- {page}: HTTP {resp.status if resp else '?'}, title {pg.title()!r}")
+                txt = pg.inner_text("body")[:1500].replace("\n", " | ")
+                log(f"  text: {txt[:900]}")
+                for u, st_, ct in caps[:30]:
+                    log(f"  xhr {st_} {ct[:30]} {u[:200]}")
+                for u, st_, ct in caps:
+                    if "json" in ct and st_ == 200 and re.search(r"market|price|dam|snapshot", u, re.I):
+                        try:
+                            body = pg.request.get(u).text()
+                            log(f"  sample {u[:120]}: {body[:600]}")
+                        except Exception as e:  # noqa
+                            log(f"  sample failed {type(e).__name__}")
+                        break
+                b.close()
+        attempt("IEX " + page.rsplit("/", 1)[-1], f)
+    section("Grid-India daily PSP report")
+    from datetime import date as _d, timedelta as _td
+    for back in (1, 2, 3):
+        d = _d.today() - _td(days=back)
+        fy = f"{d.year}-{d.year + 1}" if d.month >= 4 else f"{d.year - 1}-{d.year}"
+        base = f"https://report.grid-india.in/ReportData/Daily%20Report/PSP%20Report/{fy}/{d:%B}%20{d.year}/{d:%d.%m.%y}_NLDC_PSP"
+        for ext in (".pdf", ".xls", ".xlsx"):
+            def g(u=base + ext):
+                req = urllib.request.Request(u, method="GET", headers={"User-Agent": UA})
+                with urllib.request.urlopen(req, timeout=60) as r:
+                    x = r.read()
+                    log(f"- {u}: HTTP {r.status}, {len(x)} bytes, {r.headers.get('Content-Type')}")
+                    if ext != ".pdf":
+                        import openpyxl
+                        try:
+                            wb = openpyxl.load_workbook(io.BytesIO(x), read_only=True, data_only=True)
+                            log(f"  sheets {wb.sheetnames}")
+                        except Exception as e:  # noqa
+                            log(f"  not xlsx: {type(e).__name__}")
+            attempt(f"PSP {d} {ext}", g)
+    def gi():
+        st_, hd, body, dt = get("https://grid-india.in/en/reports/daily-psp-report", timeout=60)
+        t = body.decode("utf-8", "replace")
+        log(f"- grid-india.in daily PSP page: HTTP {st_}; links: " + ", ".join(sorted(set(re.findall(r'href="([^"]*(?:PSP|psp|xls)[^"]*)"', t)))[:10]))
+    attempt("grid-india page", gi)
+
 def main():
     log(f"# APAC source check {datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC")
     which = sys.argv[1] if len(sys.argv) > 1 else "gen"
-    fns = {"gen": (jkm, gen_nem, gen_wem, gen_nz, gen_sg), "prices": (jepx, nem, wem, nz, sg, ecb), "nemscada": (nem_scada,), "wafac": (wa_fac,), "wadpv": (wa_dpv,), "china": (cn_discover, cn_sites), "chinatwo": (cn_explore,), "chinathree": (cn_stategrid,), "jkmmodes": (jkm_modes,), "jpgen": (jp_gen,), "jpgentwo": (jp_gen2,), "jpgenthree": (jp_gen3,), "jpgenfour": (jp_gen4,), "jpgenfive": (jp_gen5,), "jpdebug": (jp_debug,), "jpkansai": (jp_kansai,), "newc": (newc,), "longhist": (longhist,), "longhisttwo": (longhist2,), "fixmonthly": (fixmonthly,), "metidebug": (metidebug,)}[which]
+    fns = {"gen": (jkm, gen_nem, gen_wem, gen_nz, gen_sg), "prices": (jepx, nem, wem, nz, sg, ecb), "nemscada": (nem_scada,), "wafac": (wa_fac,), "wadpv": (wa_dpv,), "china": (cn_discover, cn_sites), "chinatwo": (cn_explore,), "chinathree": (cn_stategrid,), "jkmmodes": (jkm_modes,), "jpgen": (jp_gen,), "jpgentwo": (jp_gen2,), "jpgenthree": (jp_gen3,), "jpgenfour": (jp_gen4,), "jpgenfive": (jp_gen5,), "jpdebug": (jp_debug,), "jpkansai": (jp_kansai,), "newc": (newc,), "longhist": (longhist,), "longhisttwo": (longhist2,), "fixmonthly": (fixmonthly,), "metidebug": (metidebug,), "india": (india,)}[which]
     for fn in fns:
         try:
             fn()
