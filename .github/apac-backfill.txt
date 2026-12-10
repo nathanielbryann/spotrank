@@ -1,6 +1,4 @@
-from=2026-12-01
-markets=none
+from=2022-04-01
+markets=IEX
 gen=
-monthly=JP
-monthly_from=2022-04
-# run 14: Japan FY2022–FY2024 (METI sent empty files after many downloads in run 13)
+# run 15: India, IEX day-ahead prices from April 2022 (15-minute blocks start then)
