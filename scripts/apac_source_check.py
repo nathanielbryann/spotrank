@@ -1747,10 +1747,23 @@ def india():
         log(f"- grid-india.in daily PSP page: HTTP {st_}; links: " + ", ".join(sorted(set(re.findall(r'href="([^"]*(?:PSP|psp|xls)[^"]*)"', t)))[:10]))
     attempt("grid-india page", gi)
 
+
+def indiatwo():
+    """India generation: which official hosts answer from GitHub's runners at all."""
+    for u in ("https://grid-india.in/", "https://www.grid-india.in/", "https://report.grid-india.in/", "https://posoco.in/",
+              "https://cea.nic.in/daily-generation-report/?lang=en", "https://npp.gov.in/publishedReports", "https://vidyutpravah.in/",
+              "https://www.iexindia.com/market-data/day-ahead-market/market-snapshot"):
+        def f(u=u):
+            st_, hd, body, dt = get(u, timeout=45)
+            t = body.decode("utf-8", "replace")
+            links = sorted(set(re.findall(r'href="([^"]*(?:psp|PSP|generation|Generation|dgr|DGR|xls|pdf)[^"]*)"', t)))
+            log(f"- {u}: HTTP {st_}, {len(body)} bytes; links: {links[:8]}")
+        attempt(u, f)
+
 def main():
     log(f"# APAC source check {datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC")
     which = sys.argv[1] if len(sys.argv) > 1 else "gen"
-    fns = {"gen": (jkm, gen_nem, gen_wem, gen_nz, gen_sg), "prices": (jepx, nem, wem, nz, sg, ecb), "nemscada": (nem_scada,), "wafac": (wa_fac,), "wadpv": (wa_dpv,), "china": (cn_discover, cn_sites), "chinatwo": (cn_explore,), "chinathree": (cn_stategrid,), "jkmmodes": (jkm_modes,), "jpgen": (jp_gen,), "jpgentwo": (jp_gen2,), "jpgenthree": (jp_gen3,), "jpgenfour": (jp_gen4,), "jpgenfive": (jp_gen5,), "jpdebug": (jp_debug,), "jpkansai": (jp_kansai,), "newc": (newc,), "longhist": (longhist,), "longhisttwo": (longhist2,), "fixmonthly": (fixmonthly,), "metidebug": (metidebug,), "india": (india,)}[which]
+    fns = {"gen": (jkm, gen_nem, gen_wem, gen_nz, gen_sg), "prices": (jepx, nem, wem, nz, sg, ecb), "nemscada": (nem_scada,), "wafac": (wa_fac,), "wadpv": (wa_dpv,), "china": (cn_discover, cn_sites), "chinatwo": (cn_explore,), "chinathree": (cn_stategrid,), "jkmmodes": (jkm_modes,), "jpgen": (jp_gen,), "jpgentwo": (jp_gen2,), "jpgenthree": (jp_gen3,), "jpgenfour": (jp_gen4,), "jpgenfive": (jp_gen5,), "jpdebug": (jp_debug,), "jpkansai": (jp_kansai,), "newc": (newc,), "longhist": (longhist,), "longhisttwo": (longhist2,), "fixmonthly": (fixmonthly,), "metidebug": (metidebug,), "india": (india,), "indiatwo": (indiatwo,)}[which]
     for fn in fns:
         try:
             fn()
