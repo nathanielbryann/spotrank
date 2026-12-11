@@ -1953,10 +1953,46 @@ def dcc():
             log(f"robots.txt: {type(e).__name__}")
         b.close()
 
+
+def mevr():
+    """mevr.com.cn/gd: which requests feed the Guangdong dashboard, what they return, and its terms."""
+    from playwright.sync_api import sync_playwright
+    with sync_playwright() as p:
+        b = p.chromium.launch(channel="chrome", headless=True)
+        pg = b.new_page(user_agent=UA, viewport={"width": 1400, "height": 1000})
+        caps = []
+        def on_resp(r):
+            if r.request.resource_type in ("xhr", "fetch", "document", "script"):
+                try:
+                    body = r.text()[:500] if r.request.resource_type in ("xhr", "fetch", "document") else ""
+                except Exception:  # noqa
+                    body = ""
+                caps.append((r.request.resource_type, r.request.method, r.url, r.status, r.headers.get("content-type", ""), body))
+        pg.on("response", on_resp)
+        url = "https://mevr.com.cn/gd/#month=2026-12&date=2026-12-10&surface=dashboard&year=2026"
+        try:
+            resp = pg.goto(url, wait_until="domcontentloaded", timeout=60000)
+            pg.wait_for_timeout(15000)
+            log(f"## {url}: HTTP {resp.status if resp else '?'}")
+            txt = pg.inner_text("body")
+            log("text: " + repr(txt[:2500]))
+            pg.screenshot(path="diagnostics/apac/mevr.png", full_page=True)
+        except Exception as e:  # noqa
+            log(f"## {url}: {type(e).__name__} {str(e)[:150]}")
+        for t, m, u, st_, ct, body in caps[:60]:
+            log(f"- {t} {m} {st_} {ct[:30]} {u[:200]} :: {body[:400]!r}")
+        for extra in ("https://mevr.com.cn/robots.txt", "https://mevr.com.cn/", "https://mevr.com.cn/gd/data/", "https://mevr.com.cn/about"):
+            try:
+                r = pg.request.get(extra, timeout=20000)
+                log(f"{extra}: HTTP {r.status} {r.text()[:600]!r}")
+            except Exception as e:  # noqa
+                log(f"{extra}: {type(e).__name__}")
+        b.close()
+
 def main():
     log(f"# APAC source check {datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC")
     which = sys.argv[1] if len(sys.argv) > 1 else "gen"
-    fns = {"gen": (jkm, gen_nem, gen_wem, gen_nz, gen_sg), "prices": (jepx, nem, wem, nz, sg, ecb), "nemscada": (nem_scada,), "wafac": (wa_fac,), "wadpv": (wa_dpv,), "china": (cn_discover, cn_sites), "chinatwo": (cn_explore,), "chinathree": (cn_stategrid,), "jkmmodes": (jkm_modes,), "jpgen": (jp_gen,), "jpgentwo": (jp_gen2,), "jpgenthree": (jp_gen3,), "jpgenfour": (jp_gen4,), "jpgenfive": (jp_gen5,), "jpdebug": (jp_debug,), "jpkansai": (jp_kansai,), "newc": (newc,), "longhist": (longhist,), "longhisttwo": (longhist2,), "fixmonthly": (fixmonthly,), "metidebug": (metidebug,), "india": (india,), "indiatwo": (indiatwo,), "iex": (iex,), "iextest": (iextest,), "iexdebug": (iexdebug,), "gzpec": (gzpec,), "dcc": (dcc,)}[which]
+    fns = {"gen": (jkm, gen_nem, gen_wem, gen_nz, gen_sg), "prices": (jepx, nem, wem, nz, sg, ecb), "nemscada": (nem_scada,), "wafac": (wa_fac,), "wadpv": (wa_dpv,), "china": (cn_discover, cn_sites), "chinatwo": (cn_explore,), "chinathree": (cn_stategrid,), "jkmmodes": (jkm_modes,), "jpgen": (jp_gen,), "jpgentwo": (jp_gen2,), "jpgenthree": (jp_gen3,), "jpgenfour": (jp_gen4,), "jpgenfive": (jp_gen5,), "jpdebug": (jp_debug,), "jpkansai": (jp_kansai,), "newc": (newc,), "longhist": (longhist,), "longhisttwo": (longhist2,), "fixmonthly": (fixmonthly,), "metidebug": (metidebug,), "india": (india,), "indiatwo": (indiatwo,), "iex": (iex,), "iextest": (iextest,), "iexdebug": (iexdebug,), "gzpec": (gzpec,), "dcc": (dcc,), "mevr": (mevr,)}[which]
     for fn in fns:
         try:
             fn()
