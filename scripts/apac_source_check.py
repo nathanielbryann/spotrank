@@ -1867,10 +1867,47 @@ def iexdebug():
             log(f"- last31: {type(e).__name__} {str(e)[:200]}")
         b.close()
 
+
+def gzpec():
+    """Guangzhou Power Exchange (Southern region market): which public pages carry spot prices."""
+    from playwright.sync_api import sync_playwright
+    seen = {}
+    with sync_playwright() as p:
+        b = p.chromium.launch(channel="chrome", headless=True)
+        pg = b.new_page(user_agent=UA, viewport={"width": 1400, "height": 1000})
+        caps = []
+        pg.on("response", lambda r: caps.append((r.url, r.status, r.headers.get("content-type", ""))) if r.request.resource_type in ("xhr", "fetch") else None)
+        for start in ("https://www.gzpec.cn/", "https://www.gzpec.cn/information/", "https://www.gzpec.cn/information/sjfb/", "https://www.gzpec.cn/information/scyx/"):
+            try:
+                resp = pg.goto(start, wait_until="domcontentloaded", timeout=60000)
+                pg.wait_for_timeout(4000)
+                links = pg.eval_on_selector_all("a", "els => els.map(e => [e.textContent.trim(), e.href])")
+                log(f"- {start}: HTTP {resp.status if resp else '?'}; {len(links)} links")
+                for t, h in links:
+                    if h and h not in seen and re.search(r"现货|日前|实时|出清|价格|电价|数据|运行|信息发布|月报|周报|日报", t):
+                        seen[h] = t
+                        log(f"    {t[:60]!r} {h}")
+            except Exception as e:  # noqa
+                log(f"- {start}: {type(e).__name__} {str(e)[:100]}")
+        for h, t in list(seen.items())[:25]:
+            if "gzpec.cn" not in h:
+                continue
+            try:
+                resp = pg.goto(h, wait_until="domcontentloaded", timeout=45000)
+                pg.wait_for_timeout(2500)
+                txt = pg.inner_text("body").replace("\n", " ")
+                i = max(txt.find("现货"), 0)
+                files = [x for x in pg.eval_on_selector_all("a", "els => els.map(e => e.href)") if re.search(r"\.(xlsx?|csv|pdf)$", x or "", re.I)]
+                log(f"  > {t[:40]!r}: HTTP {resp.status if resp else '?'}; files {files[:5]}; text near 现货: {txt[i:i + 300]!r}")
+            except Exception as e:  # noqa
+                log(f"  > {t[:40]!r}: {type(e).__name__}")
+        log("  xhr: " + " | ".join(f"{st_} {u[:120]}" for u, st_, ct in caps[:15]))
+        b.close()
+
 def main():
     log(f"# APAC source check {datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC")
     which = sys.argv[1] if len(sys.argv) > 1 else "gen"
-    fns = {"gen": (jkm, gen_nem, gen_wem, gen_nz, gen_sg), "prices": (jepx, nem, wem, nz, sg, ecb), "nemscada": (nem_scada,), "wafac": (wa_fac,), "wadpv": (wa_dpv,), "china": (cn_discover, cn_sites), "chinatwo": (cn_explore,), "chinathree": (cn_stategrid,), "jkmmodes": (jkm_modes,), "jpgen": (jp_gen,), "jpgentwo": (jp_gen2,), "jpgenthree": (jp_gen3,), "jpgenfour": (jp_gen4,), "jpgenfive": (jp_gen5,), "jpdebug": (jp_debug,), "jpkansai": (jp_kansai,), "newc": (newc,), "longhist": (longhist,), "longhisttwo": (longhist2,), "fixmonthly": (fixmonthly,), "metidebug": (metidebug,), "india": (india,), "indiatwo": (indiatwo,), "iex": (iex,), "iextest": (iextest,), "iexdebug": (iexdebug,)}[which]
+    fns = {"gen": (jkm, gen_nem, gen_wem, gen_nz, gen_sg), "prices": (jepx, nem, wem, nz, sg, ecb), "nemscada": (nem_scada,), "wafac": (wa_fac,), "wadpv": (wa_dpv,), "china": (cn_discover, cn_sites), "chinatwo": (cn_explore,), "chinathree": (cn_stategrid,), "jkmmodes": (jkm_modes,), "jpgen": (jp_gen,), "jpgentwo": (jp_gen2,), "jpgenthree": (jp_gen3,), "jpgenfour": (jp_gen4,), "jpgenfive": (jp_gen5,), "jpdebug": (jp_debug,), "jpkansai": (jp_kansai,), "newc": (newc,), "longhist": (longhist,), "longhisttwo": (longhist2,), "fixmonthly": (fixmonthly,), "metidebug": (metidebug,), "india": (india,), "indiatwo": (indiatwo,), "iex": (iex,), "iextest": (iextest,), "iexdebug": (iexdebug,), "gzpec": (gzpec,)}[which]
     for fn in fns:
         try:
             fn()
