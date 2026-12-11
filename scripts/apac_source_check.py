@@ -1920,16 +1920,16 @@ def dcc():
                     body = ""
                 caps.append((r.request.method, r.url, r.status, body))
         pg.on("response", on_resp)
-        for url in ("https://www.dianchacha.cn/home/", "https://www.dianchacha.cn/"):
+        for url in ("https://www.dianchacha.cn/transaction",):
             caps.clear()
             try:
-                resp = pg.goto(url, wait_until="networkidle", timeout=60000)
-                pg.wait_for_timeout(4000)
+                resp = pg.goto(url, wait_until="domcontentloaded", timeout=60000)
+                pg.wait_for_timeout(12000)
                 txt = pg.inner_text("body")
                 log(f"## {url}: HTTP {resp.status if resp else '?'}")
                 i = txt.find("广东")
                 log("text near 广东: " + repr(txt[max(i - 300, 0):i + 900]) if i >= 0 else "no 广东 in text; start: " + repr(txt[:900]))
-                pg.screenshot(path=f"diagnostics/apac/dcc_{'home' if 'home' in url else 'root'}.png", full_page=True)
+                pg.screenshot(path="diagnostics/apac/dcc_tx.png", full_page=True)
                 for m, u, st_, body in caps[:30]:
                     log(f"- {m} {st_} {u[:160]} :: {body[:300]!r}")
             except Exception as e:  # noqa
