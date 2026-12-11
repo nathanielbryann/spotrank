@@ -71,6 +71,7 @@ ZONES = [
     ("NZ-SI", "South Island (Benmore)", "NZ South", "NZEM", "NZD", "NZD/MWh", "NZ"),
     ("SG", "Singapore (USEP)", "Singapore", "NEMS", "SGD", "SGD/MWh", "SG"),
     ("IN", "India (IEX day-ahead)", "India", "IEX", "INR", "INR/MWh", "IN"),
+    ("CN-GD", "Guangdong (day-ahead)", "Guangdong", "GDPX", "CNY", "CNY/MWh", "CN"),
 ]
 ZID = [z[0] for z in ZONES]
 MARKETS = {
@@ -92,6 +93,11 @@ MARKETS = {
     "IEX": {"name": "IEX day-ahead market (India)", "tz": "Asia/Kolkata", "kind": "day-ahead auction",
             "interval": "15 min", "source": "Indian Energy Exchange (IEX), day-ahead market snapshot, market clearing price; data courtesy of IEX",
             "url": "https://www.iexindia.com/market-data/day-ahead-market/market-snapshot"},
+    "GDPX": {"name": "Guangdong spot market (China)", "tz": "Asia/Shanghai", "kind": "day-ahead auction",
+             "interval": "daily", "source": "Guangdong Power Exchange (广东电力交易中心), generator-side day-ahead weighted "
+             "average, high and low per day, as compiled from the exchange's daily reports and website disclosure by the "
+             "MEVR x Benmo Energy dashboard",
+             "url": "https://mevr.com.cn/gd/"},
 }
 NEM_REGIONS = {"QLD1": "AU-QLD", "NSW1": "AU-NSW", "VIC1": "AU-VIC", "SA1": "AU-SA", "TAS1": "AU-TAS"}
 NZ_NODES = {"OTA2201": "NZ-NI", "BEN2201": "NZ-SI"}
@@ -101,9 +107,10 @@ WEM_FROM = date(2023, 10, 1)   # Reference Trading Price starts with the market 
 NZ_BLOB = "https://emidatasets.blob.core.windows.net/publicdata"
 NZ_PREFIX = "Datasets/Wholesale/DispatchAndPricing/FinalEnergyPrices/"
 EMC = "https://www.nems.emcsg.com"
-ECB = "https://data-api.ecb.europa.eu/service/data/EXR/D.JPY+AUD+NZD+SGD+INR.EUR.SP00.A"
+ECB = "https://data-api.ecb.europa.eu/service/data/EXR/D.JPY+AUD+NZD+SGD+INR+CNY.EUR.SP00.A"
 IEX_PAGE = "https://www.iexindia.com/market-data/day-ahead-market/market-snapshot"
 IEX_FROM = date(2022, 4, 1)   # 15-minute blocks from this delivery day
+MEVR_GD = "https://mevr.com.cn/gd/"
 SUMMARY = []
 
 
@@ -505,6 +512,45 @@ def fetch_iex(start, end):
     return out, {}
 
 
+# ---------------------------------------------------------------- Guangdong (MEVR)
+def fetch_gd(start, end):
+    """Guangdong spot market, generator-side day-ahead weighted average with the day's high and low (CNY/MWh), plus
+    the real-time average. The exchange's own sites can't be reached from GitHub; the MEVR dashboard republishes its
+    daily figures (from the exchange's daily reports and website disclosure) as one public page with all days built in.
+    Days MEVR still marks as draft (草稿) are flagged 'draft'."""
+    _, body = get(MEVR_GD, timeout=120)
+    html_ = body.decode("utf-8", "replace")
+    i = html_.find("const STRUCTURED")
+    if i < 0:
+        raise RuntimeError("MEVR page: no STRUCTURED data block")
+    j = html_.find("=", i) + 1
+    while html_[j] in " \n\t":
+        j += 1
+    data = json.JSONDecoder().raw_decode(html_, j)[0]
+    out, status, extra = {}, {}, {}
+    for d, v in data.items():
+        if not (start.isoformat() <= d <= end.isoformat()):
+            continue
+        a = v.get("avg_dayahead_price")
+        if not isinstance(a, (int, float)) or a <= 0:
+            continue
+        row = next((r for r in v.get("dayahead_price_rows") or [] if r.get("label") == "发电侧"), {}) or {}
+        od = (v.get("official_disclosure") or {}).get("dayahead") or {}
+        first = lambda *xs: next((x for x in xs if isinstance(x, (int, float))), None)  # noqa: E731
+        hi = first(row.get("max_price"), od.get("generationSideDailyMaxPrice"), v.get("max_price"))
+        lo = first(row.get("min_price"), od.get("generationSideDailyMinPrice"), v.get("min_price"))
+        if hi is None or lo is None or not lo <= a <= hi:
+            hi = lo = None
+        neg = (0.0 if lo >= 0 else None) if lo is not None else None   # Guangdong's floor is 0; below-zero share unknown otherwise
+        out.setdefault(d, {})["CN-GD"] = (round(a, 4), None if lo is None else round(lo, 2), None if hi is None else round(hi, 2), neg)
+        rt = v.get("realtime_avg")
+        if isinstance(rt, (int, float)) and rt > 0:
+            extra.setdefault(d, {})["GD_rt"] = round(rt, 2)
+        if v.get("status") == "草稿":
+            status.setdefault(d, {})["GDPX"] = "draft"
+    return out, status, extra
+
+
 # ---------------------------------------------------------------- ECB
 def fetch_fx(start):
     _, body = get(f"{ECB}?startPeriod={start.isoformat()}&format=csvdata")
@@ -568,7 +614,7 @@ def save(vals, status, extra, fx, fetched):
     os.replace(tmp, OUT)
 
 
-EXTRA_OF = {"NZEM": ["NZ_all"], "NEMS": ["SG_tpc"]}
+EXTRA_OF = {"NZEM": ["NZ_all"], "NEMS": ["SG_tpc"], "GDPX": ["GD_rt"]}
 
 
 def merge(path, markets):
@@ -605,7 +651,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--from", dest="start", help="first day to (re)fetch, YYYY-MM-DD")
     ap.add_argument("--to", dest="end", help="last day, default tomorrow (JEPX publishes it)")
-    ap.add_argument("--markets", default="JEPX,NEM,WEM,NZEM,NEMS,IEX")
+    ap.add_argument("--markets", default="JEPX,NEM,WEM,NZEM,NEMS,IEX,GDPX")
     ap.add_argument("--merge", help="overlay this file's days for --markets onto the stored file, fetching nothing "
                                     "(the history workflow uses it when the daily run has committed in the meantime)")
     a = ap.parse_args()
@@ -623,10 +669,11 @@ def main():
         else:   # the daily run: a window that covers revisions and late finals
             start = {"JEPX": today - timedelta(days=10), "NEM": (today.replace(day=1) - timedelta(days=1)).replace(day=1),
                      "WEM": today - timedelta(days=20), "NZEM": today - timedelta(days=12),
-                     "NEMS": today - timedelta(days=25), "IEX": today - timedelta(days=12)}[m]
+                     "NEMS": today - timedelta(days=25), "IEX": today - timedelta(days=12),
+                     "GDPX": today - timedelta(days=120)}[m]   # drafts get confirmed weeks later
         t0 = time.time()
         try:
-            res = {"JEPX": fetch_jepx, "NEM": fetch_nem, "WEM": fetch_wem, "NZEM": fetch_nz, "NEMS": fetch_sg, "IEX": fetch_iex}[m](start, end)
+            res = {"JEPX": fetch_jepx, "NEM": fetch_nem, "WEM": fetch_wem, "NZEM": fetch_nz, "NEMS": fetch_sg, "IEX": fetch_iex, "GDPX": fetch_gd}[m](start, end)
         except Exception as e:  # noqa
             note(f"{m}: FAILED ({type(e).__name__}: {e}); stored days unchanged")
             continue

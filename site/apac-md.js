@@ -7,10 +7,10 @@
   const AP = {state: 'idle', D: null, MAP: null, el: null};
   const PRE = [['30d', 'Last 30 days'], ['90d', 'Last 90 days'], ['mtd', 'This month'], ['lm', 'Last month'], ['ytd', 'Year to date'], ['ly', 'Last year'], ['12m', 'Last 12 months'], ['all', 'All']];
   const TABS = [['prices', 'Prices'], ['spreads', 'Spreads'], ['neg', 'Negative prices & spikes'], ['records', 'Records'], ['gen', 'Generation'], ['fuel', 'Fuel & CO2']];
-  const SYM = {JPY: '¥', AUD: 'A$', NZD: 'NZ$', SGD: 'S$', INR: '₹'};
+  const SYM = {JPY: '¥', AUD: 'A$', NZD: 'NZ$', SGD: 'S$', INR: '₹', CNY: 'CN¥'};
   const GROUPS = [['Japan', ['JP-SYS', 'JP-HKD', 'JP-THK', 'JP-TKY', 'JP-CHB', 'JP-HKR', 'JP-KNS', 'JP-CGK', 'JP-SKK', 'JP-KYS']],
                   ['Australia', ['AU-QLD', 'AU-NSW', 'AU-VIC', 'AU-SA', 'AU-TAS', 'AU-WA']],
-                  ['New Zealand', ['NZ-NI', 'NZ-SI', 'NZ-AVG']], ['Singapore', ['SG']], ['India', ['IN']]];
+                  ['New Zealand', ['NZ-NI', 'NZ-SI', 'NZ-AVG']], ['Singapore', ['SG']], ['India', ['IN']], ['China', ['CN-GD']]];
   const NEM = ['AU-QLD', 'AU-NSW', 'AU-VIC', 'AU-SA', 'AU-TAS'];
   const PAIRS = [   // [a, b, market, note]
     ['JP-HKD', 'JP-THK', 'JP', 'Hokkaido–Honshu link'], ['JP-THK', 'JP-TKY', 'JP', ''], ['JP-TKY', 'JP-CHB', 'JP', '50/60 Hz converters'],
@@ -22,7 +22,7 @@
   // exactly the same price whenever they're coupled, so any gap means a split in at least one half-hour; NEM regions
   // and New Zealand's nodes always differ a little (losses), so they need a real gap
   const SPLIT = {JP: 0.005, AU: 10, NZ: 10};
-  const SPIKE = {JPY: 50, AUD: 1000, NZD: 1000, SGD: 1000, INR: 10000};   // India: a block at the ₹10,000/MWh ceiling   // local units (JPY per kWh, others per MWh)
+  const SPIKE = {JPY: 50, AUD: 1000, NZD: 1000, SGD: 1000, INR: 10000, CNY: 1000};   // India: a block at the ₹10,000/MWh ceiling   // local units (JPY per kWh, others per MWh)
   const RAMP9 = ['#1a9850', '#66bd63', '#a6d96a', '#d9ef8b', '#ffffbf', '#fee08b', '#fdae61', '#f46d43', '#d73027'];
   // the newsletter's map layout: canvas units, panels placed at their own scale
   const CANVAS = [1270, 640];   // Singapore above Australia and New Zealand
@@ -54,7 +54,7 @@
     });
     // ECB rate per day: the latest on or before it (before the first, the first)
     const fxd = Object.keys(ds.fx || {}).sort(), rate = {};
-    for (const c of ['JPY', 'AUD', 'NZD', 'SGD', 'INR']) {
+    for (const c of ['JPY', 'AUD', 'NZD', 'SGD', 'INR', 'CNY']) {
       const a = arr(); let k = 0, cur = null;
       const first = fxd.find(d => ds.fx[d][c] !== undefined); if (first) cur = ds.fx[first][c];
       dates.forEach((d, i) => { while (k < fxd.length && fxd[k] <= d) { if (ds.fx[fxd[k]][c] !== undefined) cur = ds.fx[fxd[k]][c]; k++; } a[i] = cur; });
@@ -69,7 +69,7 @@
   function val(z, i, unit, kind = 'loc') { const v = D()[kind][z][i]; return (unit || S.unit) === 'eur' ? eurAt(z, v, i) : v; }
   const shortOf = z => D().meta[z].short;
   const nameOf = z => (z === 'JP-SYS' ? 'Japan system price' : D().meta[z].name);
-  const ctryOf = z => ({JP: 'Japan', AU: 'Australia', NZ: 'New Zealand', SG: 'Singapore', IN: 'India'})[D().meta[z].country];
+  const ctryOf = z => ({JP: 'Japan', AU: 'Australia', NZ: 'New Zealand', SG: 'Singapore', IN: 'India', CN: 'China'})[D().meta[z].country];
   function unitLabel(z, unit) { unit = unit || S.unit; if (unit === 'eur') return '€/MWh'; const m = D().meta[z]; return SYM[m.ccy] + (m.unit === 'JPY/kWh' ? '/kWh' : '/MWh'); }
   function fmtV(z, v, unit, dp) {
     unit = unit || S.unit;
@@ -172,7 +172,7 @@
       if (S.preset === 'custom' && S.from && S.to && S.from >= d.first && S.to <= d.last && S.from <= S.to) { /* keep */ }
       else { if (S.preset === 'custom') S.preset = '90d'; [S.from, S.to] = range(S.preset); }
     }
-    $('#ap-sub').textContent = 'Daily spot prices from JEPX, AEMO, the Electricity Authority (New Zealand), EMC (Singapore) and IEX (India, from April 2022), ' + fmtShortDay(d.first) + ' to ' + fmtShortDay(d.last) +
+    $('#ap-sub').textContent = 'Daily spot prices from JEPX, AEMO, the Electricity Authority (New Zealand), EMC (Singapore), IEX (India, from April 2022) and the Guangdong Power Exchange (China, day-ahead daily averages from 2024 via MEVR), ' + fmtShortDay(d.first) + ' to ' + fmtShortDay(d.last) +
       '. Each market\'s own local day; euro at the ECB rate of each day. The period applies to every tab.';
     document.querySelectorAll('[data-ap-unit]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.apUnit === S.unit)));
     $('#ap-presets').innerHTML = PRE.map(([k, l]) => `<button type="button" data-ap-preset="${k}" aria-pressed="${S.preset === k}">${l}</button>`).join('');
@@ -232,7 +232,6 @@
         <div class="ph-legend" id="ap-legend"></div><div class="chart-wrap" id="ap-chart"></div>
         <h3 class="ph-h3">Zones <span>${S.sel.length} of 6 selected</span></h3><div class="zone-picker" id="ap-zones"></div>
         <p class="status-line" role="status">${esc(AP.msg || '')}</p></section>
-      <section class="panel" id="ap-cn"></section>
       <section class="panel"><div class="lb-head"><div><h2 style="margin-bottom:4px">Period average</h2><p class="ph-sub" id="ap-map-sub"></p></div></div>
         <div id="ap-map"></div></section>
       <section class="panel"><div class="lb-head"><div><h2 style="margin-bottom:4px">Period average, all zones</h2><p class="ph-sub" id="ap-pt-sub"></p></div>
@@ -255,7 +254,6 @@
     const used = new Map(S.sel.map(o => [o.z, o.slot]));
     $('#ap-zones').innerHTML = GROUPS.map(([g, zs]) => `<div class="zp-row"><span class="rg">${g}</span><span class="chips">` +
       zs.map(z => `<button type="button" class="zp" data-ap-zone="${z}" aria-pressed="${used.has(z)}" title="${esc(nameOf(z))}" style="font-family:var(--f-body)"><i${used.has(z) ? ` style="background:${color(used.get(z))}"` : ''}></i>${esc(shortOf(z))}</button>`).join('') + '</span></div>').join('');
-    renderChina($('#ap-cn'));
     // map (always €, so the markets compare)
     const pe = {}; d.real.forEach(z => { const a = avgZ(z, S.from, S.to, 'eur'); if (a) pe[z] = a; });
     $('#ap-map-sub').textContent = fmtShortDay(S.from) + ' – ' + fmtShortDay(S.to) + ', average €/MWh (each day at its own ECB rate). Hover a zone for its local price.';
@@ -271,41 +269,6 @@
         `<td class="num">${fmtV(o.z, o.a.avg)}</td><td class="num" title="${esc(fmtShortDay(o.a.dmin))}">${fmtV(o.z, o.a.min)}</td><td class="num" title="${esc(fmtShortDay(o.a.dmax))}">${fmtV(o.z, o.a.max)}</td><td class="num">${o.a.n}</td></tr>`).join('') + '</tbody>';
     DL.ap_period = {name: 'apac-period-average-' + unit + '-' + S.from + '-' + S.to, header: ['zone', 'name', 'market', 'unit', 'average', 'lowest_day', 'lowest_date', 'highest_day', 'highest_date', 'days'],
       rows: rows.map(o => [o.z, nameOf(o.z), ctryOf(o.z), unitLabel(o.z), R2(o.a.avg), R2(o.a.min), o.a.dmin, R2(o.a.max), o.a.dmax, o.a.n])};
-  }
-  /* ---------- China (Guangdong): monthly averages kept by hand; the period picker doesn't apply ---------- */
-  function renderChina(box) {
-    if (side.cn === 'idle') loadSide('cn', 'data/apac_china.json', j => { side.CN = j; });
-    if (side.cnfx === 'idle') loadSide('cnfx', 'data/apac_china_fx.json', j => { side.CNFX = j; });
-    if (side.cn !== 'ok') { box.innerHTML = '<h2>China · Guangdong, monthly</h2><p class="mo-sum">' + (side.cn === 'none' ? 'The China prices aren\'t available.' : 'Loading…') + '</p>'; return; }
-    const Z = side.CN.zones['CN-GD'], FX = (side.CNFX && side.CNFX.fx) || {}, fxKeys = Object.keys(FX).sort();
-    const rateOf = k => { if (FX[k]) return FX[k]; const p = fxKeys.filter(x => x <= k); return p.length ? FX[p[p.length - 1]] : (fxKeys.length ? FX[fxKeys[0]] : null); };
-    const eur = S.unit === 'eur' && fxKeys.length, toU = (v, k) => v === null ? null : eur ? v / rateOf(k) : v;
-    const U = eur ? '€/MWh' : '¥/MWh', f2 = v => v === null || v === undefined ? '–' : (v < 0 ? '−' : '') + (eur ? '€' : 'CN¥') + Math.abs(v).toFixed(eur ? 1 : 0);
-    const M = Z.months, keys = M.map(m => m[0]), from = keys[0] + '-01', last = keys[keys.length - 1];
-    const to = isoLocal(new Date(+last.slice(0, 4), +last.slice(5, 7), 0));
-    const sel = eur ? S.sel : [];
-    const mAvg = (z, k) => { const a = k + '-01', b = isoLocal(new Date(+k.slice(0, 4), +k.slice(5, 7), 0)); if (a > D().last || b < D().first) return null; const r = avgZ(z, a < D().first ? D().first : a, b > D().last ? D().last : b, 'eur'); return r && r.n >= 20 ? r.avg : null; };
-    const series = [{name: 'Guangdong day-ahead', color: 'var(--ink)', vals: M.map(m => toU(m[1], m[0])), width: 2.75},
-      {name: 'Guangdong real-time', color: 'var(--muted)', vals: M.map(m => toU(m[2], m[0])), width: 1.5}]
-      .concat(sel.map(o => ({name: shortOf(o.z), color: color(o.slot), vals: keys.map(k => mAvg(o.z, k)), width: 1.75})));
-    const L = M[M.length - 1], P = M[M.length - 2];
-    box.innerHTML = `<div class="lb-head"><div><h2 style="margin-bottom:4px">China · Guangdong, monthly</h2>
-        <p class="ph-sub">Guangdong spot market, monthly average day-ahead and real-time price at the province-wide settlement point, ${esc(ymLabel(keys[0]))} to ${esc(ymLabel(last))}, in ${eur ? 'euro (ECB monthly average rate)' : 'yuan'}.${eur && sel.length ? ' The zones you picked above are shown as their monthly averages for comparison.' : ''} Monthly figures only, entered by hand; the period above doesn't apply here, and Guangdong isn't on the map.</p></div>
-        <button class="btn dl" type="button" data-dl="ap_cn">Download CSV</button></div>
-      <p class="mo-sum">${esc(ymLabel(L[0]))}: day-ahead <b>${f2(toU(L[1], L[0]))}</b>, real-time <b>${f2(toU(L[2], L[0]))}</b>${P ? ` (${esc(ymLabel(P[0]))}: ${f2(toU(P[1], P[0]))} day-ahead)` : ''}. ` +
-      Z.years.map(y => `${y[0]} average: ${f2(eur ? (() => { const r = fxKeys.filter(k => k.startsWith(y[0])).map(k => FX[k]); return r.length ? y[1] / (r.reduce((a, b) => a + b, 0) / r.length) : null; })() : y[1])} day-ahead`).join(', ') + `.</p>
-      <div class="chart-wrap" id="ap-cn-chart"></div><div class="ph-legend" id="ap-cn-key" style="margin-top:6px"></div>
-      <details style="margin-top:10px"><summary>Monthly figures and sources</summary><div class="tbl-scroll"><table id="ap-cn-table"></table></div></details>
-      <p class="map-note" style="max-width:none;margin-left:0">${esc(Z.note)}${eur ? '' : S.unit === 'eur' ? ' The euro rates aren\'t loaded yet, so prices are in yuan.' : ' Switch to €/MWh to compare with the other markets.'}</p>`;
-    drawLines($('#ap-cn-chart'), {from, to, xs: keys.map(k => daysBetween(from, k + '-15')), labels: keys.map(ymLabel), aria: 'Guangdong monthly spot prices', unit: U, zeroBase: true, H: 260,
-      series, fmt: v => (eur ? '€' : 'CN¥') + v.toFixed(eur ? 1 : 0),
-      extra: i => '<br><span style="color:var(--muted)">' + esc(M[i][3]) + '</span>'});
-    $('#ap-cn-key').innerHTML = series.map(sr => `<span class="lg" style="padding:4px 10px"><i style="background:${sr.color};height:3px;width:14px;border-radius:2px"></i>${esc(sr.name)}</span>`).join('');
-    const rows = M.map(m => [m[0], m[1], m[2], FX[m[0]] || null, m[3], m[4]]).concat(Z.years.map(y => [y[0], y[1], y[2], null, y[3], y[4]]));
-    $('#ap-cn-table').innerHTML = '<thead><tr><th>Month</th><th class="num">Day-ahead CN¥/MWh</th><th class="num">Real-time CN¥/MWh</th><th class="num">Day-ahead €/MWh</th><th>Source</th></tr></thead><tbody>' +
-      rows.map(r => `<tr><td>${esc(r[0].length === 4 ? r[0] + ' (year)' : ymLabel(r[0]))}</td><td class="num">${r[1].toFixed(1)}</td><td class="num">${r[2].toFixed(1)}</td><td class="num">${r[0].length === 7 && rateOf(r[0]) ? (r[1] / rateOf(r[0])).toFixed(1) : '–'}</td><td><a href="${esc(r[5])}" target="_blank" rel="noopener">${esc(r[4])}</a></td></tr>`).join('') + '</tbody>';
-    DL.ap_cn = {name: 'china-guangdong-monthly', header: ['month', 'day_ahead_cny_mwh', 'real_time_cny_mwh', 'cny_per_eur', 'day_ahead_eur_mwh', 'source', 'url'],
-      rows: rows.map(r => [r[0], r[1], r[2], r[0].length === 7 ? rateOf(r[0]) : '', r[0].length === 7 && rateOf(r[0]) ? R2(r[1] / rateOf(r[0])) : '', r[4], r[5]])};
   }
   // label sizes in screen pixels whatever the map's width; names hide on narrow screens
   function fitMap() {
@@ -429,7 +392,7 @@
     for (let i = a; i <= b; i++) { const e = d.extra[d.dates[i]]; if (e && e.SG_tpc !== undefined) { sgDays++; if (e.SG_tpc > 0) { tpcDays++; tpcPeriods += e.SG_tpc; } } }
     const top = rows.slice().sort((p, q) => q.share - p.share)[0];
     body.innerHTML = `
-      <section class="panel"><div class="lb-head"><div><h2 style="margin-bottom:4px">Negative prices</h2><p class="ph-sub">Share of each day's intervals with a price below zero (5 minutes in the NEM, 30 minutes elsewhere). Pick up to six zones for the chart.</p></div>
+      <section class="panel"><div class="lb-head"><div><h2 style="margin-bottom:4px">Negative prices</h2><p class="ph-sub">Share of each day's intervals with a price below zero (5 minutes in the NEM, 15 in India, hourly in Guangdong, 30 minutes elsewhere). Pick up to six zones for the chart.</p></div>
         <button class="btn dl" type="button" data-dl="ap_neg">Download CSV</button></div>
         <p class="mo-sum">${top && top.share > 0 ? `Most often negative in this period: <b>${esc(nameOf(top.z))}</b>, in ${(top.share * 100).toFixed(1)}% of its intervals, on ${top.negDays} of ${top.n} days.` : 'No negative prices in this period.'}</p>
         <div class="chart-wrap" id="ap-neg-chart"></div>
@@ -477,7 +440,7 @@
         <p class="mo-sum">${hiRows.length ? `Highest <b>${fmtV(hiRows[0].z, hiRows[0].v, unit)}</b>${all ? ' (' + esc(nameOf(hiRows[0].z)) + ')' : ''} on ${esc(fmtShortDay(hiRows[0].d))}; lowest <b>${fmtV(loRows[0].z, loRows[0].v, unit)}</b>${all ? ' (' + esc(nameOf(loRows[0].z)) + ')' : ''} on ${esc(fmtShortDay(loRows[0].d))}.` : 'No prices for this choice.'}</p>
         <div class="rc-grid"><div><h3 class="ph-h3">Highest</h3><div class="tbl-scroll">${tbl(hiRows)}</div></div><div><h3 class="ph-h3">Lowest</h3><div class="tbl-scroll">${tbl(loRows)}</div></div></div>
         ${hiRows.length > 10 ? `<button class="btn" type="button" data-ap-more style="margin-top:12px">${S.rcMore ? 'Show top 10' : 'Show top 50'}</button>` : ''}
-        <p class="map-note" style="max-width:none;margin-left:0">${metric === 'avg' ? 'Daily averages' : 'Single intervals: 5 minutes in the NEM, 30 minutes elsewhere'}${all ? ', in euro at each day\'s ECB rate so markets compare' : ''}.${S.rcZone === 'NZ-AVG' && metric === 'int' ? ' The New Zealand average has daily values only.' : ''} Recent: a day in the last 30 days.</p></section>`;
+        <p class="map-note" style="max-width:none;margin-left:0">${metric === 'avg' ? 'Daily averages' : 'Single intervals: 5 minutes in the NEM, 15 in India, hourly in Guangdong, 30 minutes elsewhere'}${all ? ', in euro at each day\'s ECB rate so markets compare' : ''}.${S.rcZone === 'NZ-AVG' && metric === 'int' ? ' The New Zealand average has daily values only.' : ''} Recent: a day in the last 30 days.</p></section>`;
     DL.ap_records = {name: 'apac-records-' + (all ? 'all-zones' : S.rcZone) + '-' + metric + '-' + unit + '-' + S.rcYear + '-' + S.rcMonth, header: ['list', 'rank', 'date', 'zone', 'value', 'unit'],
       rows: [].concat(hiRows.slice(0, 50).map((r, k) => ['highest', k + 1, r.d, r.z, R2(r.v), unitLabel(r.z, unit)]), loRows.slice(0, 50).map((r, k) => ['lowest', k + 1, r.d, r.z, R2(r.v), unitLabel(r.z, unit)]))};
   }
@@ -497,7 +460,7 @@
   const GEN_AREAS = [['JP', 'Japan (all areas)'], ['JP-HKD', 'Hokkaido'], ['JP-THK', 'Tohoku'], ['JP-TKY', 'Tokyo'], ['JP-CHB', 'Chubu'],
     ['JP-HKR', 'Hokuriku'], ['JP-KNS', 'Kansai'], ['JP-CGK', 'Chugoku'], ['JP-SKK', 'Shikoku'], ['JP-KYS', 'Kyushu'], ['NEM', 'NEM (all five regions)'], ['NEM-QLD', 'Queensland'], ['NEM-NSW', 'New South Wales'], ['NEM-VIC', 'Victoria'],
     ['NEM-SA', 'South Australia'], ['NEM-TAS', 'Tasmania'], ['WA', 'Western Australia'], ['NZ', 'New Zealand'], ['SG', 'Singapore']];
-  const side = {gen: 'idle', GEN: null, fuel: 'idle', FUEL: null, TTF: null, genm: 'idle', GENM: null, carbon: 'idle', CARBON: null, cn: 'idle', CN: null, cnfx: 'idle', CNFX: null};
+  const side = {gen: 'idle', GEN: null, fuel: 'idle', FUEL: null, TTF: null, genm: 'idle', GENM: null, carbon: 'idle', CARBON: null};
   function loadSide(kind, url, after) {
     if (side[kind] !== 'idle') return;
     side[kind] = 'loading';
