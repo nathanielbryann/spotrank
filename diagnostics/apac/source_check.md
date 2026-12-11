@@ -1,4 +1,14 @@
-# APAC source check 2026-12-10 18:38 UTC
-- 2026-11-30 to 2026-12-11: 12 days; first ['2026-11-30'] [(4618.673, 1326.38, 10000.0, 0.0)]; last ['2026-12-11'] [(6254.2869, 2168.86, 10000.0, 0.0)]
-- 2022-04-01 to 2022-04-20: 20 days; first ['2022-04-01'] [(13764.0164, 4200.68, 20000.0, 0.0)]; last ['2022-04-20'] [(11444.1293, 8000.4, 12000.0, 0.0)]
-- notes: 
+# APAC source check 2026-12-11 14:53 UTC
+- https://www.gzpec.cn/: Error Page.goto: net::ERR_CERT_COMMON_NAME_INVALID at https://www.gzpec.cn/
+Call log:
+  - navigating to "h
+- https://www.gzpec.cn/information/: Error Page.goto: net::ERR_CERT_COMMON_NAME_INVALID at https://www.gzpec.cn/information/
+Call log:
+  - navi
+- https://www.gzpec.cn/information/sjfb/: Error Page.goto: net::ERR_CERT_COMMON_NAME_INVALID at https://www.gzpec.cn/information/sjfb/
+Call log:
+  -
+- https://www.gzpec.cn/information/scyx/: Error Page.goto: net::ERR_CERT_COMMON_NAME_INVALID at https://www.gzpec.cn/information/scyx/
+Call log:
+  -
+  xhr: 
