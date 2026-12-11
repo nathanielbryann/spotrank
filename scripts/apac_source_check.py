@@ -2038,10 +2038,31 @@ def nengapp():
             log(f"robots: {type(e).__name__}")
         b.close()
 
+
+def nengapp2():
+    """nengapp.com: list the Shanxi daily notes via the site's own search call, and how recent they are."""
+    import urllib.parse, urllib.request
+    for q in ("山西电力交易中心每日市场信息", "每日市场信息", "山东电力交易中心", "甘肃电力交易中心 现货"):
+        url = "https://www.nengapp.com/pc/v1/search_news_by_MM_code?content=" + urllib.parse.quote(q)
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": UA, "Referer": "https://www.nengapp.com/"})
+            body = urllib.request.urlopen(req, timeout=40).read().decode("utf-8", "replace")
+            log(f"## {q}: {len(body)} chars: {body[:1500]!r}")
+        except Exception as e:  # noqa
+            log(f"## {q}: {type(e).__name__} {str(e)[:120]}")
+    for sm in ("https://www.nengapp.com/sitemap-6.xml", "https://www.nengapp.com/sitemap-1.xml"):
+        try:
+            req = urllib.request.Request(sm, headers={"User-Agent": UA})
+            body = urllib.request.urlopen(req, timeout=40).read().decode("utf-8", "replace")
+            locs = re.findall(r"<loc>([^<]+)</loc>", body)
+            log(f"{sm}: {len(locs)} urls; first {locs[:2]} last {locs[-2:]}; lastmod sample {re.findall(r'<lastmod>([^<]+)</lastmod>', body)[-2:]}")
+        except Exception as e:  # noqa
+            log(f"{sm}: {type(e).__name__}")
+
 def main():
     log(f"# APAC source check {datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC")
     which = sys.argv[1] if len(sys.argv) > 1 else "gen"
-    fns = {"gen": (jkm, gen_nem, gen_wem, gen_nz, gen_sg), "prices": (jepx, nem, wem, nz, sg, ecb), "nemscada": (nem_scada,), "wafac": (wa_fac,), "wadpv": (wa_dpv,), "china": (cn_discover, cn_sites), "chinatwo": (cn_explore,), "chinathree": (cn_stategrid,), "jkmmodes": (jkm_modes,), "jpgen": (jp_gen,), "jpgentwo": (jp_gen2,), "jpgenthree": (jp_gen3,), "jpgenfour": (jp_gen4,), "jpgenfive": (jp_gen5,), "jpdebug": (jp_debug,), "jpkansai": (jp_kansai,), "newc": (newc,), "longhist": (longhist,), "longhisttwo": (longhist2,), "fixmonthly": (fixmonthly,), "metidebug": (metidebug,), "india": (india,), "indiatwo": (indiatwo,), "iex": (iex,), "iextest": (iextest,), "iexdebug": (iexdebug,), "gzpec": (gzpec,), "dcc": (dcc,), "mevr": (mevr,), "mevrhtml": (mevrhtml,), "nengapp": (nengapp,)}[which]
+    fns = {"gen": (jkm, gen_nem, gen_wem, gen_nz, gen_sg), "prices": (jepx, nem, wem, nz, sg, ecb), "nemscada": (nem_scada,), "wafac": (wa_fac,), "wadpv": (wa_dpv,), "china": (cn_discover, cn_sites), "chinatwo": (cn_explore,), "chinathree": (cn_stategrid,), "jkmmodes": (jkm_modes,), "jpgen": (jp_gen,), "jpgentwo": (jp_gen2,), "jpgenthree": (jp_gen3,), "jpgenfour": (jp_gen4,), "jpgenfive": (jp_gen5,), "jpdebug": (jp_debug,), "jpkansai": (jp_kansai,), "newc": (newc,), "longhist": (longhist,), "longhisttwo": (longhist2,), "fixmonthly": (fixmonthly,), "metidebug": (metidebug,), "india": (india,), "indiatwo": (indiatwo,), "iex": (iex,), "iextest": (iextest,), "iexdebug": (iexdebug,), "gzpec": (gzpec,), "dcc": (dcc,), "mevr": (mevr,), "mevrhtml": (mevrhtml,), "nengapp": (nengapp,), "nengapp2": (nengapp2,)}[which]
     for fn in fns:
         try:
             fn()
