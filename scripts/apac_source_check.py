@@ -1989,10 +1989,25 @@ def mevr():
                 log(f"{extra}: {type(e).__name__}")
         b.close()
 
+
+def mevrhtml():
+    """Save mevr.com.cn/gd page source and find where its daily figures live."""
+    import urllib.request
+    req = urllib.request.Request("https://mevr.com.cn/gd/", headers={"User-Agent": UA})
+    html = urllib.request.urlopen(req, timeout=60).read().decode("utf-8", "replace")
+    os.makedirs("diagnostics/apac/mevr", exist_ok=True)
+    open("diagnostics/apac/mevr/gd.html", "w", encoding="utf-8").write(html)
+    log(f"gd.html: {len(html)} chars")
+    for m in re.finditer(r"<script([^>]*)>", html):
+        log(f"- script{m.group(1)[:200]}")
+    for kw in ("387.73", "2026-12-10", "dayAhead", "da_avg", "日前加权", "fetch(", ".json", "reports"):
+        i = html.find(kw)
+        log(f"{kw!r}: {html.count(kw)} hits; first: {html[max(i-200,0):i+300]!r}" if i >= 0 else f"{kw!r}: none")
+
 def main():
     log(f"# APAC source check {datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC")
     which = sys.argv[1] if len(sys.argv) > 1 else "gen"
-    fns = {"gen": (jkm, gen_nem, gen_wem, gen_nz, gen_sg), "prices": (jepx, nem, wem, nz, sg, ecb), "nemscada": (nem_scada,), "wafac": (wa_fac,), "wadpv": (wa_dpv,), "china": (cn_discover, cn_sites), "chinatwo": (cn_explore,), "chinathree": (cn_stategrid,), "jkmmodes": (jkm_modes,), "jpgen": (jp_gen,), "jpgentwo": (jp_gen2,), "jpgenthree": (jp_gen3,), "jpgenfour": (jp_gen4,), "jpgenfive": (jp_gen5,), "jpdebug": (jp_debug,), "jpkansai": (jp_kansai,), "newc": (newc,), "longhist": (longhist,), "longhisttwo": (longhist2,), "fixmonthly": (fixmonthly,), "metidebug": (metidebug,), "india": (india,), "indiatwo": (indiatwo,), "iex": (iex,), "iextest": (iextest,), "iexdebug": (iexdebug,), "gzpec": (gzpec,), "dcc": (dcc,), "mevr": (mevr,)}[which]
+    fns = {"gen": (jkm, gen_nem, gen_wem, gen_nz, gen_sg), "prices": (jepx, nem, wem, nz, sg, ecb), "nemscada": (nem_scada,), "wafac": (wa_fac,), "wadpv": (wa_dpv,), "china": (cn_discover, cn_sites), "chinatwo": (cn_explore,), "chinathree": (cn_stategrid,), "jkmmodes": (jkm_modes,), "jpgen": (jp_gen,), "jpgentwo": (jp_gen2,), "jpgenthree": (jp_gen3,), "jpgenfour": (jp_gen4,), "jpgenfive": (jp_gen5,), "jpdebug": (jp_debug,), "jpkansai": (jp_kansai,), "newc": (newc,), "longhist": (longhist,), "longhisttwo": (longhist2,), "fixmonthly": (fixmonthly,), "metidebug": (metidebug,), "india": (india,), "indiatwo": (indiatwo,), "iex": (iex,), "iextest": (iextest,), "iexdebug": (iexdebug,), "gzpec": (gzpec,), "dcc": (dcc,), "mevr": (mevr,), "mevrhtml": (mevrhtml,)}[which]
     for fn in fns:
         try:
             fn()
