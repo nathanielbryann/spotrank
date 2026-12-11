@@ -2042,12 +2042,16 @@ def nengapp():
 def nengapp2():
     """nengapp.com: list the Shanxi daily notes via the site's own search call, and how recent they are."""
     import urllib.parse, urllib.request
-    for q in ("山西电力交易中心每日市场信息", "每日市场信息", "山东电力交易中心", "甘肃电力交易中心 现货"):
-        url = "https://www.nengapp.com/pc/v1/search_news_by_MM_code?content=" + urllib.parse.quote(q)
+    for q in ("山西电力交易中心", "山西电力交易中心&page_number=1&page_size=20", "甘肃电力交易中心", "广东电力交易中心", "蒙西电力交易中心"):
+        url = "https://www.nengapp.com/pc/v1/search_news_by_MM_code?content=" + urllib.parse.quote(q.split("&")[0]) + ("&" + q.split("&", 1)[1] if "&" in q else "")
         try:
             req = urllib.request.Request(url, headers={"User-Agent": UA, "Referer": "https://www.nengapp.com/"})
             body = urllib.request.urlopen(req, timeout=40).read().decode("utf-8", "replace")
-            log(f"## {q}: {len(body)} chars: {body[:1500]!r}")
+            try:
+                js = json.loads(body)["data"]
+                log(f"## {q}: total {js.get('total')}; " + " | ".join(f"{x['publish_time'][:10]} {x['title'][:40]} {x['id']}" for x in js.get("data", [])))
+            except Exception:  # noqa
+                log(f"## {q}: {body[:600]!r}")
         except Exception as e:  # noqa
             log(f"## {q}: {type(e).__name__} {str(e)[:120]}")
     for sm in ("https://www.nengapp.com/sitemap-6.xml", "https://www.nengapp.com/sitemap-1.xml"):
