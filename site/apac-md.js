@@ -232,6 +232,7 @@
         <div class="ph-legend" id="ap-legend"></div><div class="chart-wrap" id="ap-chart"></div>
         <h3 class="ph-h3">Zones <span>${S.sel.length} of 6 selected</span></h3><div class="zone-picker" id="ap-zones"></div>
         <p class="status-line" role="status">${esc(AP.msg || '')}</p></section>
+      <section class="panel" id="ap-cn"></section>
       <section class="panel"><div class="lb-head"><div><h2 style="margin-bottom:4px">Period average</h2><p class="ph-sub" id="ap-map-sub"></p></div></div>
         <div id="ap-map"></div></section>
       <section class="panel"><div class="lb-head"><div><h2 style="margin-bottom:4px">Period average, all zones</h2><p class="ph-sub" id="ap-pt-sub"></p></div>
@@ -254,6 +255,7 @@
     const used = new Map(S.sel.map(o => [o.z, o.slot]));
     $('#ap-zones').innerHTML = GROUPS.map(([g, zs]) => `<div class="zp-row"><span class="rg">${g}</span><span class="chips">` +
       zs.map(z => `<button type="button" class="zp" data-ap-zone="${z}" aria-pressed="${used.has(z)}" title="${esc(nameOf(z))}" style="font-family:var(--f-body)"><i${used.has(z) ? ` style="background:${color(used.get(z))}"` : ''}></i>${esc(shortOf(z))}</button>`).join('') + '</span></div>').join('');
+    renderChina($('#ap-cn'));
     // map (always €, so the markets compare)
     const pe = {}; d.real.forEach(z => { const a = avgZ(z, S.from, S.to, 'eur'); if (a) pe[z] = a; });
     $('#ap-map-sub').textContent = fmtShortDay(S.from) + ' – ' + fmtShortDay(S.to) + ', average €/MWh (each day at its own ECB rate). Hover a zone for its local price.';
@@ -269,6 +271,41 @@
         `<td class="num">${fmtV(o.z, o.a.avg)}</td><td class="num" title="${esc(fmtShortDay(o.a.dmin))}">${fmtV(o.z, o.a.min)}</td><td class="num" title="${esc(fmtShortDay(o.a.dmax))}">${fmtV(o.z, o.a.max)}</td><td class="num">${o.a.n}</td></tr>`).join('') + '</tbody>';
     DL.ap_period = {name: 'apac-period-average-' + unit + '-' + S.from + '-' + S.to, header: ['zone', 'name', 'market', 'unit', 'average', 'lowest_day', 'lowest_date', 'highest_day', 'highest_date', 'days'],
       rows: rows.map(o => [o.z, nameOf(o.z), ctryOf(o.z), unitLabel(o.z), R2(o.a.avg), R2(o.a.min), o.a.dmin, R2(o.a.max), o.a.dmax, o.a.n])};
+  }
+  /* ---------- China (Guangdong): monthly averages kept by hand; the period picker doesn't apply ---------- */
+  function renderChina(box) {
+    if (side.cn === 'idle') loadSide('cn', 'data/apac_china.json', j => { side.CN = j; });
+    if (side.cnfx === 'idle') loadSide('cnfx', 'data/apac_china_fx.json', j => { side.CNFX = j; });
+    if (side.cn !== 'ok') { box.innerHTML = '<h2>China · Guangdong, monthly</h2><p class="mo-sum">' + (side.cn === 'none' ? 'The China prices aren\'t available.' : 'Loading…') + '</p>'; return; }
+    const Z = side.CN.zones['CN-GD'], FX = (side.CNFX && side.CNFX.fx) || {}, fxKeys = Object.keys(FX).sort();
+    const rateOf = k => { if (FX[k]) return FX[k]; const p = fxKeys.filter(x => x <= k); return p.length ? FX[p[p.length - 1]] : (fxKeys.length ? FX[fxKeys[0]] : null); };
+    const eur = S.unit === 'eur' && fxKeys.length, toU = (v, k) => v === null ? null : eur ? v / rateOf(k) : v;
+    const U = eur ? '€/MWh' : '¥/MWh', f2 = v => v === null || v === undefined ? '–' : (v < 0 ? '−' : '') + (eur ? '€' : 'CN¥') + Math.abs(v).toFixed(eur ? 1 : 0);
+    const M = Z.months, keys = M.map(m => m[0]), from = keys[0] + '-01', last = keys[keys.length - 1];
+    const to = isoLocal(new Date(+last.slice(0, 4), +last.slice(5, 7), 0));
+    const sel = eur ? S.sel : [];
+    const mAvg = (z, k) => { const a = k + '-01', b = isoLocal(new Date(+k.slice(0, 4), +k.slice(5, 7), 0)); if (a > D().last || b < D().first) return null; const r = avgZ(z, a < D().first ? D().first : a, b > D().last ? D().last : b, 'eur'); return r && r.n >= 20 ? r.avg : null; };
+    const series = [{name: 'Guangdong day-ahead', color: 'var(--ink)', vals: M.map(m => toU(m[1], m[0])), width: 2.75},
+      {name: 'Guangdong real-time', color: 'var(--muted)', vals: M.map(m => toU(m[2], m[0])), width: 1.5}]
+      .concat(sel.map(o => ({name: shortOf(o.z), color: color(o.slot), vals: keys.map(k => mAvg(o.z, k)), width: 1.75})));
+    const L = M[M.length - 1], P = M[M.length - 2];
+    box.innerHTML = `<div class="lb-head"><div><h2 style="margin-bottom:4px">China · Guangdong, monthly</h2>
+        <p class="ph-sub">Guangdong spot market, monthly average day-ahead and real-time price at the province-wide settlement point, ${esc(ymLabel(keys[0]))} to ${esc(ymLabel(last))}, in ${eur ? 'euro (ECB monthly average rate)' : 'yuan'}.${eur && sel.length ? ' The zones you picked above are shown as their monthly averages for comparison.' : ''} Monthly figures only, entered by hand; the period above doesn't apply here, and Guangdong isn't on the map.</p></div>
+        <button class="btn dl" type="button" data-dl="ap_cn">Download CSV</button></div>
+      <p class="mo-sum">${esc(ymLabel(L[0]))}: day-ahead <b>${f2(toU(L[1], L[0]))}</b>, real-time <b>${f2(toU(L[2], L[0]))}</b>${P ? ` (${esc(ymLabel(P[0]))}: ${f2(toU(P[1], P[0]))} day-ahead)` : ''}. ` +
+      Z.years.map(y => `${y[0]} average: ${f2(eur ? (() => { const r = fxKeys.filter(k => k.startsWith(y[0])).map(k => FX[k]); return r.length ? y[1] / (r.reduce((a, b) => a + b, 0) / r.length) : null; })() : y[1])} day-ahead`).join(', ') + `.</p>
+      <div class="chart-wrap" id="ap-cn-chart"></div><div class="ph-legend" id="ap-cn-key" style="margin-top:6px"></div>
+      <details style="margin-top:10px"><summary>Monthly figures and sources</summary><div class="tbl-scroll"><table id="ap-cn-table"></table></div></details>
+      <p class="map-note" style="max-width:none;margin-left:0">${esc(Z.note)}${eur ? '' : S.unit === 'eur' ? ' The euro rates aren\'t loaded yet, so prices are in yuan.' : ' Switch to €/MWh to compare with the other markets.'}</p>`;
+    drawLines($('#ap-cn-chart'), {from, to, xs: keys.map(k => daysBetween(from, k + '-15')), labels: keys.map(ymLabel), aria: 'Guangdong monthly spot prices', unit: U, zeroBase: true, H: 260,
+      series, fmt: v => (eur ? '€' : 'CN¥') + v.toFixed(eur ? 1 : 0),
+      extra: i => '<br><span style="color:var(--muted)">' + esc(M[i][3]) + '</span>'});
+    $('#ap-cn-key').innerHTML = series.map(sr => `<span class="lg" style="padding:4px 10px"><i style="background:${sr.color};height:3px;width:14px;border-radius:2px"></i>${esc(sr.name)}</span>`).join('');
+    const rows = M.map(m => [m[0], m[1], m[2], FX[m[0]] || null, m[3], m[4]]).concat(Z.years.map(y => [y[0], y[1], y[2], null, y[3], y[4]]));
+    $('#ap-cn-table').innerHTML = '<thead><tr><th>Month</th><th class="num">Day-ahead CN¥/MWh</th><th class="num">Real-time CN¥/MWh</th><th class="num">Day-ahead €/MWh</th><th>Source</th></tr></thead><tbody>' +
+      rows.map(r => `<tr><td>${esc(r[0].length === 4 ? r[0] + ' (year)' : ymLabel(r[0]))}</td><td class="num">${r[1].toFixed(1)}</td><td class="num">${r[2].toFixed(1)}</td><td class="num">${r[0].length === 7 && rateOf(r[0]) ? (r[1] / rateOf(r[0])).toFixed(1) : '–'}</td><td><a href="${esc(r[5])}" target="_blank" rel="noopener">${esc(r[4])}</a></td></tr>`).join('') + '</tbody>';
+    DL.ap_cn = {name: 'china-guangdong-monthly', header: ['month', 'day_ahead_cny_mwh', 'real_time_cny_mwh', 'cny_per_eur', 'day_ahead_eur_mwh', 'source', 'url'],
+      rows: rows.map(r => [r[0], r[1], r[2], r[0].length === 7 ? rateOf(r[0]) : '', r[0].length === 7 && rateOf(r[0]) ? R2(r[1] / rateOf(r[0])) : '', r[4], r[5]])};
   }
   // label sizes in screen pixels whatever the map's width; names hide on narrow screens
   function fitMap() {
@@ -460,7 +497,7 @@
   const GEN_AREAS = [['JP', 'Japan (all areas)'], ['JP-HKD', 'Hokkaido'], ['JP-THK', 'Tohoku'], ['JP-TKY', 'Tokyo'], ['JP-CHB', 'Chubu'],
     ['JP-HKR', 'Hokuriku'], ['JP-KNS', 'Kansai'], ['JP-CGK', 'Chugoku'], ['JP-SKK', 'Shikoku'], ['JP-KYS', 'Kyushu'], ['NEM', 'NEM (all five regions)'], ['NEM-QLD', 'Queensland'], ['NEM-NSW', 'New South Wales'], ['NEM-VIC', 'Victoria'],
     ['NEM-SA', 'South Australia'], ['NEM-TAS', 'Tasmania'], ['WA', 'Western Australia'], ['NZ', 'New Zealand'], ['SG', 'Singapore']];
-  const side = {gen: 'idle', GEN: null, fuel: 'idle', FUEL: null, TTF: null, genm: 'idle', GENM: null, carbon: 'idle', CARBON: null};
+  const side = {gen: 'idle', GEN: null, fuel: 'idle', FUEL: null, TTF: null, genm: 'idle', GENM: null, carbon: 'idle', CARBON: null, cn: 'idle', CN: null, cnfx: 'idle', CNFX: null};
   function loadSide(kind, url, after) {
     if (side[kind] !== 'idle') return;
     side[kind] = 'loading';

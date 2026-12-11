@@ -1,0 +1,30 @@
+{
+  "about": "China spot prices for the Asia-Pacific Prices tab, kept by hand (README: China). Monthly averages in CNY/MWh. The euro rates are in apac_china_fx.json (scripts/fetch_cny.py).",
+  "zones": {
+    "CN-GD": {
+      "name": "China · Guangdong",
+      "short": "GD",
+      "market": "Guangdong provincial spot market (part of the Southern regional market)",
+      "ccy": "CNY",
+      "price": "Day-ahead and real-time averages at the province-wide settlement point (全省统一结算点), CNY/MWh (厘/kWh)",
+      "note": "Guangdong Power Exchange (广东电力交易中心) publishes a daily spot report on its WeChat account and a half-year and yearly report; its websites can't be reached from this site's servers, and the State Grid and Southern Grid disclosure platforms don't allow automated use, so the figures are entered by hand. Monthly figures for 2026 are the averages of Guangdong Power Exchange's daily reports as compiled by the MEVR dashboard; February to April match the exchange's own monthly figures (quoted by Tianfeng Securities) to within 2 CNY/MWh. Yearly figures are from the exchange's yearly report.",
+      "months": [
+        ["2026-01", 330.3, 292.6, "MEVR dashboard of Guangdong Power Exchange daily spot reports", "https://mevr.com.cn/gd/"],
+        ["2026-02", 256.4, 229.5, "MEVR dashboard; Guangdong Power Exchange's own figure 256 (0.256 CNY/kWh), quoted by Tianfeng Securities", "https://finance.sina.com.cn/wm/2026-05-18/doc-inhyiewm2900788.shtml"],
+        ["2026-03", 351.3, 371.7, "MEVR dashboard; Guangdong Power Exchange's own figure 351 (0.351 CNY/kWh), quoted by Tianfeng Securities", "https://finance.sina.com.cn/wm/2026-05-18/doc-inhyiewm2900788.shtml"],
+        ["2026-04", 509.4, 594.4, "MEVR dashboard; Guangdong Power Exchange's own figure 508 (0.508 CNY/kWh), quoted by Tianfeng Securities", "https://finance.sina.com.cn/wm/2026-05-18/doc-inhyiewm2900788.shtml"],
+        ["2026-05", 403.4, 433.7, "MEVR dashboard of Guangdong Power Exchange daily spot reports", "https://mevr.com.cn/gd/"],
+        ["2026-06", 441.6, 423.3, "MEVR dashboard of Guangdong Power Exchange daily spot reports", "https://mevr.com.cn/gd/"],
+        ["2026-07", 367.6, 375.2, "MEVR dashboard of Guangdong Power Exchange daily spot reports", "https://mevr.com.cn/gd/"],
+        ["2026-08", 400.8, 406.9, "MEVR dashboard of Guangdong Power Exchange daily spot reports", "https://mevr.com.cn/gd/"],
+        ["2026-09", 464.0, 503.9, "MEVR dashboard of Guangdong Power Exchange daily spot reports", "https://mevr.com.cn/gd/"],
+        ["2026-10", 489.0, 485.3, "MEVR dashboard of Guangdong Power Exchange daily spot reports", "https://mevr.com.cn/gd/"],
+        ["2026-11", 562.0, 546.9, "MEVR dashboard of Guangdong Power Exchange daily spot reports", "https://mevr.com.cn/gd/"]
+      ],
+      "years": [
+        ["2024", 346.8, 341.1, "Guangdong Power Exchange, 2025 Guangdong electricity market yearly report (comparison with 2024), weighted averages", "https://www.ditan.com/news/themes/100729.html"],
+        ["2025", 316.9, 313.9, "Guangdong Power Exchange, 2025 Guangdong electricity market yearly report, weighted averages", "https://news.bjx.com.cn/html/20260309/1486615.shtml"]
+      ]
+    }
+  }
+}

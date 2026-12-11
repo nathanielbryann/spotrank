@@ -301,6 +301,17 @@ spikes, Records, Generation and Fuel. €/MWh by default, with a local-currency 
   snapshot page in a browser (Playwright, Chrome): a fresh page per month of history, the table one delivery day per
   page. IEX's terms allow personal, non-commercial use; the site credits IEX. Not on the map yet. When day-ahead
   market coupling goes live, Grid-India (the coupling operator) will publish one national price; switch to it then.
+- **China · Guangdong** (Prices tab, its own panel below the price history; not a daily zone, not on the map): monthly
+  average day-ahead and real-time prices of the Guangdong spot market (province-wide settlement point), CNY/MWh, kept
+  by hand in `site/data/apac_china.json` (`months: [YYYY-MM, day-ahead, real-time, source, url]`, plus yearly
+  averages). Chinese spot prices can't be fetched automatically: the State Grid and Southern Grid disclosure platforms
+  (PMOS, poweremarket.com) encrypt their requests, return price items only after a login and warn against automation
+  scripts, and the exchanges' sites (Guangdong, Guangzhou, Shandong, Gansu, Kunming) time out from GitHub's runners.
+  Guangdong Power Exchange posts a daily spot report on its WeChat account and half-year and yearly reports; the
+  2026 months come from the MEVR dashboard of those daily reports (February to April checked against the exchange's
+  own monthly figures), the yearly averages from the exchange's yearly report. To add a month, append a row with its
+  source. `scripts/fetch_cny.py` (daily workflow) writes the ECB's monthly average CNY per EUR to
+  `site/data/apac_china_fx.json` for the euro view.
 - **Gas vs coal** (below the generation mix, for areas with both: Japan and its areas, the NEM and its regions, WA,
   New Zealand): gas and coal by month as a share of all generation (or GWh per day), over all the history there is
   (the period picker doesn't apply). `scripts/fetch_apac_gen_monthly.py` writes `site/data/apac_gen_monthly.json`
