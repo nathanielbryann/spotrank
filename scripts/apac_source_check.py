@@ -1904,10 +1904,59 @@ def gzpec():
         log("  xhr: " + " | ".join(f"{st_} {u[:120]}" for u, st_, ct in caps[:15]))
         b.close()
 
+
+def dcc():
+    """dianchacha.cn: what the public (logged-out) pages show for spot prices, and which API calls they make."""
+    from playwright.sync_api import sync_playwright
+    with sync_playwright() as p:
+        b = p.chromium.launch(channel="chrome", headless=True)
+        pg = b.new_page(user_agent=UA, viewport={"width": 1400, "height": 1000})
+        caps = []
+        def on_resp(r):
+            if r.request.resource_type in ("xhr", "fetch"):
+                try:
+                    body = r.text()[:400]
+                except Exception:  # noqa
+                    body = ""
+                caps.append((r.request.method, r.url, r.status, body))
+        pg.on("response", on_resp)
+        for url in ("https://www.dianchacha.cn/home/", "https://www.dianchacha.cn/"):
+            caps.clear()
+            try:
+                resp = pg.goto(url, wait_until="networkidle", timeout=60000)
+                pg.wait_for_timeout(4000)
+                txt = pg.inner_text("body")
+                log(f"## {url}: HTTP {resp.status if resp else '?'}")
+                i = txt.find("广东")
+                log("text near 广东: " + repr(txt[max(i - 300, 0):i + 900]) if i >= 0 else "no 广东 in text; start: " + repr(txt[:900]))
+                pg.screenshot(path=f"diagnostics/apac/dcc_{'home' if 'home' in url else 'root'}.png", full_page=True)
+                for m, u, st_, body in caps[:30]:
+                    log(f"- {m} {st_} {u[:160]} :: {body[:300]!r}")
+            except Exception as e:  # noqa
+                log(f"## {url}: {type(e).__name__} {str(e)[:150]}")
+        # try clicking 广东 in the trading block
+        try:
+            caps.clear()
+            pg.get_by_text("广东", exact=True).first.click(timeout=10000)
+            pg.wait_for_timeout(4000)
+            txt = pg.inner_text("body"); i = txt.find("广东")
+            log("after clicking 广东: " + repr(txt[max(i - 200, 0):i + 1200]))
+            pg.screenshot(path="diagnostics/apac/dcc_gd.png", full_page=True)
+            for m, u, st_, body in caps[:30]:
+                log(f"- {m} {st_} {u[:160]} :: {body[:300]!r}")
+        except Exception as e:  # noqa
+            log(f"click 广东: {type(e).__name__} {str(e)[:150]}")
+        try:
+            r = pg.request.get("https://www.dianchacha.cn/robots.txt", timeout=20000)
+            log(f"robots.txt: HTTP {r.status} {r.text()[:400]!r}")
+        except Exception as e:  # noqa
+            log(f"robots.txt: {type(e).__name__}")
+        b.close()
+
 def main():
     log(f"# APAC source check {datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC")
     which = sys.argv[1] if len(sys.argv) > 1 else "gen"
-    fns = {"gen": (jkm, gen_nem, gen_wem, gen_nz, gen_sg), "prices": (jepx, nem, wem, nz, sg, ecb), "nemscada": (nem_scada,), "wafac": (wa_fac,), "wadpv": (wa_dpv,), "china": (cn_discover, cn_sites), "chinatwo": (cn_explore,), "chinathree": (cn_stategrid,), "jkmmodes": (jkm_modes,), "jpgen": (jp_gen,), "jpgentwo": (jp_gen2,), "jpgenthree": (jp_gen3,), "jpgenfour": (jp_gen4,), "jpgenfive": (jp_gen5,), "jpdebug": (jp_debug,), "jpkansai": (jp_kansai,), "newc": (newc,), "longhist": (longhist,), "longhisttwo": (longhist2,), "fixmonthly": (fixmonthly,), "metidebug": (metidebug,), "india": (india,), "indiatwo": (indiatwo,), "iex": (iex,), "iextest": (iextest,), "iexdebug": (iexdebug,), "gzpec": (gzpec,)}[which]
+    fns = {"gen": (jkm, gen_nem, gen_wem, gen_nz, gen_sg), "prices": (jepx, nem, wem, nz, sg, ecb), "nemscada": (nem_scada,), "wafac": (wa_fac,), "wadpv": (wa_dpv,), "china": (cn_discover, cn_sites), "chinatwo": (cn_explore,), "chinathree": (cn_stategrid,), "jkmmodes": (jkm_modes,), "jpgen": (jp_gen,), "jpgentwo": (jp_gen2,), "jpgenthree": (jp_gen3,), "jpgenfour": (jp_gen4,), "jpgenfive": (jp_gen5,), "jpdebug": (jp_debug,), "jpkansai": (jp_kansai,), "newc": (newc,), "longhist": (longhist,), "longhisttwo": (longhist2,), "fixmonthly": (fixmonthly,), "metidebug": (metidebug,), "india": (india,), "indiatwo": (indiatwo,), "iex": (iex,), "iextest": (iextest,), "iexdebug": (iexdebug,), "gzpec": (gzpec,), "dcc": (dcc,)}[which]
     for fn in fns:
         try:
             fn()
