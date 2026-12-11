@@ -2004,10 +2004,44 @@ def mevrhtml():
         i = html.find(kw)
         log(f"{kw!r}: {html.count(kw)} hits; first: {html[max(i-200,0):i+300]!r}" if i >= 0 else f"{kw!r}: none")
 
+
+def nengapp():
+    """nengapp.com (能见资讯): does it repost Shanxi PX's daily market notes, and can the series be listed?"""
+    from playwright.sync_api import sync_playwright
+    with sync_playwright() as p:
+        b = p.chromium.launch(channel="chrome", headless=True)
+        pg = b.new_page(user_agent=UA, viewport={"width": 1400, "height": 1000})
+        caps = []
+        pg.on("response", lambda r: caps.append((r.request.method, r.url, r.status, r.headers.get("content-type", ""))) if r.request.resource_type in ("xhr", "fetch") else None)
+        for url in ("https://www.nengapp.com/zixun/51c22003e2c1242f2e38b91fba7415c9",
+                    "https://www.nengapp.com/search?keyword=%E5%B1%B1%E8%A5%BF%E7%94%B5%E5%8A%9B%E4%BA%A4%E6%98%93%E4%B8%AD%E5%BF%83%E6%AF%8F%E6%97%A5%E5%B8%82%E5%9C%BA%E4%BF%A1%E6%81%AF",
+                    "https://www.nengapp.com/"):
+            caps.clear()
+            try:
+                resp = pg.goto(url, wait_until="domcontentloaded", timeout=60000)
+                pg.wait_for_timeout(6000)
+                txt = pg.inner_text("body")
+                log(f"## {url}: HTTP {resp.status if resp else '?'}")
+                log("text: " + repr(txt[:1800]))
+                links = pg.eval_on_selector_all("a", "els => els.map(e => [e.textContent.trim(), e.href])")
+                for t, h in links:
+                    if re.search(r"每日市场信息|山西电力交易中心|作者|专栏|电力交易", t or ""):
+                        log(f"   link {t[:60]!r} {h}")
+                for m, u, st_, ct in caps[:20]:
+                    log(f"- {m} {st_} {ct[:30]} {u[:200]}")
+            except Exception as e:  # noqa
+                log(f"## {url}: {type(e).__name__} {str(e)[:150]}")
+        try:
+            r = pg.request.get("https://www.nengapp.com/robots.txt", timeout=20000)
+            log(f"robots: HTTP {r.status} {r.text()[:500]!r}")
+        except Exception as e:  # noqa
+            log(f"robots: {type(e).__name__}")
+        b.close()
+
 def main():
     log(f"# APAC source check {datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC")
     which = sys.argv[1] if len(sys.argv) > 1 else "gen"
-    fns = {"gen": (jkm, gen_nem, gen_wem, gen_nz, gen_sg), "prices": (jepx, nem, wem, nz, sg, ecb), "nemscada": (nem_scada,), "wafac": (wa_fac,), "wadpv": (wa_dpv,), "china": (cn_discover, cn_sites), "chinatwo": (cn_explore,), "chinathree": (cn_stategrid,), "jkmmodes": (jkm_modes,), "jpgen": (jp_gen,), "jpgentwo": (jp_gen2,), "jpgenthree": (jp_gen3,), "jpgenfour": (jp_gen4,), "jpgenfive": (jp_gen5,), "jpdebug": (jp_debug,), "jpkansai": (jp_kansai,), "newc": (newc,), "longhist": (longhist,), "longhisttwo": (longhist2,), "fixmonthly": (fixmonthly,), "metidebug": (metidebug,), "india": (india,), "indiatwo": (indiatwo,), "iex": (iex,), "iextest": (iextest,), "iexdebug": (iexdebug,), "gzpec": (gzpec,), "dcc": (dcc,), "mevr": (mevr,), "mevrhtml": (mevrhtml,)}[which]
+    fns = {"gen": (jkm, gen_nem, gen_wem, gen_nz, gen_sg), "prices": (jepx, nem, wem, nz, sg, ecb), "nemscada": (nem_scada,), "wafac": (wa_fac,), "wadpv": (wa_dpv,), "china": (cn_discover, cn_sites), "chinatwo": (cn_explore,), "chinathree": (cn_stategrid,), "jkmmodes": (jkm_modes,), "jpgen": (jp_gen,), "jpgentwo": (jp_gen2,), "jpgenthree": (jp_gen3,), "jpgenfour": (jp_gen4,), "jpgenfive": (jp_gen5,), "jpdebug": (jp_debug,), "jpkansai": (jp_kansai,), "newc": (newc,), "longhist": (longhist,), "longhisttwo": (longhist2,), "fixmonthly": (fixmonthly,), "metidebug": (metidebug,), "india": (india,), "indiatwo": (indiatwo,), "iex": (iex,), "iextest": (iextest,), "iexdebug": (iexdebug,), "gzpec": (gzpec,), "dcc": (dcc,), "mevr": (mevr,), "mevrhtml": (mevrhtml,), "nengapp": (nengapp,)}[which]
     for fn in fns:
         try:
             fn()
