@@ -1550,3 +1550,4 @@ date,price_eur_t,product,source,auction_date,auction,carried_forward,fetched_at
 2026-12-10,81.81,auction,eex,2026-12-10,EU common (Auction 4. Period CAP3 EU),no,2026-12-10T14:55:51+00:00
 2026-12-11,81.04,auction,eex,2026-12-11,Germany (Auction 4. Period DE),no,2026-12-11T14:56:50+00:00
 2026-12-12,81.04,auction,eex,2026-12-11,Germany (Auction 4. Period DE),yes,2026-12-12T00:57:41+00:00
+2026-12-13,81.04,auction,eex,2026-12-11,Germany (Auction 4. Period DE),yes,2026-12-12T23:26:07+00:00
