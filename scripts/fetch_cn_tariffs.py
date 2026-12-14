@@ -103,7 +103,9 @@ def collect(day, only=None):
     t0 = time.time()
     with sync_playwright() as p:
         b = p.chromium.launch(channel="chrome", headless=True)
-        pg = b.new_page(user_agent=UA, viewport={"width": 1400, "height": 1000})
+        ctx = b.new_context(user_agent=UA, viewport={"width": 1400, "height": 1000}, timezone_id="Asia/Shanghai",
+                            locale="zh-CN")
+        pg = ctx.new_page()
         seen = {}
 
         def on_resp(r):
@@ -170,6 +172,9 @@ def collect(day, only=None):
                 out["tariffs"].setdefault(slug, {})[f"{c}-{v}"] = record(recs[0])
                 got += 1
                 pg.wait_for_timeout(400)
+            if not combos:
+                log(f"{slug}: no options; price-options said {json.dumps(seen.get('po'), ensure_ascii=False)[:400]}; "
+                    f"price-list calls {[k for k in seen if isinstance(k, tuple)]}")
             log(f"{slug}: {got}/{len(combos)} tariffs ({rd.get('regionName')})")
         b.close()
     log(f"{len(out['tariffs'])} regions, {sum(len(v) for v in out['tariffs'].values())} tariffs in "
