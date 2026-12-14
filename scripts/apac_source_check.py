@@ -2284,10 +2284,46 @@ def edcusage():
         log("## gd prd5 calls: " + repr(calls[:20]))
         b.close()
 
+
+def edcmore():
+    """energydc: URL names for the extra voltage/category options; Jiangsu's two same-day records."""
+    from playwright.sync_api import sync_playwright
+    with sync_playwright() as p:
+        b = p.chromium.launch(channel="chrome", headless=True)
+        ctx = b.new_context(user_agent=UA, viewport={"width": 1400, "height": 1100}, timezone_id="Asia/Shanghai", locale="zh-CN")
+        pg = ctx.new_page()
+        pl = []
+        def on_resp(r):
+            if r.url.endswith("/eprice/price-list"):
+                try:
+                    pl.append((r.request.post_data, r.text()))
+                except Exception:  # noqa
+                    pass
+        pg.on("response", on_resp)
+        for slug in ("beijing", "fujian", "hainan"):
+            pg.goto(f"https://energydc.cn/query/{slug}", wait_until="networkidle", timeout=90000); pg.wait_for_timeout(2000)
+            t = pg.inner_text("body"); i = t.find("用电分类"); j = t.find("用电分类、计价方式")
+            log(f"## {slug} selectors: {t[i:j]!r}")
+            labels = [x.strip() for x in t[i:j].split("\n") if x.strip() and x.strip() not in ("用电分类", "计价方式", "电压等级")]
+            for lab in dict.fromkeys(labels):
+                try:
+                    pg.get_by_text(lab, exact=True).last.click(timeout=5000); pg.wait_for_timeout(1800)
+                    log(f"   click {lab}: {pg.url.split('?', 1)[-1]} | last call {pl[-1][0] if pl else None}")
+                except Exception as e:  # noqa
+                    log(f"   click {lab}: {type(e).__name__}")
+        pl.clear()
+        pg.goto("https://energydc.cn/query/jiangsu?d=2026-12-15&u=industrial-commercial-power&c=single-part-tariff&v=voltage-under-1kv", wait_until="networkidle", timeout=90000)
+        pg.wait_for_timeout(2000)
+        for body, txt in pl:
+            log(f"## jiangsu {body}: {txt[:3000]!r}")
+        t = pg.inner_text("body"); i = t.find("分时电价明细表")
+        log("## jiangsu table text: " + repr(t[i:i + 1500]))
+        b.close()
+
 def main():
     log(f"# APAC source check {datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC")
     which = sys.argv[1] if len(sys.argv) > 1 else "gen"
-    fns = {"gen": (jkm, gen_nem, gen_wem, gen_nz, gen_sg), "prices": (jepx, nem, wem, nz, sg, ecb), "nemscada": (nem_scada,), "wafac": (wa_fac,), "wadpv": (wa_dpv,), "china": (cn_discover, cn_sites), "chinatwo": (cn_explore,), "chinathree": (cn_stategrid,), "jkmmodes": (jkm_modes,), "jpgen": (jp_gen,), "jpgentwo": (jp_gen2,), "jpgenthree": (jp_gen3,), "jpgenfour": (jp_gen4,), "jpgenfive": (jp_gen5,), "jpdebug": (jp_debug,), "jpkansai": (jp_kansai,), "newc": (newc,), "longhist": (longhist,), "longhisttwo": (longhist2,), "fixmonthly": (fixmonthly,), "metidebug": (metidebug,), "india": (india,), "indiatwo": (indiatwo,), "iex": (iex,), "iextest": (iextest,), "iexdebug": (iexdebug,), "gzpec": (gzpec,), "dcc": (dcc,), "mevr": (mevr,), "mevrhtml": (mevrhtml,), "nengapp": (nengapp,), "nengsearch": (nengapp2,), "mysteel": (mysteel,), "mysteelday": (mysteel2,), "energydc": (energydc,), "toutwo": (tou2,), "edcmap": (edcmap,), "edcusage": (edcusage,)}[which]
+    fns = {"gen": (jkm, gen_nem, gen_wem, gen_nz, gen_sg), "prices": (jepx, nem, wem, nz, sg, ecb), "nemscada": (nem_scada,), "wafac": (wa_fac,), "wadpv": (wa_dpv,), "china": (cn_discover, cn_sites), "chinatwo": (cn_explore,), "chinathree": (cn_stategrid,), "jkmmodes": (jkm_modes,), "jpgen": (jp_gen,), "jpgentwo": (jp_gen2,), "jpgenthree": (jp_gen3,), "jpgenfour": (jp_gen4,), "jpgenfive": (jp_gen5,), "jpdebug": (jp_debug,), "jpkansai": (jp_kansai,), "newc": (newc,), "longhist": (longhist,), "longhisttwo": (longhist2,), "fixmonthly": (fixmonthly,), "metidebug": (metidebug,), "india": (india,), "indiatwo": (indiatwo,), "iex": (iex,), "iextest": (iextest,), "iexdebug": (iexdebug,), "gzpec": (gzpec,), "dcc": (dcc,), "mevr": (mevr,), "mevrhtml": (mevrhtml,), "nengapp": (nengapp,), "nengsearch": (nengapp2,), "mysteel": (mysteel,), "mysteelday": (mysteel2,), "energydc": (energydc,), "toutwo": (tou2,), "edcmap": (edcmap,), "edcusage": (edcusage,), "edcmore": (edcmore,)}[which]
     for fn in fns:
         try:
             fn()
