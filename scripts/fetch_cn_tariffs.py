@@ -7,7 +7,8 @@ visitor would: it opens each region's page, then the page for each pricing metho
 and keeps the tariff record the page itself loads. Run daily, the months build up from December 2026.
 
 Storage (site/data/cn_tariffs.json) keeps each distinct schedule once per month, with the dates it applied:
-  months[YYYY-MM][region][cost-voltage] = [{pr: {T,P,N,V,D: CNY/kWh}, q: 96 quarter-hour period codes,
+  months[YYYY-MM][region][cost-voltage] = [   (or usage:cost-voltage where a region splits large industrial (9)
+                                              and general commercial (10) instead of industrial & commercial (24)){pr: {T,P,N,V,D: CNY/kWh}, q: 96 quarter-hour period codes,
                                            dem: CNY/kW-month, cap: CNY/kVA-month, avg, win, pol, days: [...]}]
 Period codes: T super-peak (尖峰), P peak (高峰), N flat (平), V valley (低谷), D deep valley (深谷), ? not stated.
 
@@ -27,7 +28,7 @@ BASE = "https://energydc.cn"
 UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) "
       "Chrome/124.0 Safari/537.36")
 CST = timezone(timedelta(hours=8))
-USAGE = {24: "industrial-commercial-power"}
+USAGE = {24: "industrial-commercial-power", 9: "large-industrial-power", 10: "general-commercial-power"}
 COST = {11: "single-part-tariff", 12: "two-part-tariff"}
 VOLT = {13: "voltage-under-1kv", 19: "voltage-1-to-10kv-20kv", 15: "voltage-35kv", 16: "voltage-110kv",
         17: "voltage-above-220kv"}
@@ -36,7 +37,8 @@ META = {
     "source": "energydc.cn (智电DC), compiled from provincial price notices and the grid companies' monthly "
               "agency-purchase price announcements (国家电网 / 南方电网 / 内蒙古电力)",
     "url": "https://energydc.cn/query",
-    "usage": {"24": "Industrial & commercial (工商业用电)"},
+    "usage": {"24": "Industrial & commercial (工商业用电)", "9": "Large industrial (大工业用电)",
+              "10": "General commercial (一般工商业用电)"},
     "cost": {"11": "Single-part (单一制)", "12": "Two-part (两部制)"},
     "voltage": {"13": "<1 kV", "19": "1-10(20) kV", "15": "35 kV", "16": "110 kV", "17": "≥220 kV"},
     "periods": {"T": "Super-peak (尖峰)", "P": "Peak (高峰)", "N": "Flat (平段)", "V": "Valley (低谷)",
@@ -169,10 +171,18 @@ def collect(day, only=None):
                     continue
                 if len(recs) > 1:
                     log(f"{slug} {c}-{v}: {len(recs)} records for the day, keeping the first")
-                out["tariffs"].setdefault(slug, {})[f"{c}-{v}"] = record(recs[0])
+                out["tariffs"].setdefault(slug, {})[f"{c}-{v}" if u == 24 else f"{u}:{c}-{v}"] = record(recs[0])
                 got += 1
                 pg.wait_for_timeout(400)
-            if not combos:
+            if not combos:   # no option list: keep any tariff the page loaded by default
+                for k, js in list(seen.items()):
+                    if isinstance(k, tuple) and ((js.get("data") or {}).get("list")):
+                        _, u, c, v = k
+                        if u in USAGE and c in COST and v in VOLT:
+                            lst = js["data"]["list"]
+                            recs = [r for r in lst if (r.get("startTime") or 0) <= ts <= (r.get("endTime") or 0)] or lst
+                            out["tariffs"].setdefault(slug, {})[f"{c}-{v}" if u == 24 else f"{u}:{c}-{v}"] = record(recs[0])
+                            got += 1
                 log(f"{slug}: no options; price-options said {json.dumps(seen.get('po'), ensure_ascii=False)[:400]}; "
                     f"price-list calls {[k for k in seen if isinstance(k, tuple)]}")
             log(f"{slug}: {got}/{len(combos)} tariffs ({rd.get('regionName')})")
