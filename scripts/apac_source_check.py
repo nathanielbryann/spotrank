@@ -2063,10 +2063,63 @@ def nengapp2():
         except Exception as e:  # noqa
             log(f"{sm}: {type(e).__name__}")
 
+
+def mysteel():
+    """dianli.mysteel.com: are the provincial spot tables public, and how are they served?"""
+    from playwright.sync_api import sync_playwright
+    with sync_playwright() as p:
+        b = p.chromium.launch(channel="chrome", headless=True)
+        pg = b.new_page(user_agent=UA, viewport={"width": 1400, "height": 1000})
+        caps = []
+        def on_resp(r):
+            if r.request.resource_type in ("xhr", "fetch"):
+                try:
+                    body = r.text()[:500]
+                except Exception:  # noqa
+                    body = ""
+                caps.append((r.request.method, r.url, r.status, r.headers.get("content-type", ""), body))
+        pg.on("response", on_resp)
+        seen = {}
+        for url in ("https://dianli.mysteel.com/",):
+            try:
+                resp = pg.goto(url, wait_until="domcontentloaded", timeout=60000)
+                pg.wait_for_timeout(8000)
+                log(f"## {url}: HTTP {resp.status if resp else '?'}")
+                log("text: " + repr(pg.inner_text("body")[:2500]))
+                pg.screenshot(path="diagnostics/apac/mysteel_home.png", full_page=True)
+                for t, h in pg.eval_on_selector_all("a", "els => els.map(e => [e.textContent.trim(), e.href])"):
+                    if h and h not in seen and re.search(r"现货|日前|实时|出清|交易|价格|电价|山西|山东|广东|甘肃|蒙西", t or ""):
+                        seen[h] = t
+                for h, t in list(seen.items())[:40]:
+                    log(f"   link {t[:50]!r} {h}")
+            except Exception as e:  # noqa
+                log(f"## {url}: {type(e).__name__} {str(e)[:150]}")
+        for m, u, st_, ct, body in caps[:40]:
+            log(f"- {m} {st_} {ct[:30]} {u[:180]} :: {body[:300]!r}")
+        spot = [h for h, t in seen.items() if re.search(r"现货", t or "")][:4]
+        for h in spot:
+            caps.clear()
+            try:
+                resp = pg.goto(h, wait_until="domcontentloaded", timeout=60000)
+                pg.wait_for_timeout(8000)
+                txt = pg.inner_text("body")
+                log(f"## spot page {h}: HTTP {resp.status if resp else '?'}; text: {txt[:2500]!r}")
+                pg.screenshot(path=f"diagnostics/apac/mysteel_spot{spot.index(h)}.png", full_page=True)
+                for m, u, st_, ct, body in caps[:25]:
+                    log(f"- {m} {st_} {ct[:30]} {u[:180]} :: {body[:400]!r}")
+            except Exception as e:  # noqa
+                log(f"## spot page {h}: {type(e).__name__} {str(e)[:150]}")
+        try:
+            r = pg.request.get("https://dianli.mysteel.com/robots.txt", timeout=20000)
+            log(f"robots: HTTP {r.status} {r.text()[:500]!r}")
+        except Exception as e:  # noqa
+            log(f"robots: {type(e).__name__}")
+        b.close()
+
 def main():
     log(f"# APAC source check {datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC")
     which = sys.argv[1] if len(sys.argv) > 1 else "gen"
-    fns = {"gen": (jkm, gen_nem, gen_wem, gen_nz, gen_sg), "prices": (jepx, nem, wem, nz, sg, ecb), "nemscada": (nem_scada,), "wafac": (wa_fac,), "wadpv": (wa_dpv,), "china": (cn_discover, cn_sites), "chinatwo": (cn_explore,), "chinathree": (cn_stategrid,), "jkmmodes": (jkm_modes,), "jpgen": (jp_gen,), "jpgentwo": (jp_gen2,), "jpgenthree": (jp_gen3,), "jpgenfour": (jp_gen4,), "jpgenfive": (jp_gen5,), "jpdebug": (jp_debug,), "jpkansai": (jp_kansai,), "newc": (newc,), "longhist": (longhist,), "longhisttwo": (longhist2,), "fixmonthly": (fixmonthly,), "metidebug": (metidebug,), "india": (india,), "indiatwo": (indiatwo,), "iex": (iex,), "iextest": (iextest,), "iexdebug": (iexdebug,), "gzpec": (gzpec,), "dcc": (dcc,), "mevr": (mevr,), "mevrhtml": (mevrhtml,), "nengapp": (nengapp,), "nengsearch": (nengapp2,)}[which]
+    fns = {"gen": (jkm, gen_nem, gen_wem, gen_nz, gen_sg), "prices": (jepx, nem, wem, nz, sg, ecb), "nemscada": (nem_scada,), "wafac": (wa_fac,), "wadpv": (wa_dpv,), "china": (cn_discover, cn_sites), "chinatwo": (cn_explore,), "chinathree": (cn_stategrid,), "jkmmodes": (jkm_modes,), "jpgen": (jp_gen,), "jpgentwo": (jp_gen2,), "jpgenthree": (jp_gen3,), "jpgenfour": (jp_gen4,), "jpgenfive": (jp_gen5,), "jpdebug": (jp_debug,), "jpkansai": (jp_kansai,), "newc": (newc,), "longhist": (longhist,), "longhisttwo": (longhist2,), "fixmonthly": (fixmonthly,), "metidebug": (metidebug,), "india": (india,), "indiatwo": (indiatwo,), "iex": (iex,), "iextest": (iextest,), "iexdebug": (iexdebug,), "gzpec": (gzpec,), "dcc": (dcc,), "mevr": (mevr,), "mevrhtml": (mevrhtml,), "nengapp": (nengapp,), "nengsearch": (nengapp2,), "mysteel": (mysteel,)}[which]
     for fn in fns:
         try:
             fn()
