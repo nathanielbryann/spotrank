@@ -2116,10 +2116,46 @@ def mysteel():
             log(f"robots: {type(e).__name__}")
         b.close()
 
+
+def mysteel2():
+    """Mysteel power: one daily Shanxi market page and the listing; is the table public?"""
+    from playwright.sync_api import sync_playwright
+    with sync_playwright() as p:
+        b = p.chromium.launch(channel="chrome", headless=True)
+        pg = b.new_page(user_agent=UA, viewport={"width": 1400, "height": 1000})
+        caps = []
+        def on_resp(r):
+            if r.request.resource_type in ("xhr", "fetch") and "dun.163" not in r.url and "stats.mysteel" not in r.url:
+                try:
+                    body = r.text()[:600]
+                except Exception:  # noqa
+                    body = ""
+                caps.append((r.request.method, r.url, r.status, body))
+        pg.on("response", on_resp)
+        for i, url in enumerate(("https://dianli.mysteel.com/m/26121416/958593AC13503476.html",
+                                 "https://dianli.mysteel.com/m/26121416/D750FD1ACD85253B.html",
+                                 "https://dianli.mysteel.com/market/4d3i7l/")):
+            caps.clear()
+            try:
+                resp = pg.goto(url, wait_until="domcontentloaded", timeout=60000)
+                pg.wait_for_timeout(8000)
+                txt = pg.inner_text("body")
+                k = max(txt.find("当前位置"), 0)
+                log(f"## {url}: HTTP {resp.status if resp else '?'}")
+                log("text: " + repr(txt[k:k + 3500]))
+                pg.screenshot(path=f"diagnostics/apac/mysteel_m{i}.png", full_page=True)
+                tables = pg.eval_on_selector_all("table", "ts => ts.map(t => t.innerText.slice(0, 1500))")
+                log(f"tables: {len(tables)}: " + " ||| ".join(repr(t) for t in tables[:3]))
+                for m, u, st_, body in caps[:15]:
+                    log(f"- {m} {st_} {u[:180]} :: {body[:500]!r}")
+            except Exception as e:  # noqa
+                log(f"## {url}: {type(e).__name__} {str(e)[:150]}")
+        b.close()
+
 def main():
     log(f"# APAC source check {datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC")
     which = sys.argv[1] if len(sys.argv) > 1 else "gen"
-    fns = {"gen": (jkm, gen_nem, gen_wem, gen_nz, gen_sg), "prices": (jepx, nem, wem, nz, sg, ecb), "nemscada": (nem_scada,), "wafac": (wa_fac,), "wadpv": (wa_dpv,), "china": (cn_discover, cn_sites), "chinatwo": (cn_explore,), "chinathree": (cn_stategrid,), "jkmmodes": (jkm_modes,), "jpgen": (jp_gen,), "jpgentwo": (jp_gen2,), "jpgenthree": (jp_gen3,), "jpgenfour": (jp_gen4,), "jpgenfive": (jp_gen5,), "jpdebug": (jp_debug,), "jpkansai": (jp_kansai,), "newc": (newc,), "longhist": (longhist,), "longhisttwo": (longhist2,), "fixmonthly": (fixmonthly,), "metidebug": (metidebug,), "india": (india,), "indiatwo": (indiatwo,), "iex": (iex,), "iextest": (iextest,), "iexdebug": (iexdebug,), "gzpec": (gzpec,), "dcc": (dcc,), "mevr": (mevr,), "mevrhtml": (mevrhtml,), "nengapp": (nengapp,), "nengsearch": (nengapp2,), "mysteel": (mysteel,)}[which]
+    fns = {"gen": (jkm, gen_nem, gen_wem, gen_nz, gen_sg), "prices": (jepx, nem, wem, nz, sg, ecb), "nemscada": (nem_scada,), "wafac": (wa_fac,), "wadpv": (wa_dpv,), "china": (cn_discover, cn_sites), "chinatwo": (cn_explore,), "chinathree": (cn_stategrid,), "jkmmodes": (jkm_modes,), "jpgen": (jp_gen,), "jpgentwo": (jp_gen2,), "jpgenthree": (jp_gen3,), "jpgenfour": (jp_gen4,), "jpgenfive": (jp_gen5,), "jpdebug": (jp_debug,), "jpkansai": (jp_kansai,), "newc": (newc,), "longhist": (longhist,), "longhisttwo": (longhist2,), "fixmonthly": (fixmonthly,), "metidebug": (metidebug,), "india": (india,), "indiatwo": (indiatwo,), "iex": (iex,), "iextest": (iextest,), "iexdebug": (iexdebug,), "gzpec": (gzpec,), "dcc": (dcc,), "mevr": (mevr,), "mevrhtml": (mevrhtml,), "nengapp": (nengapp,), "nengsearch": (nengapp2,), "mysteel": (mysteel,), "mysteelday": (mysteel2,)}[which]
     for fn in fns:
         try:
             fn()
