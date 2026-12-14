@@ -121,7 +121,7 @@ def collect(day, only=None):
             except Exception:  # noqa
                 return
             if u.endswith("/eprice/price-list"):
-                seen[("pl", body.get("usage"), body.get("cost"), body.get("voltage"), body.get("startTime"))] = js
+                seen[("pl", body.get("usage"), body.get("cost"), body.get("voltage"))] = js   # the page dates its call differently by route
             elif u.endswith("/base/region-division"):
                 seen["rd"] = js
             elif u.endswith("/base/price-options"):
@@ -151,7 +151,7 @@ def collect(day, only=None):
                 if u not in USAGE or c not in COST or v not in VOLT:
                     out["unknown"].append([slug, u, c, v])
                     continue
-                key = ("pl", u, c, v, ts)
+                key = ("pl", u, c, v)
                 if key not in seen:
                     url = f"{BASE}/query/{slug}?d={day.isoformat()}&u={USAGE[u]}&c={COST[c]}&v={VOLT[v]}"
                     try:
@@ -162,8 +162,6 @@ def collect(day, only=None):
                             pg.wait_for_timeout(250)
                     except Exception as e:  # noqa
                         log(f"{slug} {c}-{v}: {type(e).__name__}")
-                if key not in seen:
-                    log(f"   {slug} {c}-{v}: page url {pg.url}; calls seen {[k for k in seen if isinstance(k, tuple)]}")
                 lst = (((seen.get(key) or {}).get("data") or {}).get("list")) or []
                 recs = [r for r in lst if (r.get("startTime") or 0) <= ts <= (r.get("endTime") or 0)] or lst
                 if not recs:
