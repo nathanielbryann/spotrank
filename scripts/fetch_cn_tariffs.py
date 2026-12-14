@@ -28,19 +28,23 @@ BASE = "https://energydc.cn"
 UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) "
       "Chrome/124.0 Safari/537.36")
 CST = timezone(timedelta(hours=8))
-USAGE = {24: "industrial-commercial-power", 9: "large-industrial-power", 10: "general-commercial-power"}
+USAGE = {24: "industrial-commercial-power", 18: "commercial-power", 35: "commercial-others-power",
+         9: "large-industrial-power", 10: "general-commercial-power"}
+PLAIN = {24, 18, 35}   # one business category (Fujian calls it 工商业, Hainan 工商业及其他用电): stored without a prefix
 COST = {11: "single-part-tariff", 12: "two-part-tariff"}
-VOLT = {13: "voltage-under-1kv", 19: "voltage-1-to-10kv-20kv", 15: "voltage-35kv", 16: "voltage-110kv",
-        17: "voltage-above-220kv"}
+VOLT = {13: "voltage-under-1kv", 19: "voltage-1-to-10kv-20kv", 20: "voltage-1-10kv", 15: "voltage-35kv",
+        21: "voltage-35-110kv", 16: "voltage-110kv", 17: "voltage-above-220kv"}
 CODE = {"top": "T", "peak": "P", "normal": "N", "valley": "V", "deep": "D"}
 META = {
     "source": "energydc.cn (智电DC), compiled from provincial price notices and the grid companies' monthly "
               "agency-purchase price announcements (国家电网 / 南方电网 / 内蒙古电力)",
     "url": "https://energydc.cn/query",
-    "usage": {"24": "Industrial & commercial (工商业用电)", "9": "Large industrial (大工业用电)",
+    "usage": {"24": "Industrial & commercial (工商业用电)", "18": "Industrial & commercial (工商业, Fujian)",
+              "35": "Industrial & commercial and other (工商业及其他用电, Hainan)", "9": "Large industrial (大工业用电)",
               "10": "General commercial (一般工商业用电)"},
     "cost": {"11": "Single-part (单一制)", "12": "Two-part (两部制)"},
-    "voltage": {"13": "<1 kV", "19": "1-10(20) kV", "15": "35 kV", "16": "110 kV", "17": "≥220 kV"},
+    "voltage": {"13": "<1 kV", "19": "1-10(20) kV", "20": "1-10 kV", "15": "35 kV", "21": "35-110 kV", "16": "110 kV",
+                "17": "≥220 kV"},
     "periods": {"T": "Super-peak (尖峰)", "P": "Peak (高峰)", "N": "Flat (平段)", "V": "Valley (低谷)",
                 "D": "Deep valley (深谷)", "?": "Not stated"},
     "note": "Energy prices in CNY/kWh include the agency purchase price, transmission and distribution, "
@@ -169,9 +173,9 @@ def collect(day, only=None):
                 if not recs:
                     out["failed"].append(f"{slug} {c}-{v}")
                     continue
-                if len(recs) > 1:
-                    log(f"{slug} {c}-{v}: {len(recs)} records for the day, keeping the first")
-                out["tariffs"].setdefault(slug, {})[f"{c}-{v}" if u == 24 else f"{u}:{c}-{v}"] = record(recs[0])
+                if len(recs) > 1:   # e.g. Jiangsu: two records that differ only in the peak price; the page shows the first
+                    log(f"{slug} {c}-{v}: {len(recs)} records for the day, keeping the first (as the page shows)")
+                out["tariffs"].setdefault(slug, {})[f"{c}-{v}" if u in PLAIN else f"{u}:{c}-{v}"] = record(recs[0])
                 got += 1
                 pg.wait_for_timeout(400)
             if not combos:   # no option list: keep any tariff the page loaded by default
@@ -181,7 +185,7 @@ def collect(day, only=None):
                         if u in USAGE and c in COST and v in VOLT:
                             lst = js["data"]["list"]
                             recs = [r for r in lst if (r.get("startTime") or 0) <= ts <= (r.get("endTime") or 0)] or lst
-                            out["tariffs"].setdefault(slug, {})[f"{c}-{v}" if u == 24 else f"{u}:{c}-{v}"] = record(recs[0])
+                            out["tariffs"].setdefault(slug, {})[f"{c}-{v}" if u in PLAIN else f"{u}:{c}-{v}"] = record(recs[0])
                             got += 1
                 log(f"{slug}: no options; price-options said {json.dumps(seen.get('po'), ensure_ascii=False)[:400]}; "
                     f"price-list calls {[k for k in seen if isinstance(k, tuple)]}")

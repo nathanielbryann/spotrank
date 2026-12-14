@@ -411,6 +411,16 @@ table.lb tr.mine td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
 .pmo-act { display: flex; gap: 8px; align-items: center; }
 .fu-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 20px; margin-top: 18px; }
 @media (max-width: 900px) { .fu-grid { grid-template-columns: minmax(0, 1fr); } }
+.t-ctrl { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin: 10px 0 8px; }
+.t-ctrl label { display: inline-flex; gap: 6px; align-items: center; font-size: 13px; color: var(--muted); }
+.t-hours { display: flex; flex-wrap: wrap; gap: 3px; align-items: center; margin: 4px 0 10px; }
+.t-hl { font-size: 13px; color: var(--muted); margin-right: 6px; }
+.t-hr { width: 28px; height: 26px; padding: 0; border: 1px solid var(--line); border-radius: 5px; background: var(--surface-2); color: var(--muted); font-size: 11px; cursor: pointer; }
+.t-hr[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+.t-util { font-size: 13px; margin-left: 8px; }
+.t-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 24px; margin-top: 10px; }
+@media (max-width: 900px) { .t-grid { grid-template-columns: minmax(0, 1fr); } }
+#t-table i.sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
 table.click tbody tr { cursor: pointer; }
 .pmenu { margin-bottom: 18px; }
 .pmenu .row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
@@ -2695,7 +2705,7 @@ function phToggle(z) {
   phSave(); renderPrices();
 }
 /* Market data region: Europe (this page's own tabs) or Asia-Pacific (apac-md.js, loaded on first use) */
-const APAC_JS = 'apac-md.js?v=18';
+const APAC_JS = 'apac-md.js?v=19';
 function showRegion(apac) {
   lsSet('md-region', apac ? 'apac' : 'eu');
   document.querySelectorAll('[data-region]').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.region === 'apac') === apac)));
