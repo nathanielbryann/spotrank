@@ -2189,10 +2189,36 @@ def energydc():
                 log(f"{extra}: {type(e).__name__}")
         b.close()
 
+
+def tou2():
+    """energydc terms text; MEVR national agent-purchase-price tool: data shape and TOU coverage."""
+    from playwright.sync_api import sync_playwright
+    import urllib.request
+    with sync_playwright() as p:
+        b = p.chromium.launch(channel="chrome", headless=True)
+        pg = b.new_page(user_agent=UA, viewport={"width": 1400, "height": 1100})
+        try:
+            pg.goto("https://energydc.cn/terms", wait_until="networkidle", timeout=60000); pg.wait_for_timeout(3000)
+            t = pg.inner_text("body"); i = max(t.find("服务协议"), 0)
+            log("## energydc terms: " + repr(t[i:i + 6000]))
+        except Exception as e:  # noqa
+            log(f"terms: {type(e).__name__}")
+        b.close()
+    req = urllib.request.Request("https://mevr.com.cn/tools/grid-agent-price/", headers={"User-Agent": UA})
+    html = urllib.request.urlopen(req, timeout=60).read().decode("utf-8", "replace")
+    os.makedirs("diagnostics/apac/mevr", exist_ok=True)
+    open("diagnostics/apac/mevr/agent.html", "w", encoding="utf-8").write(html)
+    log(f"## MEVR agent price page: {len(html)} chars")
+    for m in re.finditer(r"(const|let|var)\s+([A-Za-z_0-9]+)\s*=\s*[\[{]", html):
+        log(f"- var {m.group(2)} at {m.start()}")
+    for kw in ("尖峰", "深谷", "分时", "时段", "两部制", "1-10", "voltage", ".json", "fetch("):
+        i = html.find(kw)
+        log(f"{kw!r}: {html.count(kw)} hits; first: {html[max(i-150,0):i+250]!r}" if i >= 0 else f"{kw!r}: none")
+
 def main():
     log(f"# APAC source check {datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC")
     which = sys.argv[1] if len(sys.argv) > 1 else "gen"
-    fns = {"gen": (jkm, gen_nem, gen_wem, gen_nz, gen_sg), "prices": (jepx, nem, wem, nz, sg, ecb), "nemscada": (nem_scada,), "wafac": (wa_fac,), "wadpv": (wa_dpv,), "china": (cn_discover, cn_sites), "chinatwo": (cn_explore,), "chinathree": (cn_stategrid,), "jkmmodes": (jkm_modes,), "jpgen": (jp_gen,), "jpgentwo": (jp_gen2,), "jpgenthree": (jp_gen3,), "jpgenfour": (jp_gen4,), "jpgenfive": (jp_gen5,), "jpdebug": (jp_debug,), "jpkansai": (jp_kansai,), "newc": (newc,), "longhist": (longhist,), "longhisttwo": (longhist2,), "fixmonthly": (fixmonthly,), "metidebug": (metidebug,), "india": (india,), "indiatwo": (indiatwo,), "iex": (iex,), "iextest": (iextest,), "iexdebug": (iexdebug,), "gzpec": (gzpec,), "dcc": (dcc,), "mevr": (mevr,), "mevrhtml": (mevrhtml,), "nengapp": (nengapp,), "nengsearch": (nengapp2,), "mysteel": (mysteel,), "mysteelday": (mysteel2,), "energydc": (energydc,)}[which]
+    fns = {"gen": (jkm, gen_nem, gen_wem, gen_nz, gen_sg), "prices": (jepx, nem, wem, nz, sg, ecb), "nemscada": (nem_scada,), "wafac": (wa_fac,), "wadpv": (wa_dpv,), "china": (cn_discover, cn_sites), "chinatwo": (cn_explore,), "chinathree": (cn_stategrid,), "jkmmodes": (jkm_modes,), "jpgen": (jp_gen,), "jpgentwo": (jp_gen2,), "jpgenthree": (jp_gen3,), "jpgenfour": (jp_gen4,), "jpgenfive": (jp_gen5,), "jpdebug": (jp_debug,), "jpkansai": (jp_kansai,), "newc": (newc,), "longhist": (longhist,), "longhisttwo": (longhist2,), "fixmonthly": (fixmonthly,), "metidebug": (metidebug,), "india": (india,), "indiatwo": (indiatwo,), "iex": (iex,), "iextest": (iextest,), "iexdebug": (iexdebug,), "gzpec": (gzpec,), "dcc": (dcc,), "mevr": (mevr,), "mevrhtml": (mevrhtml,), "nengapp": (nengapp,), "nengsearch": (nengapp2,), "mysteel": (mysteel,), "mysteelday": (mysteel2,), "energydc": (energydc,), "toutwo": (tou2,)}[which]
     for fn in fns:
         try:
             fn()
