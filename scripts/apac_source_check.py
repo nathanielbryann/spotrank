@@ -2215,10 +2215,49 @@ def tou2():
         i = html.find(kw)
         log(f"{kw!r}: {html.count(kw)} hits; first: {html[max(i-150,0):i+250]!r}" if i >= 0 else f"{kw!r}: none")
 
+
+def edcmap():
+    """energydc: region slugs from the query sitemap, and the URL each selector option leads to on a region page."""
+    import urllib.request
+    from playwright.sync_api import sync_playwright
+    req = urllib.request.Request("https://energydc.cn/sitemap/sitemap_query_regions.xml", headers={"User-Agent": UA})
+    sm = urllib.request.urlopen(req, timeout=60).read().decode("utf-8", "replace")
+    locs = re.findall(r"<loc>([^<]+)</loc>", sm)
+    log(f"## sitemap_query_regions: {len(locs)}: " + " ".join(locs))
+    with sync_playwright() as p:
+        b = p.chromium.launch(channel="chrome", headless=True)
+        pg = b.new_page(user_agent=UA, viewport={"width": 1400, "height": 1100})
+        bodies = []
+        def on_resp(r):
+            if r.url.endswith("/eprice/price-list"):
+                try:
+                    bodies.append((r.request.post_data, r.text()[:1500]))
+                except Exception:  # noqa
+                    pass
+        pg.on("response", on_resp)
+        pg.goto("https://energydc.cn/query/shanxi", wait_until="networkidle", timeout=90000)
+        pg.wait_for_timeout(3000)
+        log(f"## plain shanxi page url after load: {pg.url}")
+        for body, txt in bodies:
+            log(f"   price-list body={body!r} -> {txt[:600]!r}")
+        # selector option texts, clicked one by one; record resulting URL
+        for label in ("单一制", "两部制", "不满1千伏", "1-10(20)千伏", "35千伏", "110千伏", "220千伏及以上", "工商业用电"):
+            bodies.clear()
+            try:
+                el = pg.get_by_text(label, exact=True).last
+                el.click(timeout=8000)
+                pg.wait_for_timeout(2500)
+                log(f"## click {label}: url {pg.url}")
+                for body, txt in bodies:
+                    log(f"   price-list body={body!r} -> {txt[:400]!r}")
+            except Exception as e:  # noqa
+                log(f"## click {label}: {type(e).__name__} {str(e)[:120]}")
+        b.close()
+
 def main():
     log(f"# APAC source check {datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC")
     which = sys.argv[1] if len(sys.argv) > 1 else "gen"
-    fns = {"gen": (jkm, gen_nem, gen_wem, gen_nz, gen_sg), "prices": (jepx, nem, wem, nz, sg, ecb), "nemscada": (nem_scada,), "wafac": (wa_fac,), "wadpv": (wa_dpv,), "china": (cn_discover, cn_sites), "chinatwo": (cn_explore,), "chinathree": (cn_stategrid,), "jkmmodes": (jkm_modes,), "jpgen": (jp_gen,), "jpgentwo": (jp_gen2,), "jpgenthree": (jp_gen3,), "jpgenfour": (jp_gen4,), "jpgenfive": (jp_gen5,), "jpdebug": (jp_debug,), "jpkansai": (jp_kansai,), "newc": (newc,), "longhist": (longhist,), "longhisttwo": (longhist2,), "fixmonthly": (fixmonthly,), "metidebug": (metidebug,), "india": (india,), "indiatwo": (indiatwo,), "iex": (iex,), "iextest": (iextest,), "iexdebug": (iexdebug,), "gzpec": (gzpec,), "dcc": (dcc,), "mevr": (mevr,), "mevrhtml": (mevrhtml,), "nengapp": (nengapp,), "nengsearch": (nengapp2,), "mysteel": (mysteel,), "mysteelday": (mysteel2,), "energydc": (energydc,), "toutwo": (tou2,)}[which]
+    fns = {"gen": (jkm, gen_nem, gen_wem, gen_nz, gen_sg), "prices": (jepx, nem, wem, nz, sg, ecb), "nemscada": (nem_scada,), "wafac": (wa_fac,), "wadpv": (wa_dpv,), "china": (cn_discover, cn_sites), "chinatwo": (cn_explore,), "chinathree": (cn_stategrid,), "jkmmodes": (jkm_modes,), "jpgen": (jp_gen,), "jpgentwo": (jp_gen2,), "jpgenthree": (jp_gen3,), "jpgenfour": (jp_gen4,), "jpgenfive": (jp_gen5,), "jpdebug": (jp_debug,), "jpkansai": (jp_kansai,), "newc": (newc,), "longhist": (longhist,), "longhisttwo": (longhist2,), "fixmonthly": (fixmonthly,), "metidebug": (metidebug,), "india": (india,), "indiatwo": (indiatwo,), "iex": (iex,), "iextest": (iextest,), "iexdebug": (iexdebug,), "gzpec": (gzpec,), "dcc": (dcc,), "mevr": (mevr,), "mevrhtml": (mevrhtml,), "nengapp": (nengapp,), "nengsearch": (nengapp2,), "mysteel": (mysteel,), "mysteelday": (mysteel2,), "energydc": (energydc,), "toutwo": (tou2,), "edcmap": (edcmap,)}[which]
     for fn in fns:
         try:
             fn()
