@@ -2254,10 +2254,40 @@ def edcmap():
                 log(f"## click {label}: {type(e).__name__} {str(e)[:120]}")
         b.close()
 
+
+def edcusage():
+    """energydc: the customer-category options on Zhejiang's page and what Guangdong PRD-5's page shows."""
+    from playwright.sync_api import sync_playwright
+    with sync_playwright() as p:
+        b = p.chromium.launch(channel="chrome", headless=True)
+        ctx = b.new_context(user_agent=UA, viewport={"width": 1400, "height": 1100}, timezone_id="Asia/Shanghai", locale="zh-CN")
+        pg = ctx.new_page()
+        calls = []
+        pg.on("request", lambda r: calls.append((r.url.rsplit("/", 2)[-1], r.post_data)) if "/edc/api/v1/" in r.url else None)
+        pg.goto("https://energydc.cn/query/zhejiang", wait_until="networkidle", timeout=90000); pg.wait_for_timeout(2000)
+        t = pg.inner_text("body"); i = t.find("用电分类")
+        log("## zhejiang selector text: " + repr(t[i:i + 400]))
+        opts = pg.evaluate("""() => { const out = []; document.querySelectorAll('*').forEach(e => { if (e.children.length === 0 && /用电/.test(e.innerText || '') && (e.innerText || '').length < 20) out.push(e.innerText.trim()); }); return [...new Set(out)]; }""")
+        log("## zhejiang usage-like labels: " + repr(opts))
+        for lab in opts:
+            if lab in ("用电分类", "工商业用电"):
+                continue
+            try:
+                pg.get_by_text(lab, exact=True).last.click(timeout=6000); pg.wait_for_timeout(2500)
+                log(f"## click {lab}: {pg.url}")
+            except Exception as e:  # noqa
+                log(f"## click {lab}: {type(e).__name__}")
+        calls.clear()
+        pg.goto("https://energydc.cn/query/guangdong-prd-5-cities", wait_until="networkidle", timeout=90000); pg.wait_for_timeout(3000)
+        t = pg.inner_text("body"); i = t.find("分时电价查询与明细")
+        log("## gd prd5 text: " + repr(t[i:i + 2500]))
+        log("## gd prd5 calls: " + repr(calls[:20]))
+        b.close()
+
 def main():
     log(f"# APAC source check {datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC")
     which = sys.argv[1] if len(sys.argv) > 1 else "gen"
-    fns = {"gen": (jkm, gen_nem, gen_wem, gen_nz, gen_sg), "prices": (jepx, nem, wem, nz, sg, ecb), "nemscada": (nem_scada,), "wafac": (wa_fac,), "wadpv": (wa_dpv,), "china": (cn_discover, cn_sites), "chinatwo": (cn_explore,), "chinathree": (cn_stategrid,), "jkmmodes": (jkm_modes,), "jpgen": (jp_gen,), "jpgentwo": (jp_gen2,), "jpgenthree": (jp_gen3,), "jpgenfour": (jp_gen4,), "jpgenfive": (jp_gen5,), "jpdebug": (jp_debug,), "jpkansai": (jp_kansai,), "newc": (newc,), "longhist": (longhist,), "longhisttwo": (longhist2,), "fixmonthly": (fixmonthly,), "metidebug": (metidebug,), "india": (india,), "indiatwo": (indiatwo,), "iex": (iex,), "iextest": (iextest,), "iexdebug": (iexdebug,), "gzpec": (gzpec,), "dcc": (dcc,), "mevr": (mevr,), "mevrhtml": (mevrhtml,), "nengapp": (nengapp,), "nengsearch": (nengapp2,), "mysteel": (mysteel,), "mysteelday": (mysteel2,), "energydc": (energydc,), "toutwo": (tou2,), "edcmap": (edcmap,)}[which]
+    fns = {"gen": (jkm, gen_nem, gen_wem, gen_nz, gen_sg), "prices": (jepx, nem, wem, nz, sg, ecb), "nemscada": (nem_scada,), "wafac": (wa_fac,), "wadpv": (wa_dpv,), "china": (cn_discover, cn_sites), "chinatwo": (cn_explore,), "chinathree": (cn_stategrid,), "jkmmodes": (jkm_modes,), "jpgen": (jp_gen,), "jpgentwo": (jp_gen2,), "jpgenthree": (jp_gen3,), "jpgenfour": (jp_gen4,), "jpgenfive": (jp_gen5,), "jpdebug": (jp_debug,), "jpkansai": (jp_kansai,), "newc": (newc,), "longhist": (longhist,), "longhisttwo": (longhist2,), "fixmonthly": (fixmonthly,), "metidebug": (metidebug,), "india": (india,), "indiatwo": (indiatwo,), "iex": (iex,), "iextest": (iextest,), "iexdebug": (iexdebug,), "gzpec": (gzpec,), "dcc": (dcc,), "mevr": (mevr,), "mevrhtml": (mevrhtml,), "nengapp": (nengapp,), "nengsearch": (nengapp2,), "mysteel": (mysteel,), "mysteelday": (mysteel2,), "energydc": (energydc,), "toutwo": (tou2,), "edcmap": (edcmap,), "edcusage": (edcusage,)}[which]
     for fn in fns:
         try:
             fn()
