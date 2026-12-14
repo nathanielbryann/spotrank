@@ -294,6 +294,8 @@
     yunnan: 'Yunnan', zhejiang: 'Zhejiang'};
   const T_PER = {T: ['Super-peak', '#c0392b'], P: ['Peak', '#e67e22'], N: ['Flat', '#95a5a6'], V: ['Valley', '#2e86c1'], D: ['Deep valley', '#1b4f72'], '?': ['Not stated', '#d5d8dc']};
   const T_VOLT = [['13', '<1 kV'], ['19', '1–10(20) kV'], ['15', '35 kV'], ['16', '110 kV'], ['17', '≥220 kV']];
+  const T_GRID = {'国家电网': 'State Grid', '中国南方电网': 'China Southern Grid', '南方电网': 'China Southern Grid', '内蒙古电力集团': 'Inner Mongolia Power', '内蒙古电力': 'Inner Mongolia Power'};
+  const tGrid = g => T_GRID[g] || g || '';
   const tName = r => T_NAMES[r] || (side.TAR.regions[r] || {}).name || r;
   // the tariff key for a region: industrial & commercial (24) where the region has it; where it splits, large
   // industrial (9) for "industrial" and general commercial (10) for "commercial"
@@ -398,7 +400,7 @@
       return `<tr data-t-region="${o.r}" aria-selected="${on >= 0}"><td class="num">${i + 1}</td><td>${dot}${esc(tName(o.r))}${c.cat ? ` <span class="hint">(${esc(c.cat)})</span>` : ''}</td>
         <td class="num"><b>${f(cv(c.total))}</b></td><td class="num">${f(cv(c.energy))}</td><td class="num">${S.tCost === '12' ? f(cv(c.basic)) + (S.tBasic === 'min' ? ` <span class="hint">${c.which}</span>` : '') : '–'}</td>
         <td class="num">${f(cv(c.spread))}</td><td class="num">${c.dem ?? '–'}</td><td class="num">${c.cap ?? '–'}</td>
-        <td>${esc(R.grid || '')}</td><td>${R.std ? `<a href="https://energydc.cn/policy/${o.r}" target="_blank" rel="noopener">${esc(R.std)}</a>` : ''}</td><td class="num">${c.collected}/${c.collected + c.est}</td></tr>`;
+        <td>${esc(tGrid(R.grid))}</td><td>${R.std ? `<a href="https://energydc.cn/policy/${o.r}" target="_blank" rel="noopener">${esc(R.std)}</a>` : ''}</td><td class="num">${c.collected}/${c.collected + c.est}</td></tr>`;
     }).join('');
     $('#t-table').innerHTML = `<thead><tr><th class="num">#</th><th>Region</th><th class="num">All-in</th><th class="num">Energy</th><th class="num">Basic charge</th><th class="num">Peak–valley</th><th class="num">Demand CNY/kW·mo</th><th class="num">Capacity CNY/kVA·mo</th><th>Grid</th><th>Price notice</th><th class="num">Days collected</th></tr></thead><tbody>${tb}</tbody>`;
     // 24-hour profile
@@ -433,7 +435,7 @@
     $('#t-note').innerHTML = `All-in = average energy price over your operating hours and days + basic charge ÷ the month's operating kWh (1 kW load: ${nh} h × operating days). Capacity charge uses ${S.tKva} kVA of transformer per kW of load. Industrial = the region's industrial & commercial tariff, or large industrial (大工业) where the region splits it; Commercial = industrial & commercial, or general commercial (一般工商业). Energy prices include the agency purchase price, transmission and distribution, system operation charges and government funds as the grid companies publish them. "Days collected" counts the days of the month read from the source; other days use the same tariff as a collected day of the same kind (weekday or weekend).${eur ? ` Euro at the ECB's average CNY rate for the month (${rate ? rate.toFixed(4) : '–'} CNY/€).` : ''} Source: <a href="https://energydc.cn/query" target="_blank" rel="noopener">energydc.cn</a> (智电DC), compiled from provincial price notices and State Grid, Southern Grid and Inner Mongolia Power announcements; collected daily from ${esc(fmtShortDay((TD.collected || [])[0] || ym + '-01'))}.`;
     DL.ap_tar = {name: 'china-tariffs-' + ym + '-' + S.tCust + '-' + S.tCost + '-' + S.tVolt + '-' + nh + 'h-' + S.tDays,
       header: ['rank', 'region', 'region_cn', 'category', 'all_in_' + U.replace(/[^\w]+/g, '_'), 'energy', 'basic_charge', 'basic_type', 'peak_valley_spread', 'demand_cny_kw_month', 'capacity_cny_kva_month', 'grid', 'price_notice', 'days_collected', 'operating_hours', 'days'],
-      rows: rows.map((o, i) => { const R = TD.regions[o.r] || {}; return [i + 1, tName(o.r), R.name || '', o.c.cat || 'industrial & commercial', R2(cv(o.c.total)), R2(cv(o.c.energy)), R2(cv(o.c.basic)), o.c.which, R2(cv(o.c.spread)), o.c.dem, o.c.cap, R.grid || '', R.std || '', o.c.collected, S.tHours.map((on, h) => on ? h : null).filter(h => h !== null).join(' '), S.tDays]; })};
+      rows: rows.map((o, i) => { const R = TD.regions[o.r] || {}; return [i + 1, tName(o.r), R.name || '', o.c.cat || 'industrial & commercial', R2(cv(o.c.total)), R2(cv(o.c.energy)), R2(cv(o.c.basic)), o.c.which, R2(cv(o.c.spread)), o.c.dem, o.c.cap, tGrid(R.grid), R.std || '', o.c.collected, S.tHours.map((on, h) => on ? h : null).filter(h => h !== null).join(' '), S.tDays]; })};
   }
   // label sizes in screen pixels whatever the map's width; names hide on narrow screens
   function fitMap() {

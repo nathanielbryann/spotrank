@@ -311,6 +311,23 @@ spikes, Records, Generation and Fuel. €/MWh by default, with a local-currency 
   (草稿, all of 2024) are flagged `draft` in `status`. The daily run re-reads the last 120 days, as drafts get confirmed
   later. MEVR's simple daily averages for 2024 and 2025 (340.3, 312.3) sit a few yuan below the exchange's
   volume-weighted yearly figures (346.8, 316.9). Not on the map yet.
+- **China tariffs** (its own tab, separate from the spot zones): industrial and commercial time-of-use tariffs for
+  39 Chinese regions (provinces, Guangdong's five price areas, Mengxi/Mengdong, Jibei/southern Hebei, Shaanxi with and
+  without Yulin, the Shenzhen-Shanwei zone), single-part and two-part, every voltage level. Source: energydc.cn
+  (智电DC), which compiles each region's tariff from the provincial price notices and the grid companies' monthly
+  agency-purchase announcements. A visitor without an account sees the current month only (history is a paid
+  download), so `scripts/fetch_cn_tariffs.py` collects one day at a time as a visitor does: each region's page, then
+  each pricing method x voltage page for that day, keeping the tariff record the page loads (browser on China time).
+  Workflow "China tariffs" (`cn-tariffs.yml`) runs daily at 02:23 UTC and commits `site/data/cn_tariffs.json`; the next
+  daily deploy publishes it. Storage: `months[YYYY-MM][region][cost-voltage]` = distinct schedules with the days they
+  applied (`pr` prices by period T/P/N/V/D in CNY/kWh, `q` 96 quarter-hour period codes, `dem` CNY/kW-month, `cap`
+  CNY/kVA-month, `pol` the price notice). Keys are prefixed `9:` (large industrial) or `10:` (general commercial) where a
+  region splits its business customers that way (Zhejiang, Shandong, Shanghai and a few others). Where a day returns
+  two records (Jiangsu: two peak prices), the first is kept, as the page shows it. The tab computes the all-in price
+  for a constant 1 kW load in the chosen hours and days: average energy price over those hours + basic charge (demand,
+  capacity x kVA per kW, or the cheaper) / operating kWh in the month. Days not collected use the tariff of a collected
+  day of the same kind (weekday or weekend); the table shows how many days were collected. December 2026 starts on the
+  15th.
 - **Gas vs coal** (below the generation mix, for areas with both: Japan and its areas, the NEM and its regions, WA,
   New Zealand): gas and coal by month as a share of all generation (or GWh per day), over all the history there is
   (the period picker doesn't apply). `scripts/fetch_apac_gen_monthly.py` writes `site/data/apac_gen_monthly.json`
