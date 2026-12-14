@@ -2152,10 +2152,47 @@ def mysteel2():
                 log(f"## {url}: {type(e).__name__} {str(e)[:150]}")
         b.close()
 
+
+def energydc():
+    """energydc.cn: how the provincial TOU tariff pages are served (static data or API), coverage, terms."""
+    from playwright.sync_api import sync_playwright
+    with sync_playwright() as p:
+        b = p.chromium.launch(channel="chrome", headless=True)
+        pg = b.new_page(user_agent=UA, viewport={"width": 1400, "height": 1100})
+        caps = []
+        def on_resp(r):
+            if r.request.resource_type in ("xhr", "fetch", "document"):
+                try:
+                    body = r.text()[:900]
+                except Exception:  # noqa
+                    body = ""
+                caps.append((r.request.resource_type, r.request.method, r.url, r.status, r.headers.get("content-type", ""), body))
+        pg.on("response", on_resp)
+        url = "https://energydc.cn/query/shanxi?d=2026-12-01&u=industrial-commercial-power&c=two-part-tariff&v=voltage-1-to-10kv-20kv"
+        try:
+            resp = pg.goto(url, wait_until="networkidle", timeout=90000)
+            pg.wait_for_timeout(5000)
+            log(f"## {url}: HTTP {resp.status if resp else '?'}")
+            log("text: " + repr(pg.inner_text("body")[:5000]))
+            pg.screenshot(path="diagnostics/apac/energydc.png", full_page=True)
+            links = pg.eval_on_selector_all("a", "els => els.map(e => [e.textContent.trim(), e.href])")
+            log("links: " + " | ".join(f"{t[:20]}={h}" for t, h in links[:80]))
+        except Exception as e:  # noqa
+            log(f"## {url}: {type(e).__name__} {str(e)[:150]}")
+        for t, m, u, st_, ct, body in caps[:40]:
+            log(f"- {t} {m} {st_} {ct[:35]} {u[:200]} :: {body[:700]!r}")
+        for extra in ("https://energydc.cn/robots.txt", "https://energydc.cn/sitemap.xml", "https://energydc.cn/about", "https://energydc.cn/terms"):
+            try:
+                r = pg.request.get(extra, timeout=20000)
+                log(f"{extra}: HTTP {r.status} {r.text()[:1200]!r}")
+            except Exception as e:  # noqa
+                log(f"{extra}: {type(e).__name__}")
+        b.close()
+
 def main():
     log(f"# APAC source check {datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC")
     which = sys.argv[1] if len(sys.argv) > 1 else "gen"
-    fns = {"gen": (jkm, gen_nem, gen_wem, gen_nz, gen_sg), "prices": (jepx, nem, wem, nz, sg, ecb), "nemscada": (nem_scada,), "wafac": (wa_fac,), "wadpv": (wa_dpv,), "china": (cn_discover, cn_sites), "chinatwo": (cn_explore,), "chinathree": (cn_stategrid,), "jkmmodes": (jkm_modes,), "jpgen": (jp_gen,), "jpgentwo": (jp_gen2,), "jpgenthree": (jp_gen3,), "jpgenfour": (jp_gen4,), "jpgenfive": (jp_gen5,), "jpdebug": (jp_debug,), "jpkansai": (jp_kansai,), "newc": (newc,), "longhist": (longhist,), "longhisttwo": (longhist2,), "fixmonthly": (fixmonthly,), "metidebug": (metidebug,), "india": (india,), "indiatwo": (indiatwo,), "iex": (iex,), "iextest": (iextest,), "iexdebug": (iexdebug,), "gzpec": (gzpec,), "dcc": (dcc,), "mevr": (mevr,), "mevrhtml": (mevrhtml,), "nengapp": (nengapp,), "nengsearch": (nengapp2,), "mysteel": (mysteel,), "mysteelday": (mysteel2,)}[which]
+    fns = {"gen": (jkm, gen_nem, gen_wem, gen_nz, gen_sg), "prices": (jepx, nem, wem, nz, sg, ecb), "nemscada": (nem_scada,), "wafac": (wa_fac,), "wadpv": (wa_dpv,), "china": (cn_discover, cn_sites), "chinatwo": (cn_explore,), "chinathree": (cn_stategrid,), "jkmmodes": (jkm_modes,), "jpgen": (jp_gen,), "jpgentwo": (jp_gen2,), "jpgenthree": (jp_gen3,), "jpgenfour": (jp_gen4,), "jpgenfive": (jp_gen5,), "jpdebug": (jp_debug,), "jpkansai": (jp_kansai,), "newc": (newc,), "longhist": (longhist,), "longhisttwo": (longhist2,), "fixmonthly": (fixmonthly,), "metidebug": (metidebug,), "india": (india,), "indiatwo": (indiatwo,), "iex": (iex,), "iextest": (iextest,), "iexdebug": (iexdebug,), "gzpec": (gzpec,), "dcc": (dcc,), "mevr": (mevr,), "mevrhtml": (mevrhtml,), "nengapp": (nengapp,), "nengsearch": (nengapp2,), "mysteel": (mysteel,), "mysteelday": (mysteel2,), "energydc": (energydc,)}[which]
     for fn in fns:
         try:
             fn()
