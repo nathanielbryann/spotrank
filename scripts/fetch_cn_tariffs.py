@@ -1,0 +1,231 @@
+"""China time-of-use tariffs (industrial & commercial) for the APAC "China tariffs" tab.
+
+Source: energydc.cn (智电DC), which compiles each region's TOU tariff from the provincial price notices and the
+grid companies' monthly agency-purchase (代理购电) announcements. A visitor without an account sees the tariff for
+the current month; the full history is a paid download. This script therefore collects one day at a time, as a
+visitor would: it opens each region's page, then the page for each pricing method x voltage level for that date,
+and keeps the tariff record the page itself loads. Run daily, the months build up from December 2026.
+
+Storage (site/data/cn_tariffs.json) keeps each distinct schedule once per month, with the dates it applied:
+  months[YYYY-MM][region][cost-voltage] = [{pr: {T,P,N,V,D: CNY/kWh}, q: 96 quarter-hour period codes,
+                                           dem: CNY/kW-month, cap: CNY/kVA-month, avg, win, pol, days: [...]}]
+Period codes: T super-peak (尖峰), P peak (高峰), N flat (平), V valley (低谷), D deep valley (深谷), ? not stated.
+
+  python scripts/fetch_cn_tariffs.py --out /tmp/cn_day.json [--date 2026-12-15] [--regions shanxi,anhui]
+  python scripts/fetch_cn_tariffs.py --merge /tmp/cn_day.json
+"""
+import argparse
+import json
+import os
+import re
+import sys
+import time
+from datetime import datetime, timedelta, timezone
+
+OUT = os.path.join(os.path.dirname(__file__), "..", "site", "data", "cn_tariffs.json")
+BASE = "https://energydc.cn"
+UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) "
+      "Chrome/124.0 Safari/537.36")
+CST = timezone(timedelta(hours=8))
+USAGE = {24: "industrial-commercial-power"}
+COST = {11: "single-part-tariff", 12: "two-part-tariff"}
+VOLT = {13: "voltage-under-1kv", 19: "voltage-1-to-10kv-20kv", 15: "voltage-35kv", 16: "voltage-110kv",
+        17: "voltage-above-220kv"}
+CODE = {"top": "T", "peak": "P", "normal": "N", "valley": "V", "deep": "D"}
+META = {
+    "source": "energydc.cn (智电DC), compiled from provincial price notices and the grid companies' monthly "
+              "agency-purchase price announcements (国家电网 / 南方电网 / 内蒙古电力)",
+    "url": "https://energydc.cn/query",
+    "usage": {"24": "Industrial & commercial (工商业用电)"},
+    "cost": {"11": "Single-part (单一制)", "12": "Two-part (两部制)"},
+    "voltage": {"13": "<1 kV", "19": "1-10(20) kV", "15": "35 kV", "16": "110 kV", "17": "≥220 kV"},
+    "periods": {"T": "Super-peak (尖峰)", "P": "Peak (高峰)", "N": "Flat (平段)", "V": "Valley (低谷)",
+                "D": "Deep valley (深谷)", "?": "Not stated"},
+    "note": "Energy prices in CNY/kWh include the agency purchase price, transmission and distribution, "
+            "system operation charges and government funds as published for agency-purchase customers. "
+            "Demand charge CNY/kW-month, capacity charge CNY/kVA-month (two-part only).",
+}
+
+
+def log(*a):
+    print(*a, flush=True)
+
+
+def num(x):
+    try:
+        return round(float(x), 8) if x not in (None, "") else None
+    except (TypeError, ValueError):
+        return None
+
+
+def quarters(stage):
+    """96 quarter-hour period codes from the page's stage field ({"top": "[\"17:00-20:00\"]", ...})."""
+    q = ["?"] * 96
+    try:
+        st = json.loads(stage) if isinstance(stage, str) else (stage or {})
+    except ValueError:
+        return "".join(q)
+    for key, code in CODE.items():
+        spans = st.get(key) or "[]"
+        try:
+            spans = json.loads(spans) if isinstance(spans, str) else spans
+        except ValueError:
+            spans = []
+        for sp in spans or []:
+            m = re.match(r"\s*(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})", sp)
+            if not m:
+                continue
+            a = int(m.group(1)) * 4 + int(m.group(2)) // 15
+            b = int(m.group(3)) * 4 + int(m.group(4)) // 15
+            rng = range(a, b) if b > a else list(range(a, 96)) + list(range(0, b))
+            for i in rng:
+                if 0 <= i < 96:
+                    q[i] = code
+    return "".join(q)
+
+
+def record(r):
+    pr = {CODE[k]: num(r.get(k)) for k in CODE if num(r.get(k)) is not None}
+    return {"pr": pr, "q": quarters(r.get("stage")), "dem": num(r.get("demand")), "cap": num(r.get("capacity")),
+            "avg": num(r.get("average")), "win": [r.get("startTime"), r.get("endTime")], "pol": r.get("policyUuid")}
+
+
+def collect(day, only=None):
+    from playwright.sync_api import sync_playwright
+    import urllib.request
+    req = urllib.request.Request(BASE + "/sitemap/sitemap_query_regions.xml", headers={"User-Agent": UA})
+    sm = urllib.request.urlopen(req, timeout=60).read().decode("utf-8", "replace")
+    slugs = [u.rsplit("/", 1)[1] for u in re.findall(r"<loc>([^<]+)</loc>", sm) if "/query/" in u]
+    if only:
+        slugs = [s for s in slugs if s in only]
+    ts = int(datetime(day.year, day.month, day.day, tzinfo=CST).timestamp())
+    out = {"date": day.isoformat(), "regions": {}, "tariffs": {}, "unknown": [], "failed": []}
+    t0 = time.time()
+    with sync_playwright() as p:
+        b = p.chromium.launch(channel="chrome", headless=True)
+        pg = b.new_page(user_agent=UA, viewport={"width": 1400, "height": 1000})
+        seen = {}
+
+        def on_resp(r):
+            u = r.url
+            if "/edc/api/v1/" not in u:
+                return
+            try:
+                body = json.loads(r.request.post_data or "{}")
+            except ValueError:
+                body = {}
+            try:
+                js = r.json()
+            except Exception:  # noqa
+                return
+            if u.endswith("/eprice/price-list"):
+                seen[("pl", body.get("usage"), body.get("cost"), body.get("voltage"), body.get("startTime"))] = js
+            elif u.endswith("/base/region-division"):
+                seen["rd"] = js
+            elif u.endswith("/base/price-options"):
+                seen["po"] = js
+        pg.on("response", on_resp)
+        for slug in slugs:
+            seen.clear()
+            try:
+                pg.goto(f"{BASE}/query/{slug}", wait_until="networkidle", timeout=60000)
+                pg.wait_for_timeout(1000)
+            except Exception as e:  # noqa
+                log(f"{slug}: page failed: {type(e).__name__}")
+                out["failed"].append(slug)
+                continue
+            rd = ((seen.get("rd") or {}).get("data") or {})
+            out["regions"][slug] = {"name": rd.get("regionName"), "grid": rd.get("gridCompany"),
+                                    "std": rd.get("executionStandard"), "uuid": rd.get("uuid"),
+                                    "eff": rd.get("effective"), "cities": rd.get("coveredCities")}
+            tree = (((seen.get("po") or {}).get("data") or {}).get("list")) or []
+            combos = []
+            for u in tree:
+                for c in u.get("children") or []:
+                    for v in c.get("children") or []:
+                        combos.append((u.get("id"), c.get("id"), v.get("id")))
+            got = 0
+            for u, c, v in combos:
+                if u not in USAGE or c not in COST or v not in VOLT:
+                    out["unknown"].append([slug, u, c, v])
+                    continue
+                key = ("pl", u, c, v, ts)
+                if key not in seen:
+                    url = f"{BASE}/query/{slug}?d={day.isoformat()}&u={USAGE[u]}&c={COST[c]}&v={VOLT[v]}"
+                    try:
+                        pg.goto(url, wait_until="networkidle", timeout=45000)
+                        for _ in range(20):
+                            if key in seen:
+                                break
+                            pg.wait_for_timeout(250)
+                    except Exception as e:  # noqa
+                        log(f"{slug} {c}-{v}: {type(e).__name__}")
+                lst = (((seen.get(key) or {}).get("data") or {}).get("list")) or []
+                recs = [r for r in lst if (r.get("startTime") or 0) <= ts <= (r.get("endTime") or 0)] or lst
+                if not recs:
+                    out["failed"].append(f"{slug} {c}-{v}")
+                    continue
+                if len(recs) > 1:
+                    log(f"{slug} {c}-{v}: {len(recs)} records for the day, keeping the first")
+                out["tariffs"].setdefault(slug, {})[f"{c}-{v}"] = record(recs[0])
+                got += 1
+                pg.wait_for_timeout(400)
+            log(f"{slug}: {got}/{len(combos)} tariffs ({rd.get('regionName')})")
+        b.close()
+    log(f"{len(out['tariffs'])} regions, {sum(len(v) for v in out['tariffs'].values())} tariffs in "
+        f"{time.time() - t0:.0f}s; unknown options {out['unknown'][:10]}; failed {out['failed'][:10]}")
+    return out
+
+
+def merge(new, path=OUT):
+    try:
+        with open(path, encoding="utf-8") as f:
+            data = json.load(f)
+    except (OSError, ValueError):
+        data = {}
+    data["meta"] = META
+    data.setdefault("regions", {}).update({k: v for k, v in new["regions"].items() if v.get("name")})
+    day = new["date"]
+    ym = day[:7]
+    month = data.setdefault("months", {}).setdefault(ym, {})
+    for slug, combos in new["tariffs"].items():
+        for ck, rec in combos.items():
+            lst = month.setdefault(slug, {}).setdefault(ck, [])
+            for s in lst:                       # a day is stored once: drop it from any schedule first
+                if day in s["days"]:
+                    s["days"].remove(day)
+            lst[:] = [s for s in lst if s["days"]]
+            same = next((s for s in lst if {k: s[k] for k in rec} == rec), None)
+            if same:
+                same["days"] = sorted(same["days"] + [day])
+            else:
+                lst.append(dict(rec, days=[day]))
+    data.setdefault("collected", [])
+    data["collected"] = sorted(set(data["collected"]) | {day})
+    data["updated"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False, separators=(",", ":"))
+    log(f"merged {day}: {len(new['tariffs'])} regions into {path}")
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--date", help="day to collect (default: today in China)")
+    ap.add_argument("--regions", help="comma-separated region slugs (default: all)")
+    ap.add_argument("--out", help="write the day's collection here")
+    ap.add_argument("--merge", help="merge a day's collection into site/data/cn_tariffs.json")
+    a = ap.parse_args()
+    if a.merge:
+        with open(a.merge, encoding="utf-8") as f:
+            merge(json.load(f))
+        return
+    day = datetime.strptime(a.date, "%Y-%m-%d").date() if a.date else datetime.now(CST).date()
+    new = collect(day, set(a.regions.split(",")) if a.regions else None)
+    if not new["tariffs"]:
+        sys.exit("no tariffs collected")
+    with open(a.out or "/tmp/cn_day.json", "w", encoding="utf-8") as f:
+        json.dump(new, f, ensure_ascii=False)
+
+
+if __name__ == "__main__":
+    main()

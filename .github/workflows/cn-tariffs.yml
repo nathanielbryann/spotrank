@@ -1,0 +1,57 @@
+name: China tariffs
+
+# Collects today's industrial & commercial time-of-use tariffs for every Chinese region from energydc.cn
+# (the current month is what a visitor without an account can see) and adds them to site/data/cn_tariffs.json.
+# The next "Update prices and deploy" run publishes them. Run by hand with a region list to test.
+on:
+  schedule:
+    - cron: "23 2 * * *"      # 10:23 in China, after the day's tariff pages are up
+  workflow_dispatch:
+    inputs:
+      regions:
+        description: "Region slugs, comma-separated (empty = all)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: spotrank-cn-tariffs
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install playwright
+      - name: Collect today's tariffs
+        env:
+          PYTHONUNBUFFERED: "1"
+        run: |
+          REG="${{ github.event.inputs.regions }}"
+          python scripts/fetch_cn_tariffs.py --out /tmp/cn_day.json ${REG:+--regions "$REG"}
+      - name: Commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for i in $(seq 1 80); do
+            n="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow update-and-deploy.yml --status in_progress --json databaseId --jq length || echo 0)"
+            [ "$n" = "0" ] && break
+            echo "A daily update is running; waiting."; sleep 30
+          done
+          for i in 1 2 3 4; do
+            git fetch origin "$GITHUB_REF_NAME" && git reset --hard "origin/$GITHUB_REF_NAME"
+            python scripts/fetch_cn_tariffs.py --merge /tmp/cn_day.json
+            git add site/data/cn_tariffs.json
+            git commit -m "China tariffs $(date -u +%F)" || exit 0
+            git push && break
+            sleep 10
+          done
