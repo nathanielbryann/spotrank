@@ -162,6 +162,8 @@ def collect(day, only=None):
                             pg.wait_for_timeout(250)
                     except Exception as e:  # noqa
                         log(f"{slug} {c}-{v}: {type(e).__name__}")
+                if key not in seen:
+                    log(f"   {slug} {c}-{v}: page url {pg.url}; calls seen {[k for k in seen if isinstance(k, tuple)]}")
                 lst = (((seen.get(key) or {}).get("data") or {}).get("list")) or []
                 recs = [r for r in lst if (r.get("startTime") or 0) <= ts <= (r.get("endTime") or 0)] or lst
                 if not recs:
