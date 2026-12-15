@@ -332,7 +332,9 @@ spikes, Records, Generation and Fuel. €/MWh by default, with a local-currency 
   (cheap) to red (dear) on the all-in price for the current choices; Guangdong, Inner Mongolia, Hebei and Shaanxi are
   drawn by city and take the first tariff area covering the city that has a tariff (Jiangmen: PRD 6, else its own
   area, else the east and west wings); Shenzhen and Zhaoqing are not covered by the source; the Shenzhen-Shanwei zone is
-  a dot. Euro at the ECB's monthly average CNY rate, `site/data/cn_fx.json`, written by `fetch_cn_tariffs.py --fx` in
+  a dot. Boxes on the map give the China average (simple mean of the regions with a tariff for the current
+  choices, each counted once), the cheapest and the dearest. The charts open with no region selected (the selection
+  isn't stored). Euro at the ECB's monthly average CNY rate, `site/data/cn_fx.json`, written by `fetch_cn_tariffs.py --fx` in
   the daily update.
 - **Gas vs coal** (below the generation mix, for areas with both: Japan and its areas, the NEM and its regions, WA,
   New Zealand): gas and coal by month as a share of all generation (or GWh per day), over all the history there is

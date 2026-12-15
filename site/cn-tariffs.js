@@ -3,8 +3,8 @@
 (function () {
   'use strict';
   const RAMP9 = ['#1a9850', '#66bd63', '#a6d96a', '#d9ef8b', '#ffffbf', '#fee08b', '#fdae61', '#f46d43', '#d73027'];
-  const S = Object.assign({unit: 'eur', tMonth: null, tCust: 'ind', tCost: '12', tVolt: '19', tBasic: 'dem', tKva: 1.25, tHours: null, tDays: 'all', tSel: null}, lsGet('cn', {}));
-  const save = () => lsSet('cn', S);
+  const S = Object.assign({unit: 'eur', tMonth: null, tCust: 'ind', tCost: '12', tVolt: '19', tBasic: 'dem', tKva: 1.25, tHours: null, tDays: 'all'}, lsGet('cn', {}), {tSel: []});
+  const save = () => { const {tSel, ...keep} = S; lsSet('cn', keep); };   // the chart selection isn't remembered: the page opens with none
   const ST = {tar: 'idle', TAR: null, fx: 'idle', FX: null, map: 'idle', MAP: null, msg: ''};
   let ROOT = null;
   const R4 = v => v === null || v === undefined || !isFinite(v) ? null : Math.round(v * 10000) / 10000;
@@ -107,7 +107,7 @@
     if (!S.tMonth || !months.includes(S.tMonth)) S.tMonth = months[months.length - 1];
     if (!Array.isArray(S.tHours) || S.tHours.length !== 24) S.tHours = T_PRESETS.all.slice();
     const regions = Object.keys(T_NAMES).filter(r => Object.values(TD.months).some(m => m[r]));
-    if (!Array.isArray(S.tSel)) S.tSel = ['shanxi', 'shandong', 'jiangsu', 'guangdong-prd-6-cities', 'mengxi-grid'];
+    if (!Array.isArray(S.tSel)) S.tSel = [];
     S.tSel = S.tSel.filter(r => regions.includes(r));
     const ym = S.tMonth, rate = rateOf(ym), eur = S.unit === 'eur' && !!rate;
     const cv = v => v === null || v === undefined ? null : eur ? v * 1000 / rate : v;   // CNY/kWh -> €/MWh
@@ -176,7 +176,11 @@
       }
       for (const m of MP.markers || []) { const c = calc.get(m.slug), v = c && c.total !== null ? cv(c.total) : null;
         s += `<circle cx="${m.x}" cy="${m.y}" r="6" fill="${v === null ? 'var(--surface-2)' : sc.ramp[sc.bucket(v)]}" stroke="var(--ink)" stroke-width="1"${v !== null ? ` data-cn-region="${m.slug}" class="cn-hit"` : ''}><title>${esc(tName(m.slug) + ' ' + m.name + ': ' + (v === null ? 'no tariff for this choice' : f(v) + ' · #' + rank.get(m.slug) + ' of ' + rows.length))}</title></circle>`; }
-      s += '</svg><div class="legend-scale">';
+      const avg = vals.reduce((a, b) => a + b, 0) / vals.length, med = rows.length ? cv(rows[Math.floor(rows.length / 2)].c.total) : null;
+      s += '</svg>';
+      s += `<div class="ap-chips cn-avg"><div title="Simple average of the ${rows.length} regions with a tariff for this choice, each region counted once"><b>CHINA AVERAGE</b><strong>${f(avg)}</strong><span>${rows.length} regions</span></div>` +
+        `<div><b>CHEAPEST</b><strong>${f(vals[0])}</strong><span>${esc(T_SHORT[rows[0].r] || tName(rows[0].r))}</span></div><div><b>DEAREST</b><strong>${f(vals[vals.length - 1])}</strong><span>${esc(T_SHORT[rows[rows.length - 1].r] || tName(rows[rows.length - 1].r))}</span></div></div>`;
+      s += '<div class="legend-scale">';
       for (let k = 0; k < sc.nb; k++) { const lo = sc.b0 + k * sc.step, fmt = x => eur ? Math.round(x) : x.toFixed(3); s += `<div class="sw"><i style="background:${sc.ramp[k]}"></i><span>${k === 0 ? (eur ? '€' : '¥') : ''}${k < sc.nb - 1 ? fmt(lo) : fmt(lo) + '–' + fmt(lo + sc.step)}</span></div>`; }
       s += `<div class="sw"><i style="background:var(--surface-2)"></i><span>no tariff</span></div></div>`;
       $('#cn-map', ROOT).innerHTML = s;

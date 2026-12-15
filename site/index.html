@@ -421,7 +421,12 @@ table.lb tr.mine td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
 .t-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 24px; margin-top: 10px; }
 @media (max-width: 900px) { .t-grid { grid-template-columns: minmax(0, 1fr); } }
 #cn-view .cn-zh { color: var(--muted); font-weight: 400; margin-left: 2px; }
-.cn-mapwrap { margin-top: 8px; }
+.cn-mapwrap { margin-top: 8px; position: relative; max-width: 900px; margin-left: auto; margin-right: auto; }
+.cn-avg { position: absolute; top: 6px; left: 0; margin: 0; flex-direction: column; align-items: flex-start; }
+.cn-avg div { background: var(--surface); }
+.cn-avg div:first-child { background: var(--ink); color: var(--surface); }
+.cn-avg span { display: block; font-size: 10.5px; opacity: .75; }
+@media (max-width: 640px) { .cn-avg { position: static; flex-direction: row; margin-top: 8px; } }
 .cn-map { width: 100%; max-width: 900px; height: auto; display: block; margin: 0 auto; }
 .cn-map .cn-hit { cursor: pointer; }
 .cn-map .cn-hit:hover { filter: brightness(.92); }
@@ -2731,7 +2736,7 @@ function showRegion(apac) {
     }
   } else renderPrices();
 }
-const CN_JS = 'cn-tariffs.js?v=2';
+const CN_JS = 'cn-tariffs.js?v=3';
 function showChina() {
   if (window.CNT) { window.CNT.start($('#cn-root')); return; }
   if (document.querySelector('script[data-cnt]')) return;
