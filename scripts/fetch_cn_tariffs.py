@@ -227,13 +227,33 @@ def merge(new, path=OUT):
     log(f"merged {day}: {len(new['tariffs'])} regions into {path}")
 
 
+def write_fx():
+    """site/data/cn_fx.json: the ECB's CNY per EUR, monthly average of the daily rates kept in apac_prices.json."""
+    base = os.path.join(os.path.dirname(__file__), "..", "site", "data")
+    with open(os.path.join(base, "apac_prices.json"), encoding="utf-8") as f:
+        fx = json.load(f).get("fx", {})
+    by = {}
+    for d, r in fx.items():
+        if r.get("CNY"):
+            by.setdefault(d[:7], []).append(r["CNY"])
+    out = {"about": "ECB euro reference rate, CNY per EUR, monthly average of working days (from apac_prices.json).",
+           "months": {m: round(sum(v) / len(v), 4) for m, v in sorted(by.items())}}
+    with open(os.path.join(base, "cn_fx.json"), "w", encoding="utf-8") as f:
+        json.dump(out, f, separators=(",", ":"))
+    log(f"cn_fx.json: {len(out['months'])} months")
+
+
 def main():
     ap = argparse.ArgumentParser()
+    ap.add_argument("--fx", action="store_true", help="write site/data/cn_fx.json from apac_prices.json")
     ap.add_argument("--date", help="day to collect (default: today in China)")
     ap.add_argument("--regions", help="comma-separated region slugs (default: all)")
     ap.add_argument("--out", help="write the day's collection here")
     ap.add_argument("--merge", help="merge a day's collection into site/data/cn_tariffs.json")
     a = ap.parse_args()
+    if a.fx:
+        write_fx()
+        return
     if a.merge:
         with open(a.merge, encoding="utf-8") as f:
             merge(json.load(f))

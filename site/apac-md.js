@@ -6,7 +6,7 @@
   'use strict';
   const AP = {state: 'idle', D: null, MAP: null, el: null};
   const PRE = [['30d', 'Last 30 days'], ['90d', 'Last 90 days'], ['mtd', 'This month'], ['lm', 'Last month'], ['ytd', 'Year to date'], ['ly', 'Last year'], ['12m', 'Last 12 months'], ['all', 'All']];
-  const TABS = [['prices', 'Prices'], ['spreads', 'Spreads'], ['neg', 'Negative prices & spikes'], ['records', 'Records'], ['gen', 'Generation'], ['fuel', 'Fuel & CO2'], ['tariffs', 'China tariffs']];
+  const TABS = [['prices', 'Prices'], ['spreads', 'Spreads'], ['neg', 'Negative prices & spikes'], ['records', 'Records'], ['gen', 'Generation'], ['fuel', 'Fuel & CO2']];
   const SYM = {JPY: '¥', AUD: 'A$', NZD: 'NZ$', SGD: 'S$', INR: '₹', CNY: 'CN¥'};
   const GROUPS = [['Japan', ['JP-SYS', 'JP-HKD', 'JP-THK', 'JP-TKY', 'JP-CHB', 'JP-HKR', 'JP-KNS', 'JP-CGK', 'JP-SKK', 'JP-KYS']],
                   ['Australia', ['AU-QLD', 'AU-NSW', 'AU-VIC', 'AU-SA', 'AU-TAS', 'AU-WA']],
@@ -33,11 +33,9 @@
     'NZ-NI': [252, 140], 'NZ-SI': [60, 300]};
 
   const S = Object.assign({tab: 'prices', unit: 'eur', preset: '90d', from: null, to: null, sel: null, pair: null, negSel: null,
-    rcZone: 'ALL', rcMetric: 'avg', rcYear: 'all', rcMonth: 'all', rcMore: false, gArea: 'NEM', genUnit: 'share', fcCountry: 'JP',
-    tMonth: null, tCust: 'ind', tCost: '12', tVolt: '19', tBasic: 'dem', tKva: 1.25, tHours: null, tDays: 'all', tSel: null}, lsGet('ap', {}));
+    rcZone: 'ALL', rcMetric: 'avg', rcYear: 'all', rcMonth: 'all', rcMore: false, gArea: 'NEM', genUnit: 'share', fcCountry: 'JP'}, lsGet('ap', {}));
   const save = () => lsSet('ap', {tab: S.tab, unit: S.unit, preset: S.preset, from: S.from, to: S.to, sel: S.sel, pair: S.pair, negSel: S.negSel,
-    rcZone: S.rcZone, rcMetric: S.rcMetric, rcYear: S.rcYear, rcMonth: S.rcMonth, gArea: S.gArea, genUnit: S.genUnit, fcCountry: S.fcCountry,
-    tMonth: S.tMonth, tCust: S.tCust, tCost: S.tCost, tVolt: S.tVolt, tBasic: S.tBasic, tKva: S.tKva, tHours: S.tHours, tDays: S.tDays, tSel: S.tSel});
+    rcZone: S.rcZone, rcMetric: S.rcMetric, rcYear: S.rcYear, rcMonth: S.rcMonth, gArea: S.gArea, genUnit: S.genUnit, fcCountry: S.fcCountry});
 
   /* ---------- data ---------- */
   function prepare(ds) {
@@ -127,7 +125,7 @@
     el.addEventListener('change', onChange);
   }
   function onClick(e) {
-    const t = e.target.closest('[data-ap-tab],[data-ap-unit],[data-ap-preset],[data-ap-zone],[data-ap-remove],[data-ap-pair],[data-ap-neg],[data-ap-more],[data-ap-gen-unit],[data-ap-fc-country],[data-t-hour],[data-t-hours],[data-t-region],[data-t-seg]');
+    const t = e.target.closest('[data-ap-tab],[data-ap-unit],[data-ap-preset],[data-ap-zone],[data-ap-remove],[data-ap-pair],[data-ap-neg],[data-ap-more],[data-ap-gen-unit],[data-ap-fc-country]');
     if (!t) return;
     const ds = t.dataset;
     if (ds.apTab) { S.tab = ds.apTab; }
@@ -140,10 +138,6 @@
     else if (ds.apMore !== undefined) { S.rcMore = !S.rcMore; }
     else if (ds.apGenUnit) { S.genUnit = ds.apGenUnit; }
     else if (ds.apFcCountry) { S.fcCountry = ds.apFcCountry; }
-    else if (ds.tHour !== undefined) { const h = +ds.tHour; S.tHours[h] = !S.tHours[h]; if (!S.tHours.some(Boolean)) S.tHours[h] = true; }
-    else if (ds.tHours) { S.tHours = T_PRESETS[ds.tHours].slice(); }
-    else if (ds.tRegion) { const r = ds.tRegion, i = S.tSel.indexOf(r); if (i >= 0) S.tSel.splice(i, 1); else if (S.tSel.length < 6) S.tSel.push(r); else AP.tmsg = 'You can compare up to 6 regions. Remove one first.'; }
-    else if (ds.tSeg) { const [k, v] = ds.tSeg.split(':'); S[k] = v; }
     save(); render();
   }
   function onChange(e) {
@@ -156,9 +150,6 @@
     else if (t.id === 'ap-rc-year') S.rcYear = t.value;
     else if (t.id === 'ap-rc-month') S.rcMonth = t.value;
     else if (t.id === 'ap-gen-area') S.gArea = t.value;
-    else if (t.id === 't-month') S.tMonth = t.value;
-    else if (t.id === 't-volt') S.tVolt = t.value;
-    else if (t.id === 't-kva') { const v = parseFloat(t.value); if (v > 0 && v < 10) S.tKva = v; }
     else return;
     save(); render();
   }
@@ -192,7 +183,7 @@
     document.querySelectorAll('[data-ap-tab]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.apTab === S.tab)));
     overview();
     const body = $('#ap-body');
-    ({prices: renderPrices, spreads: renderSpreads, neg: renderNeg, records: renderRecords, gen: renderGen, fuel: renderFuel, tariffs: renderTariffs}[S.tab] || renderPrices)(body);
+    ({prices: renderPrices, spreads: renderSpreads, neg: renderNeg, records: renderRecords, gen: renderGen, fuel: renderFuel}[S.tab] || renderPrices)(body);
   }
 
   function overview() {
@@ -278,164 +269,6 @@
         `<td class="num">${fmtV(o.z, o.a.avg)}</td><td class="num" title="${esc(fmtShortDay(o.a.dmin))}">${fmtV(o.z, o.a.min)}</td><td class="num" title="${esc(fmtShortDay(o.a.dmax))}">${fmtV(o.z, o.a.max)}</td><td class="num">${o.a.n}</td></tr>`).join('') + '</tbody>';
     DL.ap_period = {name: 'apac-period-average-' + unit + '-' + S.from + '-' + S.to, header: ['zone', 'name', 'market', 'unit', 'average', 'lowest_day', 'lowest_date', 'highest_day', 'highest_date', 'days'],
       rows: rows.map(o => [o.z, nameOf(o.z), ctryOf(o.z), unitLabel(o.z), R2(o.a.avg), R2(o.a.min), o.a.dmin, R2(o.a.max), o.a.dmax, o.a.n])};
-  }
-  /* ---------- China tariffs: industrial & commercial time-of-use tariffs per region (data/cn_tariffs.json) ---------- */
-  const R4 = v => v === null || v === undefined || !isFinite(v) ? null : Math.round(v * 10000) / 10000;
-  const T_PRESETS = {all: Array(24).fill(true), day: Array.from({length: 24}, (_, h) => h >= 8 && h < 18),
-    night: Array.from({length: 24}, (_, h) => h >= 22 || h < 6), work: Array.from({length: 24}, (_, h) => h >= 8 && h < 20)};
-  const T_NAMES = {anhui: 'Anhui', beijing: 'Beijing', chongqing: 'Chongqing', fujian: 'Fujian', gansu: 'Gansu',
-    'guangdong-east-west-wings': 'Guangdong east & west wings', 'guangdong-huizhou': 'Guangdong Huizhou', 'guangdong-jiangmen': 'Guangdong Jiangmen',
-    'guangdong-north-mountains': 'Guangdong northern mountains', 'guangdong-prd-5-cities': 'Guangdong PRD 5 cities', 'guangdong-prd-6-cities': 'Guangdong PRD 6 cities',
-    guangxi: 'Guangxi', guizhou: 'Guizhou', hainan: 'Hainan', 'hebei-jibei': 'Jibei (northern Hebei)', 'hebei-south': 'Southern Hebei',
-    heilongjiang: 'Heilongjiang', henan: 'Henan', hubei: 'Hubei', hunan: 'Hunan', jiangsu: 'Jiangsu', jiangxi: 'Jiangxi', jilin: 'Jilin',
-    liaoning: 'Liaoning', 'mengdong-grid': 'Mengdong (eastern Inner Mongolia)', 'mengxi-grid': 'Mengxi (western Inner Mongolia)', ningxia: 'Ningxia',
-    qinghai: 'Qinghai', 'shaanxi-excluding-yulin': 'Shaanxi (excl. Yulin)', 'shaanxi-yulin': 'Shaanxi Yulin', shandong: 'Shandong', shanghai: 'Shanghai',
-    shanxi: 'Shanxi', 'shenshan-cooperation-zone': 'Shenzhen-Shanwei zone', sichuan: 'Sichuan', tianjin: 'Tianjin', xinjiang: 'Xinjiang',
-    yunnan: 'Yunnan', zhejiang: 'Zhejiang'};
-  const T_PER = {T: ['Super-peak', '#c0392b'], P: ['Peak', '#e67e22'], N: ['Flat', '#95a5a6'], V: ['Valley', '#2e86c1'], D: ['Deep valley', '#1b4f72'], '?': ['Not stated', '#d5d8dc']};
-  const T_VOLT = [['13', '<1 kV'], ['19', '1–10(20) kV'], ['15', '35 kV'], ['16', '110 kV'], ['17', '≥220 kV']];
-  const T_GRID = {'国家电网': 'State Grid', '中国南方电网': 'China Southern Grid', '南方电网': 'China Southern Grid', '内蒙古电力集团': 'Inner Mongolia Power', '内蒙古电力': 'Inner Mongolia Power'};
-  const tGrid = g => T_GRID[g] || g || '';
-  const tName = r => T_NAMES[r] || (side.TAR.regions[r] || {}).name || r;
-  // the tariff key for a region: industrial & commercial (24) where the region has it; where it splits, large
-  // industrial (9) for "industrial" and general commercial (10) for "commercial"
-  const T_VEQ = {'19': [['19', ''], ['20', '1–10 kV']], '15': [['15', ''], ['21', '35–110 kV']], '16': [['16', ''], ['21', '35–110 kV']], '13': [['13', '']], '17': [['17', '']]};
-  function tKey(R, cust, cost, volt) {
-    for (const [v, vNote] of T_VEQ[volt] || [[volt, '']]) {
-      const base = cost + '-' + v;
-      if (R[base]) return [base, vNote];
-      const alt = (cust === 'ind' ? '9:' : '10:') + base;
-      if (R[alt]) return [alt, [cust === 'ind' ? 'large industrial' : 'general commercial', vNote].filter(Boolean).join(', ')];
-    }
-    return [null, ''];
-  }
-  function tCalc(ym, r) {
-    const M = (side.TAR.months[ym] || {})[r]; if (!M) return null;
-    const [key, cat] = tKey(M, S.tCust, S.tCost, S.tVolt); if (!key) return null;
-    const list = M[key], y = +ym.slice(0, 4), mo = +ym.slice(5, 7), N = new Date(y, mo, 0).getDate();
-    const hrs = S.tHours.map((on, h) => on ? h : -1).filter(h => h >= 0), nh = hrs.length;
-    const byDay = new Map(); list.forEach(s => s.days.forEach(d => byDay.set(d, s)));
-    const wk = d => { const w = parseISO(d).getDay(); return w === 0 || w === 6 ? 'we' : 'wd'; };
-    const typical = {};   // most-used schedule per day type, for days not collected
-    for (const t of ['wd', 'we']) { let best = null, bn = 0; list.forEach(s => { const n = s.days.filter(d => wk(d) === t).length; if (n > bn) { bn = n; best = s; } }); typical[t] = best; }
-    const hourPrice = (s, h) => { const q = s.q.slice(h * 4, h * 4 + 4).split('').map(c => s.pr[c]); return q.some(v => v === undefined || v === null) ? null : q.reduce((a, b) => a + b, 0) / 4; };
-    let eSum = 0, nDays = 0, est = 0, miss = 0; const used = new Set();
-    for (let k = 1; k <= N; k++) {
-      const d = ym + '-' + String(k).padStart(2, '0'), t = wk(d);
-      if (S.tDays === 'wd' && t === 'we') continue;
-      let s = byDay.get(d); if (!s) { s = typical[t] || typical.wd || typical.we || list[0]; est++; }
-      const ps = hrs.map(h => hourPrice(s, h)); if (ps.some(v => v === null)) { miss++; continue; }
-      eSum += ps.reduce((a, b) => a + b, 0) / nh; nDays++; used.add(s);
-    }
-    if (!nDays) return null;
-    const energy = eSum / nDays, s0 = typical.wd || list[0], kwh = nh * nDays;
-    let basic = 0, which = '';
-    if (S.tCost === '12') {
-      const dem = s0.dem !== null && s0.dem !== undefined ? s0.dem / kwh : null, cap = s0.cap !== null && s0.cap !== undefined ? s0.cap * S.tKva / kwh : null;
-      if (S.tBasic === 'dem') { basic = dem; which = 'demand'; }
-      else if (S.tBasic === 'cap') { basic = cap; which = 'capacity'; }
-      else { if (dem !== null && (cap === null || dem <= cap)) { basic = dem; which = 'demand'; } else { basic = cap; which = 'capacity'; } }
-    }
-    const pv = Object.values(s0.pr).filter(v => v !== null); const spread = pv.length ? Math.max(...pv) - Math.min(...pv) : null;
-    const hours = Array.from({length: 24}, (_, h) => hourPrice(s0, h)), per = Array.from({length: 24}, (_, h) => s0.q[h * 4]);
-    return {energy, basic, which, total: basic === null ? null : energy + basic, spread, cat, key, est, collected: N - est, nDays, miss, hours, per,
-      dem: s0.dem, cap: s0.cap, sched: used.size, pol: s0.pol};
-  }
-  function tRate(ym) {   // ECB CNY per EUR: average of the month's days in the price file, else the latest
-    const DD = D(), r = DD.rate.CNY || []; let s = 0, n = 0, last = null;
-    for (let i = 0; i < DD.n; i++) { if (r[i]) { last = r[i]; if (DD.dates[i].startsWith(ym)) { s += r[i]; n++; } } }
-    return n ? s / n : last;
-  }
-  function renderTariffs(body) {
-    if (side.tar === 'idle') loadSide('tar', 'data/cn_tariffs.json', j => { side.TAR = j; });
-    if (side.tar !== 'ok') { body.innerHTML = '<section class="panel"><h2>China tariffs</h2><p class="mo-sum">' + (side.tar === 'none' ? 'The tariff data isn\'t available yet.' : 'Loading…') + '</p></section>'; return; }
-    const TD = side.TAR, months = Object.keys(TD.months || {}).sort();
-    if (!months.length) { body.innerHTML = '<section class="panel"><h2>China tariffs</h2><p class="mo-sum">No tariffs collected yet.</p></section>'; return; }
-    if (!S.tMonth || !months.includes(S.tMonth)) S.tMonth = months[months.length - 1];
-    if (!Array.isArray(S.tHours) || S.tHours.length !== 24) S.tHours = T_PRESETS.all.slice();
-    const regions = Object.keys(T_NAMES).filter(r => Object.values(TD.months).some(m => m[r]));
-    if (!Array.isArray(S.tSel)) S.tSel = ['shanxi', 'shandong', 'jiangsu', 'zhejiang', 'guangdong-prd-6-cities', 'mengxi-grid'];
-    S.tSel = S.tSel.filter(r => regions.includes(r));
-    const eur = S.unit === 'eur', ym = S.tMonth, rate = tRate(ym);
-    const cv = v => v === null || v === undefined ? null : eur ? (rate ? v * 1000 / rate : null) : v;   // CNY/kWh -> €/MWh
-    const U = eur ? '€/MWh' : 'CNY/kWh', f = v => v === null || v === undefined || !isFinite(v) ? '–' : eur ? '€' + v.toFixed(1) : v.toFixed(4);
-    const rows = regions.map(r => ({r, c: tCalc(ym, r)})).filter(o => o.c && o.c.total !== null).sort((a, b) => a.c.total - b.c.total);
-    const nh = S.tHours.filter(Boolean).length, util = nh / 24 * (S.tDays === 'wd' ? 5 / 7 : 1);
-    const seg = (k, opts) => `<div class="seg seg-sm" role="group">${opts.map(([v, l]) => `<button type="button" data-t-seg="${k}:${v}" aria-pressed="${S[k] === v}">${l}</button>`).join('')}</div>`;
-    const hourBtns = S.tHours.map((on, h) => `<button type="button" class="t-hr" data-t-hour="${h}" aria-pressed="${on}" title="${String(h).padStart(2, '0')}:00–${String(h + 1).padStart(2, '0')}:00">${h}</button>`).join('');
-    const cnt = (TD.collected || []).filter(d => d.startsWith(ym)).length;
-    body.innerHTML = `
-      <section class="panel"><div class="lb-head"><div><h2 style="margin-bottom:4px">China tariffs</h2>
-        <p class="ph-sub">Time-of-use electricity tariffs for business customers in every Chinese region, as the grid companies charge customers who buy through them (agency purchase): energy price by hour plus, for two-part tariffs, the monthly demand or capacity charge. Pick when the plant runs; the all-in price assumes a constant 1 kW load in those hours. Regulated tariffs, not spot prices; the period picker above doesn't apply here.</p></div>
-        <button class="btn dl" type="button" data-dl="ap_tar">Download CSV</button></div>
-        <div class="t-ctrl">
-          <label>Month <select id="t-month">${months.map(m => `<option value="${m}" ${m === ym ? 'selected' : ''}>${esc(ymLabel(m))}</option>`).join('')}</select></label>
-          ${seg('tCust', [['ind', 'Industrial'], ['com', 'Commercial']])}
-          ${seg('tCost', [['12', 'Two-part'], ['11', 'Single-part']])}
-          <label>Voltage <select id="t-volt">${T_VOLT.map(([v, l]) => `<option value="${v}" ${v === S.tVolt ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
-          ${S.tCost === '12' ? seg('tBasic', [['dem', 'Demand charge'], ['cap', 'Capacity charge'], ['min', 'Cheaper of the two']]) : ''}
-          ${S.tCost === '12' && S.tBasic !== 'dem' ? `<label>kVA per kW <input id="t-kva" type="number" min="0.5" max="5" step="0.05" value="${S.tKva}" style="width:64px"></label>` : ''}
-          ${seg('tDays', [['all', 'Every day'], ['wd', 'Mon–Fri']])}
-        </div>
-        <div class="t-hours"><span class="t-hl">Operating hours</span>${hourBtns}
-          <span class="seg seg-sm">${[['all', '24 h'], ['work', '08–20'], ['day', '08–18'], ['night', '22–06']].map(([k, l]) => `<button type="button" data-t-hours="${k}">${l}</button>`).join('')}</span>
-          <span class="t-util">${nh} h a day${S.tDays === 'wd' ? ', Mon–Fri' : ''} · utilisation ${(util * 100).toFixed(0)}%</span></div>
-        <p class="mo-sum" id="t-sum"></p>
-        <div class="t-grid"><div><h3 class="ph-h3">Hourly energy price, ${esc(U)}</h3><div id="t-prof"></div><div class="ph-legend" id="t-prof-key" style="margin-top:4px"></div></div>
-          <div><h3 class="ph-h3">All-in price by month, ${esc(U)}</h3><div class="chart-wrap" id="t-hist"></div></div></div>
-        <p class="status-line" role="status">${esc(AP.tmsg || '')}</p>
-      </section>
-      <section class="panel"><div class="lb-head"><h2 style="margin:0">All regions, ${esc(ymLabel(ym))}</h2></div>
-        <p class="hint" style="margin:0 0 6px">Click a row to add it to the charts above (up to 6). Cheapest first.</p>
-        <div class="tbl-scroll"><table class="click" id="t-table"></table></div>
-        <p class="map-note" style="max-width:none;margin-left:0" id="t-note"></p></section>`;
-    AP.tmsg = '';
-    // summary
-    const c0 = rows[0], cN = rows[rows.length - 1];
-    $('#t-sum').innerHTML = rows.length ? `${rows.length} regions. Cheapest: <b>${esc(tName(c0.r))}</b> ${f(cv(c0.c.total))}; dearest: <b>${esc(tName(cN.r))}</b> ${f(cv(cN.c.total))}; median ${f(cv(rows[Math.floor(rows.length / 2)].c.total))}${eur ? '' : ' CNY/kWh'}.` : 'No region has a tariff for this choice.';
-    // table
-    const tb = rows.map((o, i) => {
-      const c = o.c, on = S.tSel.indexOf(o.r), R = TD.regions[o.r] || {};
-      const dot = on >= 0 ? `<i class="sw" style="background:${color(on)}"></i>` : '';
-      return `<tr data-t-region="${o.r}" aria-selected="${on >= 0}"><td class="num">${i + 1}</td><td>${dot}${esc(tName(o.r))}${c.cat ? ` <span class="hint">(${esc(c.cat)})</span>` : ''}</td>
-        <td class="num"><b>${f(cv(c.total))}</b></td><td class="num">${f(cv(c.energy))}</td><td class="num">${S.tCost === '12' ? f(cv(c.basic)) + (S.tBasic === 'min' ? ` <span class="hint">${c.which}</span>` : '') : '–'}</td>
-        <td class="num">${f(cv(c.spread))}</td><td class="num">${c.dem ?? '–'}</td><td class="num">${c.cap ?? '–'}</td>
-        <td>${esc(tGrid(R.grid))}</td><td>${R.std ? `<a href="https://energydc.cn/policy/${o.r}" target="_blank" rel="noopener">${esc(R.std)}</a>` : ''}</td><td class="num">${c.collected}/${c.collected + c.est}</td></tr>`;
-    }).join('');
-    $('#t-table').innerHTML = `<thead><tr><th class="num">#</th><th>Region</th><th class="num">All-in</th><th class="num">Energy</th><th class="num">Basic charge</th><th class="num">Peak–valley</th><th class="num">Demand CNY/kW·mo</th><th class="num">Capacity CNY/kVA·mo</th><th>Grid</th><th>Price notice</th><th class="num">Days collected</th></tr></thead><tbody>${tb}</tbody>`;
-    // 24-hour profile
-    const sel = S.tSel.map((r, k) => ({r, k, c: tCalc(ym, r)})).filter(o => o.c);
-    const W = Math.max(320, ($('#t-prof').clientWidth || 560)), H = 230, L = 44, Rm = 8, Tp = 8, B = 26;
-    const vals = sel.flatMap(o => o.c.hours.map(cv)).filter(v => v !== null);
-    const lo = 0, hi = vals.length ? Math.max(...vals) * 1.08 : 1;
-    const x = h => L + h / 24 * (W - L - Rm), y = v => Tp + (hi - v) / (hi - lo) * (H - Tp - B);
-    let svg = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Hourly energy price by region">`;
-    S.tHours.forEach((on, h) => { if (on) svg += `<rect x="${x(h)}" y="${Tp}" width="${x(h + 1) - x(h)}" height="${H - Tp - B}" fill="var(--accent-soft)"/>`; });
-    for (let k = 0; k <= 4; k++) { const v = lo + (hi - lo) * k / 4; svg += `<line x1="${L}" x2="${W - Rm}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L - 4}" y="${y(v) + 4}" text-anchor="end" font-size="11" fill="var(--muted)">${eur ? v.toFixed(0) : v.toFixed(2)}</text>`; }
-    for (let h = 0; h <= 24; h += 3) svg += `<text x="${x(h)}" y="${H - 8}" text-anchor="middle" font-size="11" fill="var(--muted)">${String(h).padStart(2, '0')}</text>`;
-    sel.forEach(o => { let d = ''; o.c.hours.forEach((v, h) => { const vv = cv(v); if (vv === null) return; d += (d ? 'L' : 'M') + x(h).toFixed(1) + ',' + y(vv).toFixed(1) + 'L' + x(h + 1).toFixed(1) + ',' + y(vv).toFixed(1); });
-      svg += `<path d="${d}" fill="none" stroke="${color(o.k)}" stroke-width="2"><title>${esc(tName(o.r))}</title></path>`; });
-    svg += '</svg>';
-    $('#t-prof').innerHTML = sel.length ? svg : '<p class="map-msg" style="padding:30px 0">Click regions in the table below.</p>';
-    $('#t-prof-key').innerHTML = sel.map(o => `<span class="lg" style="padding:4px 10px"><i style="background:${color(o.k)};height:3px;width:14px;border-radius:2px"></i>${esc(tName(o.r))}</span>`).join('') +
-      ' <span class="hint">Shaded: your operating hours. Periods for the first region: ' + (sel[0] ? Object.entries(T_PER).filter(([k]) => sel[0].c.per.includes(k)).map(([k, [l]]) => l + ' ' + sel[0].c.per.map((p, h) => p === k ? h : -1).filter(h => h >= 0).length + ' h').join(', ') : '') + '</span>';
-    // monthly history of the all-in price
-    if (months.length === 1 && sel.length) {   // one month so far: a bar per selected region
-      const vs = sel.map(o => cv(o.c.total)), mx = Math.max(...vs.filter(v => v !== null), 0.0001);
-      $('#t-hist').innerHTML = '<div style="padding:8px 0">' + sel.map((o, i) => `<div style="display:flex;align-items:center;gap:8px;margin:6px 0"><span style="width:150px;font-size:13px">${esc(tName(o.r))}</span><span style="flex:1;background:var(--surface-2);border-radius:4px"><span style="display:block;height:18px;border-radius:4px;width:${(vs[i] / mx * 100).toFixed(1)}%;background:${color(o.k)}"></span></span><b style="width:70px;text-align:right;font-size:13px">${f(vs[i])}</b></div>`).join('') +
-        `<p class="hint">${esc(ymLabel(months[0]))} only so far; this becomes a month-by-month chart once the next month is collected.</p></div>`;
-    } else if (months.length && sel.length) {
-      const from = months[0] + '-01', lastM = months[months.length - 1], to = isoLocal(new Date(+lastM.slice(0, 4), +lastM.slice(5, 7), 0));
-      const saveM = S.tMonth, series = sel.map(o => ({name: tName(o.r), color: color(o.k), vals: months.map(m => { S.tMonth = m; const c = tCalc(m, o.r); const rt = tRate(m); return c && c.total !== null ? (eur ? (rt ? c.total * 1000 / rt : null) : c.total) : null; })}));
-      S.tMonth = saveM;
-      drawLines($('#t-hist'), {from, to, xs: months.map(m => daysBetween(from, m + '-15')), labels: months.map(ymLabel), aria: 'All-in tariff by month', unit: U, zeroBase: true, H: 230,
-        series, fmt: v => eur ? '€' + v.toFixed(1) : v.toFixed(4)});
-    } else $('#t-hist').innerHTML = '';
-    const R1 = TD.meta || {};
-    $('#t-note').innerHTML = `All-in = average energy price over your operating hours and days + basic charge ÷ the month's operating kWh (1 kW load: ${nh} h × operating days). Capacity charge uses ${S.tKva} kVA of transformer per kW of load. Industrial = the region's industrial & commercial tariff, or large industrial (大工业) where the region splits it; Commercial = industrial & commercial, or general commercial (一般工商业). Energy prices include the agency purchase price, transmission and distribution, system operation charges and government funds as the grid companies publish them. "Days collected" counts the days of the month read from the source; other days use the same tariff as a collected day of the same kind (weekday or weekend).${eur ? ` Euro at the ECB's average CNY rate for the month (${rate ? rate.toFixed(4) : '–'} CNY/€).` : ''} Source: <a href="https://energydc.cn/query" target="_blank" rel="noopener">energydc.cn</a> (智电DC), compiled from provincial price notices and State Grid, Southern Grid and Inner Mongolia Power announcements; collected daily from ${esc(fmtShortDay((TD.collected || [])[0] || ym + '-01'))}.`;
-    DL.ap_tar = {name: 'china-tariffs-' + ym + '-' + S.tCust + '-' + S.tCost + '-' + S.tVolt + '-' + nh + 'h-' + S.tDays,
-      header: ['rank', 'region', 'region_cn', 'category', 'all_in_' + U.replace(/[^\w]+/g, '_'), 'energy', 'basic_charge', 'basic_type', 'peak_valley_spread', 'demand_cny_kw_month', 'capacity_cny_kva_month', 'grid', 'price_notice', 'days_collected', 'operating_hours', 'days'],
-      rows: rows.map((o, i) => { const R = TD.regions[o.r] || {}; return [i + 1, tName(o.r), R.name || '', o.c.cat || 'industrial & commercial', R2(cv(o.c.total)), R2(cv(o.c.energy)), R2(cv(o.c.basic)), o.c.which, R2(cv(o.c.spread)), o.c.dem, o.c.cap, tGrid(R.grid), R.std || '', o.c.collected, S.tHours.map((on, h) => on ? h : null).filter(h => h !== null).join(' '), S.tDays]; })};
   }
   // label sizes in screen pixels whatever the map's width; names hide on narrow screens
   function fitMap() {
@@ -627,7 +460,7 @@
   const GEN_AREAS = [['JP', 'Japan (all areas)'], ['JP-HKD', 'Hokkaido'], ['JP-THK', 'Tohoku'], ['JP-TKY', 'Tokyo'], ['JP-CHB', 'Chubu'],
     ['JP-HKR', 'Hokuriku'], ['JP-KNS', 'Kansai'], ['JP-CGK', 'Chugoku'], ['JP-SKK', 'Shikoku'], ['JP-KYS', 'Kyushu'], ['NEM', 'NEM (all five regions)'], ['NEM-QLD', 'Queensland'], ['NEM-NSW', 'New South Wales'], ['NEM-VIC', 'Victoria'],
     ['NEM-SA', 'South Australia'], ['NEM-TAS', 'Tasmania'], ['WA', 'Western Australia'], ['NZ', 'New Zealand'], ['SG', 'Singapore']];
-  const side = {gen: 'idle', GEN: null, fuel: 'idle', FUEL: null, TTF: null, genm: 'idle', GENM: null, carbon: 'idle', CARBON: null, tar: 'idle', TAR: null};
+  const side = {gen: 'idle', GEN: null, fuel: 'idle', FUEL: null, TTF: null, genm: 'idle', GENM: null, carbon: 'idle', CARBON: null};
   function loadSide(kind, url, after) {
     if (side[kind] !== 'idle') return;
     side[kind] = 'loading';

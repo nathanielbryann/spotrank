@@ -311,7 +311,7 @@ spikes, Records, Generation and Fuel. €/MWh by default, with a local-currency 
   (草稿, all of 2024) are flagged `draft` in `status`. The daily run re-reads the last 120 days, as drafts get confirmed
   later. MEVR's simple daily averages for 2024 and 2025 (340.3, 312.3) sit a few yuan below the exchange's
   volume-weighted yearly figures (346.8, 316.9). Not on the map yet.
-- **China tariffs** (its own tab, separate from the spot zones): industrial and commercial time-of-use tariffs for
+- **China tariffs** (its own page, `#china-tariffs`, in the Daily issues menu; `site/cn-tariffs.js`): industrial and commercial time-of-use tariffs for
   39 Chinese regions (provinces, Guangdong's five price areas, Mengxi/Mengdong, Jibei/southern Hebei, Shaanxi with and
   without Yulin, the Shenzhen-Shanwei zone), single-part and two-part, every voltage level. Source: energydc.cn
   (智电DC), which compiles each region's tariff from the provincial price notices and the grid companies' monthly
@@ -327,7 +327,13 @@ spikes, Records, Generation and Fuel. €/MWh by default, with a local-currency 
   for a constant 1 kW load in the chosen hours and days: average energy price over those hours + basic charge (demand,
   capacity x kVA per kW, or the cheaper) / operating kWh in the month. Days not collected use the tariff of a collected
   day of the same kind (weekday or weekend); the table shows how many days were collected. December 2026 starts on the
-  15th.
+  15th. Regions show their Chinese names (from the source) and, on hover, the cities they cover. The map
+  (`site/data/cn_map.json`, built once by `scripts/build_cn_map.py` from ECharts 4.9 map data) colours each region green
+  (cheap) to red (dear) on the all-in price for the current choices; Guangdong, Inner Mongolia, Hebei and Shaanxi are
+  drawn by city and take the first tariff area covering the city that has a tariff (Jiangmen: PRD 6, else its own
+  area, else the east and west wings); Shenzhen and Zhaoqing are not covered by the source; the Shenzhen-Shanwei zone is
+  a dot. Euro at the ECB's monthly average CNY rate, `site/data/cn_fx.json`, written by `fetch_cn_tariffs.py --fx` in
+  the daily update.
 - **Gas vs coal** (below the generation mix, for areas with both: Japan and its areas, the NEM and its regions, WA,
   New Zealand): gas and coal by month as a share of all generation (or GWh per day), over all the history there is
   (the period picker doesn't apply). `scripts/fetch_apac_gen_monthly.py` writes `site/data/apac_gen_monthly.json`
