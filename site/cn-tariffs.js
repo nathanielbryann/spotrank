@@ -149,7 +149,7 @@
         <p class="map-note" style="max-width:none;margin-left:0" id="cn-note"></p></section>`;
     ST.msg = '';
     const c0 = rows[0], cN = rows[rows.length - 1];
-    $('#cn-sum', ROOT).innerHTML = rows.length ? `${rows.length} regions. Cheapest: <b>${regLabel(c0.r)}</b> ${f(cv(c0.c.total))}; dearest: <b>${regLabel(cN.r)}</b> ${f(cv(cN.c.total))}; median ${f(cv(rows[Math.floor(rows.length / 2)].c.total))}${eur ? '' : ' CNY/kWh'}.` : 'No region has a tariff for this choice.';
+    $('#cn-sum', ROOT).innerHTML = rows.length ? `${rows.length} regions. Cheapest: <b>${regLabel(c0.r)}</b> ${f(cv(c0.c.total))}; most expensive: <b>${regLabel(cN.r)}</b> ${f(cv(cN.c.total))}; median ${f(cv(rows[Math.floor(rows.length / 2)].c.total))}${eur ? '' : ' CNY/kWh'}.` : 'No region has a tariff for this choice.';
     // map
     const MP = ST.MAP;
     if (ST.map === 'ok' && MP && rows.length) {
@@ -179,7 +179,7 @@
       const avg = vals.reduce((a, b) => a + b, 0) / vals.length, med = rows.length ? cv(rows[Math.floor(rows.length / 2)].c.total) : null;
       s += '</svg>';
       s += `<div class="ap-chips cn-avg"><div title="Simple average of the ${rows.length} regions with a tariff for this choice, each region counted once"><b>CHINA AVERAGE</b><strong>${f(avg)}</strong><span>${rows.length} regions</span></div>` +
-        `<div><b>CHEAPEST</b><strong>${f(vals[0])}</strong><span>${esc(T_SHORT[rows[0].r] || tName(rows[0].r))}</span></div><div><b>DEAREST</b><strong>${f(vals[vals.length - 1])}</strong><span>${esc(T_SHORT[rows[rows.length - 1].r] || tName(rows[rows.length - 1].r))}</span></div></div>`;
+        `<div><b>CHEAPEST</b><strong>${f(vals[0])}</strong><span>${esc(T_SHORT[rows[0].r] || tName(rows[0].r))}</span></div><div><b>MOST EXPENSIVE</b><strong>${f(vals[vals.length - 1])}</strong><span>${esc(T_SHORT[rows[rows.length - 1].r] || tName(rows[rows.length - 1].r))}</span></div></div>`;
       s += '<div class="legend-scale">';
       for (let k = 0; k < sc.nb; k++) { const lo = sc.b0 + k * sc.step, fmt = x => eur ? Math.round(x) : x.toFixed(3); s += `<div class="sw"><i style="background:${sc.ramp[k]}"></i><span>${k === 0 ? (eur ? '€' : '¥') : ''}${k < sc.nb - 1 ? fmt(lo) : fmt(lo) + '–' + fmt(lo + sc.step)}</span></div>`; }
       s += `<div class="sw"><i style="background:var(--surface-2)"></i><span>no tariff</span></div></div>`;
