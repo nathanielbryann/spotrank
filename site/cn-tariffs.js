@@ -22,6 +22,10 @@
     qinghai: 'Qinghai', 'shaanxi-excluding-yulin': 'Shaanxi (excl. Yulin)', 'shaanxi-yulin': 'Shaanxi Yulin', shandong: 'Shandong', shanghai: 'Shanghai',
     shanxi: 'Shanxi', 'shenshan-cooperation-zone': 'Shenzhen-Shanwei zone', sichuan: 'Sichuan', tianjin: 'Tianjin', xinjiang: 'Xinjiang',
     yunnan: 'Yunnan', zhejiang: 'Zhejiang'};
+  const T_SHORT = {'guangdong-east-west-wings': 'GD wings', 'guangdong-huizhou': 'Huizhou', 'guangdong-jiangmen': 'Jiangmen', 'guangdong-north-mountains': 'GD north',
+    'guangdong-prd-5-cities': 'GD PRD 5', 'guangdong-prd-6-cities': 'GD PRD 6', 'hebei-jibei': 'Jibei', 'hebei-south': 'S. Hebei', 'mengdong-grid': 'Mengdong',
+    'mengxi-grid': 'Mengxi', 'shaanxi-excluding-yulin': 'Shaanxi', 'shaanxi-yulin': 'Yulin', 'shenshan-cooperation-zone': 'Shenshan'};
+  function ink(hex) { const n = parseInt(hex.slice(1), 16), c = [n >> 16, (n >> 8) & 255, n & 255].map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2] > 0.3 ? '#0f1722' : '#ffffff'; }
   const T_PER = {T: 'Super-peak', P: 'Peak', N: 'Flat', V: 'Valley', D: 'Deep valley', '?': 'Not stated'};
   const T_VOLT = [['13', '<1 kV'], ['19', '1–10(20) kV'], ['15', '35 kV'], ['16', '110 kV'], ['17', '≥220 kV']];
   const T_GRID = {'国家电网': 'State Grid', '中国南方电网': 'China Southern Grid', '南方电网': 'China Southern Grid', '内蒙古电力集团': 'Inner Mongolia Power', '内蒙古电力': 'Inner Mongolia Power'};
@@ -159,6 +163,17 @@
         s += `<path d="${u.d}" fill="${fill}" stroke="#fff" stroke-width=".7"${r ? ` data-cn-region="${r}" class="cn-hit"` : ''}><title>${esc(tip)}</title></path>`;
       }
       for (const u of MP.units) { const r = pick(u); if (r && S.tSel.includes(r)) s += `<path d="${u.d}" fill="none" stroke="var(--ink)" stroke-width="1.6" pointer-events="none"/>`; }
+      // labels: each region once, at the centre of its largest shape, only where name and price fit inside it
+      const best = new Map();
+      for (const u of MP.units) { const r = pick(u); if (r && u.lp && (!best.has(r) || u.lr > best.get(r).lr)) best.set(r, u); }
+      const FS = 12.5, tw = t => t.length * FS * 0.56;
+      for (const [r, u] of best) {
+        const c = calc.get(r), v = cv(c.total), fill = sc.ramp[sc.bucket(v)], nm = T_SHORT[r] || T_NAMES[r] || r, pr = eur ? '€' + v.toFixed(0) : v.toFixed(3);
+        const hw = Math.max(tw(nm), tw(pr)) / 2, hh = FS * 1.15;   // the label's half box must fit around the shape's deepest point
+        if (Math.hypot(hw, hh) > u.lr * 1.3) continue;
+        s += `<g font-size="${FS}" fill="${ink(fill)}" stroke="${fill}" stroke-width="3" stroke-linejoin="round" paint-order="stroke" text-anchor="middle" pointer-events="none">` +
+          `<text x="${u.lp[0]}" y="${u.lp[1]}" dy="-.2em" opacity=".85">${esc(nm)}</text><text x="${u.lp[0]}" y="${u.lp[1]}" dy=".95em" font-weight="700">${esc(pr)}</text></g>`;
+      }
       for (const m of MP.markers || []) { const c = calc.get(m.slug), v = c && c.total !== null ? cv(c.total) : null;
         s += `<circle cx="${m.x}" cy="${m.y}" r="6" fill="${v === null ? 'var(--surface-2)' : sc.ramp[sc.bucket(v)]}" stroke="var(--ink)" stroke-width="1"${v !== null ? ` data-cn-region="${m.slug}" class="cn-hit"` : ''}><title>${esc(tName(m.slug) + ' ' + m.name + ': ' + (v === null ? 'no tariff for this choice' : f(v) + ' · #' + rank.get(m.slug) + ' of ' + rows.length))}</title></circle>`; }
       s += '</svg><div class="legend-scale">';

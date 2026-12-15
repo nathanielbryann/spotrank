@@ -47,6 +47,49 @@ COS = math.cos(math.radians(35))
 W, H = 1000, 800
 
 
+def pole(pts, step=2.0):
+    """Point inside the ring farthest from its edge (grid search, then a finer pass), and that distance."""
+    xs, ys = [p[0] for p in pts], [p[1] for p in pts]
+    segs = list(zip(pts, pts[1:] + pts[:1]))
+
+    def inside(x, y):
+        c = False
+        for (x1, y1), (x2, y2) in segs:
+            if (y1 > y) != (y2 > y) and x < (x2 - x1) * (y - y1) / (y2 - y1) + x1:
+                c = not c
+        return c
+
+    def dist(x, y):
+        best = 1e9
+        for (x1, y1), (x2, y2) in segs:
+            dx, dy = x2 - x1, y2 - y1
+            t = max(0, min(1, ((x - x1) * dx + (y - y1) * dy) / (dx * dx + dy * dy or 1e-12)))
+            best = min(best, (x - x1 - t * dx) ** 2 + (y - y1 - t * dy) ** 2)
+        return best ** 0.5
+
+    best = (0, None)
+    g = max((max(xs) - min(xs)) / 40, (max(ys) - min(ys)) / 40, 1.0)
+    y = min(ys)
+    while y <= max(ys):
+        x = min(xs)
+        while x <= max(xs):
+            if inside(x, y):
+                d = dist(x, y)
+                if d > best[0]:
+                    best = (d, (x, y))
+            x += g
+        y += g
+    if best[1]:
+        cx, cy = best[1]
+        for dx in [i * g / 5 for i in range(-5, 6)]:
+            for dy in [i * g / 5 for i in range(-5, 6)]:
+                if inside(cx + dx, cy + dy):
+                    d = dist(cx + dx, cy + dy)
+                    if d > best[0]:
+                        best = (d, (cx + dx, cy + dy))
+    return best
+
+
 def decode(coord, off, scale=1024):
     out, px, py = [], off[0], off[1]
     for i in range(0, len(coord), 2):
@@ -118,7 +161,7 @@ def main(src):
     P = lambda lon, lat: (round(10 + (lon * COS - minx) * k, 1), round(10 + (-lat - miny) * k, 1))   # noqa: E731
     out = []
     for u in units:
-        ds, area_best, c = [], 0, None
+        ds, area_best, c, bb, lr, lp = [], 0, None, None, 0, None
         for r in u["rings"]:
             if max(y for _, y in r) < 17.5 and u["id"] != "海南":
                 continue
@@ -127,12 +170,19 @@ def main(src):
                 continue
             pts = [P(x, y) for x, y in s]
             ds.append("M" + "L".join(f"{a},{b}" for a, b in pts) + "Z")
-            a = abs(sum(pts[i][0] * pts[i - 1][1] - pts[i - 1][0] * pts[i][1] for i in range(len(pts)))) / 2
-            if a > area_best:
-                area_best = a; c = (round(sum(p[0] for p in pts) / len(pts), 1), round(sum(p[1] for p in pts) / len(pts), 1))
+            a2 = sum(pts[i - 1][0] * pts[i][1] - pts[i][0] * pts[i - 1][1] for i in range(len(pts)))
+            a = abs(a2) / 2
+            if a > area_best and a2:
+                area_best = a
+                cx = sum((pts[i - 1][0] + pts[i][0]) * (pts[i - 1][0] * pts[i][1] - pts[i][0] * pts[i - 1][1]) for i in range(len(pts))) / (3 * a2)
+                cy = sum((pts[i - 1][1] + pts[i][1]) * (pts[i - 1][0] * pts[i][1] - pts[i][0] * pts[i - 1][1]) for i in range(len(pts))) / (3 * a2)
+                c = (round(cx, 1), round(cy, 1))
+                bb = [min(p[0] for p in pts), min(p[1] for p in pts), max(p[0] for p in pts), max(p[1] for p in pts)]
+                lr, lp = pole(pts)
         if ds:
             out.append({k2: v for k2, v in {"id": u["id"], "name": u["name"], "prov": u.get("prov"), "regions": u["regions"],
-                                             "d": "".join(ds), "c": c}.items() if v is not None})
+                                             "d": "".join(ds), "c": c, "a": round(area_best), "bb": bb,
+                                             "lp": [round(lp[0], 1), round(lp[1], 1)] if lp else None, "lr": round(lr, 1)}.items() if v is not None})
     marks = [dict(m, x=P(m["lon"], m["lat"])[0], y=P(m["lon"], m["lat"])[1]) for m in MARKERS]
     data = {"about": "China outlines for the tariffs map, from ECharts 4.9 map data (Apache-2.0), simplified; built by "
                      "scripts/build_cn_map.py. 'regions' lists the tariff regions covering each shape, preferred first.",
