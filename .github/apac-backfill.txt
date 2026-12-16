@@ -1,5 +1,5 @@
-from=2023-12-30
-to=2026-12-12
-markets=GDPX
+from=2022-01-01
+to=
+markets=KPX
 gen=
-# run 17: Guangdong, all days from the MEVR page
+# run 18: South Korea SMP, mainland and Jeju, from 2022

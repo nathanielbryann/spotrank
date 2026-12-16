@@ -72,6 +72,8 @@ ZONES = [
     ("SG", "Singapore (USEP)", "Singapore", "NEMS", "SGD", "SGD/MWh", "SG"),
     ("IN", "India (IEX day-ahead)", "India", "IEX", "INR", "INR/MWh", "IN"),
     ("CN-GD", "Guangdong (day-ahead)", "Guangdong", "GDPX", "CNY", "CNY/MWh", "CN"),
+    ("KR", "South Korea (mainland SMP)", "Korea", "KPX", "KRW", "KRW/MWh", "KR"),
+    ("KR-JJ", "Jeju (SMP)", "Jeju", "KPX", "KRW", "KRW/MWh", "KR"),
 ]
 ZID = [z[0] for z in ZONES]
 MARKETS = {
@@ -98,6 +100,9 @@ MARKETS = {
              "average, high and low per day, as compiled from the exchange's daily reports and website disclosure by the "
              "MEVR x Benmo Energy dashboard",
              "url": "https://mevr.com.cn/gd/"},
+    "KPX": {"name": "Korean cost-based pool (system marginal price)", "tz": "Asia/Seoul", "kind": "day-ahead",
+            "interval": "hourly", "source": "Korea Power Exchange (KPX), system marginal price (SMP), mainland and Jeju, "
+            "from EPSIS and kpx.or.kr", "url": "https://epsis.kpx.or.kr/epsisnew/selectEkmaSmpShdChart.do?menuId=040202"},
 }
 NEM_REGIONS = {"QLD1": "AU-QLD", "NSW1": "AU-NSW", "VIC1": "AU-VIC", "SA1": "AU-SA", "TAS1": "AU-TAS"}
 NZ_NODES = {"OTA2201": "NZ-NI", "BEN2201": "NZ-SI"}
@@ -107,10 +112,15 @@ WEM_FROM = date(2023, 10, 1)   # Reference Trading Price starts with the market 
 NZ_BLOB = "https://emidatasets.blob.core.windows.net/publicdata"
 NZ_PREFIX = "Datasets/Wholesale/DispatchAndPricing/FinalEnergyPrices/"
 EMC = "https://www.nems.emcsg.com"
-ECB = "https://data-api.ecb.europa.eu/service/data/EXR/D.JPY+AUD+NZD+SGD+INR+CNY.EUR.SP00.A"
+ECB = "https://data-api.ecb.europa.eu/service/data/EXR/D.JPY+AUD+NZD+SGD+INR+CNY+KRW.EUR.SP00.A"
 IEX_PAGE = "https://www.iexindia.com/market-data/day-ahead-market/market-snapshot"
 IEX_FROM = date(2022, 4, 1)   # 15-minute blocks from this delivery day
 MEVR_GD = "https://mevr.com.cn/gd/"
+EPSIS_SMP = "https://epsis.kpx.or.kr/epsisnew/selectEkmaSmpShdChart.do?menuId=040202"
+EPSIS_SMP_DATA = "https://epsis.kpx.or.kr/epsisnew/selectEkmaSmpShd.ajax"
+KPX_SMP = {"land": "https://new.kpx.or.kr/smpInland.es?mid=a10606080100&device=pc",
+           "jeju": "https://new.kpx.or.kr/smpJeju.es?mid=a10606080200&device=pc"}
+KR_FROM = date(2022, 1, 1)
 SUMMARY = []
 
 
@@ -551,6 +561,96 @@ def fetch_gd(start, end):
     return out, status, extra
 
 
+# ---------------------------------------------------------------- KPX (South Korea)
+def kr_session():
+    import http.cookiejar
+    op = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+
+    def fetch(url, data=None, referer=EPSIS_SMP):
+        req = urllib.request.Request(url, data=data, headers={"User-Agent": UA, "Referer": referer,
+                                                              "X-Requested-With": "XMLHttpRequest"})
+        for i in range(3):
+            try:
+                with op.open(req, timeout=120) as r:
+                    return r.read().decode("utf-8", "replace")
+            except Exception:  # noqa
+                if i == 2:
+                    raise
+                time.sleep(4 * (i + 1))
+    return fetch
+
+
+def kr_hours(vals):
+    """24 hourly SMPs (KRW/kWh, hour ending 1..24) -> KRW/MWh, skipping blanks."""
+    out = []
+    for v in vals[:24]:
+        try:
+            out.append(float(v) * 1000)
+        except (TypeError, ValueError):
+            pass
+    return out
+
+
+def fetch_kr(start, end):
+    """South Korea's system marginal price (SMP), mainland and Jeju, hourly, KRW/kWh as published (stored per MWh).
+    History from EPSIS (KPX's statistics portal: the page's own table call, a year at a time); the last week and
+    tomorrow's day-ahead SMP from the tables on kpx.or.kr, which come first when both have a day."""
+    fetch = kr_session()
+    start = max(start, KR_FROM)
+    hours = {"KR": {}, "KR-JJ": {}}
+    for kind, zid in (("land", "KR"), ("jeju", "KR-JJ")):
+        y0 = start
+        while y0 <= end:
+            y1 = min(end, date(y0.year, 12, 31))
+            fetch(EPSIS_SMP)
+            t = fetch(EPSIS_SMP_DATA, urllib.parse.urlencode({
+                "beginDate": y0.strftime("%Y%m%d"), "endDate": y1.strftime("%Y%m%d"), "selYear": "", "selMonth": "",
+                "selKind": kind, "locale": ""}).encode())
+            for m in re.finditer(r'((?:\s*c\d+ = textFormmat\("[^"]*",count\);)+)\s*gridData\.push\(\{"Date":"([^"]+)"', t):
+                d = m.group(2).replace("/", "-")
+                h = kr_hours(re.findall(r'textFormmat\("([^"]*)"', m.group(1)))
+                if len(h) == 24:
+                    hours[zid][d] = h
+            y0 = y1 + timedelta(days=1)
+        if end >= date.today() - timedelta(days=8):
+            try:
+                html_ = fetch(KPX_SMP[kind], referer="https://new.kpx.or.kr/")
+                i = html_.find("<table")
+                tab = html_[i:html_.find("</table>", i)]
+                trs = [[re.sub(r"<[^>]+>|&nbsp;", " ", c).strip() for c in re.findall(r"<t[hd][^>]*>(.*?)</t[hd]>", tr, re.S)]
+                       for tr in re.findall(r"<tr[^>]*>(.*?)</tr>", tab, re.S)]
+                head = next(r for r in trs if any(re.match(r"\d{1,2}\.\d{1,2}", c) for c in r))
+                today = datetime.now(ZoneInfo("Asia/Seoul")).date()
+                cols = []
+                for c in head[1:]:
+                    mm = re.match(r"(\d{1,2})\.(\d{1,2})", c)
+                    if not mm:
+                        cols.append(None)
+                        continue
+                    dd = date(today.year, int(mm.group(1)), int(mm.group(2)))
+                    if dd > today + timedelta(days=40):
+                        dd = dd.replace(year=today.year - 1)
+                    elif dd < today - timedelta(days=300):
+                        dd = dd.replace(year=today.year + 1)
+                    cols.append(dd.isoformat())
+                grid = {r[0]: r[1:] for r in trs if re.fullmatch(r"\d{1,2}h", r[0] or "")}
+                for j, d in enumerate(cols):
+                    if d is None:
+                        continue
+                    h = kr_hours([grid.get(f"{k}h", [None] * len(cols))[j] if j < len(grid.get(f"{k}h", [])) else None
+                                  for k in range(1, 25)])
+                    if len(h) == 24:
+                        hours[zid][d] = h
+            except Exception as e:  # noqa
+                note(f"  KPX {kind} page: {type(e).__name__} {str(e)[:120]}")
+    out = {}
+    for zid, days in hours.items():
+        for d, h in days.items():
+            if start.isoformat() <= d <= end.isoformat():
+                out.setdefault(d, {})[zid] = day_stats(h)
+    return out, {}, {}
+
+
 # ---------------------------------------------------------------- ECB
 def fetch_fx(start):
     _, body = get(f"{ECB}?startPeriod={start.isoformat()}&format=csvdata")
@@ -651,7 +751,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--from", dest="start", help="first day to (re)fetch, YYYY-MM-DD")
     ap.add_argument("--to", dest="end", help="last day, default tomorrow (JEPX publishes it)")
-    ap.add_argument("--markets", default="JEPX,NEM,WEM,NZEM,NEMS,IEX,GDPX")
+    ap.add_argument("--markets", default="JEPX,NEM,WEM,NZEM,NEMS,IEX,GDPX,KPX")
     ap.add_argument("--merge", help="overlay this file's days for --markets onto the stored file, fetching nothing "
                                     "(the history workflow uses it when the daily run has committed in the meantime)")
     a = ap.parse_args()
@@ -670,10 +770,10 @@ def main():
             start = {"JEPX": today - timedelta(days=10), "NEM": (today.replace(day=1) - timedelta(days=1)).replace(day=1),
                      "WEM": today - timedelta(days=20), "NZEM": today - timedelta(days=12),
                      "NEMS": today - timedelta(days=25), "IEX": today - timedelta(days=12),
-                     "GDPX": today - timedelta(days=120)}[m]   # drafts get confirmed weeks later
+                     "GDPX": today - timedelta(days=120), "KPX": today - timedelta(days=10)}[m]   # drafts get confirmed weeks later
         t0 = time.time()
         try:
-            res = {"JEPX": fetch_jepx, "NEM": fetch_nem, "WEM": fetch_wem, "NZEM": fetch_nz, "NEMS": fetch_sg, "IEX": fetch_iex, "GDPX": fetch_gd}[m](start, end)
+            res = {"JEPX": fetch_jepx, "NEM": fetch_nem, "WEM": fetch_wem, "NZEM": fetch_nz, "NEMS": fetch_sg, "IEX": fetch_iex, "GDPX": fetch_gd, "KPX": fetch_kr}[m](start, end)
         except Exception as e:  # noqa
             note(f"{m}: FAILED ({type(e).__name__}: {e}); stored days unchanged")
             continue
