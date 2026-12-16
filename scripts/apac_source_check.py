@@ -2475,10 +2475,56 @@ def krhist4():
         except Exception as e:  # noqa
             log(f"## {u}: {type(e).__name__} {str(e)[:100]}")
 
+
+def smpmyph():
+    """Malaysia Single Buyer SMP page and Philippines IEMOP market-data pages: what the browser fetches."""
+    from playwright.sync_api import sync_playwright
+    os.makedirs("diagnostics/apac/myph", exist_ok=True)
+    pages = [("my_smp", "https://singlebuyer.com.my/market/market-data/system-marginal-price"),
+             ("my_old", "https://www.singlebuyer.com.my/resourcesmarginal.php"),
+             ("ph_lwap", "https://www.iemop.ph/market-data/load-weighted-average-prices-final/"),
+             ("ph_gwap", "https://www.iemop.ph/market-data/generator-weighted-average-price-final/"),
+             ("ph_rtd", "https://www.iemop.ph/market-data/rtd-lmp/"),
+             ("ph_cat", "https://www.iemop.ph/market_data_category/rtd/")]
+    with sync_playwright() as p:
+        b = p.chromium.launch(channel="chrome", headless=True)
+        for name, url in pages:
+            section(f"{name}: {url}")
+            caps = []
+            pg = b.new_page(user_agent=UA, viewport={"width": 1400, "height": 1000})
+            def on_resp(r, caps=caps):
+                if r.request.resource_type in ("xhr", "fetch", "document"):
+                    try:
+                        body = r.body()[:600]
+                    except Exception:  # noqa
+                        body = b""
+                    caps.append((r.request.method, r.url, r.status, r.headers.get("content-type", ""), r.request.post_data, body))
+            pg.on("response", on_resp)
+            try:
+                resp = pg.goto(url, wait_until="networkidle", timeout=90000)
+                log(f"- HTTP {resp.status if resp else '?'}")
+            except Exception as e:  # noqa
+                log(f"- failed: {type(e).__name__} {str(e)[:150]}")
+            pg.wait_for_timeout(5000)
+            try:
+                html_ = pg.content()
+                open(f"diagnostics/apac/myph/{name}.html", "w").write(html_)
+                txt = pg.inner_text("body")
+                log("- text: " + repr(re.sub(r"\s+", " ", txt)[:1500]))
+                links = pg.eval_on_selector_all("a[href]", "els => els.map(e => e.href)")
+                files = [l for l in links if re.search(r"\.(csv|zip|xlsx?|pdf)(\?|$)|download|post=", l, re.I)]
+                log(f"- file-like links ({len(files)}): {files[:25]}")
+            except Exception as e:  # noqa
+                log(f"- read failed: {e}")
+            for m, u, st_, ct, pd, body in caps[:40]:
+                log(f"  {m} {st_} {u[:200]} [{ct[:40]}] post={str(pd)[:200]!r} body={body[:300]!r}")
+            pg.close()
+        b.close()
+
 def main():
     log(f"# APAC source check {datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC")
     which = sys.argv[1] if len(sys.argv) > 1 else "gen"
-    fns = {"gen": (jkm, gen_nem, gen_wem, gen_nz, gen_sg), "prices": (jepx, nem, wem, nz, sg, ecb), "nemscada": (nem_scada,), "wafac": (wa_fac,), "wadpv": (wa_dpv,), "china": (cn_discover, cn_sites), "chinatwo": (cn_explore,), "chinathree": (cn_stategrid,), "jkmmodes": (jkm_modes,), "jpgen": (jp_gen,), "jpgentwo": (jp_gen2,), "jpgenthree": (jp_gen3,), "jpgenfour": (jp_gen4,), "jpgenfive": (jp_gen5,), "jpdebug": (jp_debug,), "jpkansai": (jp_kansai,), "newc": (newc,), "longhist": (longhist,), "longhisttwo": (longhist2,), "fixmonthly": (fixmonthly,), "metidebug": (metidebug,), "india": (india,), "indiatwo": (indiatwo,), "iex": (iex,), "iextest": (iextest,), "iexdebug": (iexdebug,), "gzpec": (gzpec,), "dcc": (dcc,), "mevr": (mevr,), "mevrhtml": (mevrhtml,), "nengapp": (nengapp,), "nengsearch": (nengapp2,), "mysteel": (mysteel,), "mysteelday": (mysteel2,), "krsmp": (krsmp,), "krsmptwo": (krsmp2,), "krhist": (krhist,), "krhisttwo": (krhist2,), "krhistthree": (krhist3,), "krjeju": (krhist4,), "energydc": (energydc,), "toutwo": (tou2,), "edcmap": (edcmap,), "edcusage": (edcusage,), "edcmore": (edcmore,)}[which]
+    fns = {"gen": (jkm, gen_nem, gen_wem, gen_nz, gen_sg), "prices": (jepx, nem, wem, nz, sg, ecb), "nemscada": (nem_scada,), "wafac": (wa_fac,), "wadpv": (wa_dpv,), "china": (cn_discover, cn_sites), "chinatwo": (cn_explore,), "chinathree": (cn_stategrid,), "jkmmodes": (jkm_modes,), "jpgen": (jp_gen,), "jpgentwo": (jp_gen2,), "jpgenthree": (jp_gen3,), "jpgenfour": (jp_gen4,), "jpgenfive": (jp_gen5,), "jpdebug": (jp_debug,), "jpkansai": (jp_kansai,), "newc": (newc,), "longhist": (longhist,), "longhisttwo": (longhist2,), "fixmonthly": (fixmonthly,), "metidebug": (metidebug,), "india": (india,), "indiatwo": (indiatwo,), "iex": (iex,), "iextest": (iextest,), "iexdebug": (iexdebug,), "gzpec": (gzpec,), "dcc": (dcc,), "mevr": (mevr,), "mevrhtml": (mevrhtml,), "nengapp": (nengapp,), "nengsearch": (nengapp2,), "mysteel": (mysteel,), "mysteelday": (mysteel2,), "krsmp": (krsmp,), "krsmptwo": (krsmp2,), "krhist": (krhist,), "krhisttwo": (krhist2,), "krhistthree": (krhist3,), "krjeju": (krhist4,), "smpmyph": (smpmyph,), "energydc": (energydc,), "toutwo": (tou2,), "edcmap": (edcmap,), "edcusage": (edcusage,), "edcmore": (edcmore,)}[which]
     for fn in fns:
         try:
             fn()
