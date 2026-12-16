@@ -2429,10 +2429,30 @@ def krhist2():
             except Exception as e:  # noqa
                 log(f"## kind={kind!r} {bd}: {type(e).__name__} {str(e)[:100]}")
 
+
+def krhist3():
+    """EPSIS: full table responses for mainland vs Jeju, and a whole year in one call."""
+    import urllib.request, urllib.parse, http.cookiejar
+    cj = http.cookiejar.CookieJar(); op = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(cj))
+    ref = "https://epsis.kpx.or.kr/epsisnew/selectEkmaSmpShdChart.do?menuId=040202"
+    def get(url, data=None):
+        req = urllib.request.Request(url, data=data, headers={"User-Agent": UA, "Referer": ref, "X-Requested-With": "XMLHttpRequest"})
+        with op.open(req, timeout=120) as r:
+            return r.read().decode("utf-8", "replace")
+    get(ref)
+    os.makedirs("diagnostics/apac/kr", exist_ok=True)
+    for kind in ("land", "jeju"):
+        r = get("https://epsis.kpx.or.kr/epsisnew/selectEkmaSmpShd.ajax", urllib.parse.urlencode({"beginDate": "20261201", "endDate": "20261202", "selYear": "", "selMonth": "", "selKind": kind, "locale": ""}).encode())
+        open(f"diagnostics/apac/kr/epsis_{kind}.txt", "w").write(r)
+        log(f"## {kind}: {len(r)} chars; c-values of first row: {re.findall(r'c\\d+ = textFormmat\\(\"([^\"]*)\"', r)[:27]}; push lines: {re.findall(r'gridData.push\\([^)]{0,300}', r)[:2]}")
+    t0 = __import__("time").time()
+    r = get("https://epsis.kpx.or.kr/epsisnew/selectEkmaSmpShd.ajax", urllib.parse.urlencode({"beginDate": "20220101", "endDate": "20221231", "selYear": "", "selMonth": "", "selKind": "land", "locale": ""}).encode())
+    log(f"## 2022 land: {len(r)} chars in {__import__('time').time() - t0:.0f}s; rows {r.count('gridData.push')}; last push {re.findall(r'gridData.push\\([^)]{0,300}', r)[-1:]}")
+
 def main():
     log(f"# APAC source check {datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC")
     which = sys.argv[1] if len(sys.argv) > 1 else "gen"
-    fns = {"gen": (jkm, gen_nem, gen_wem, gen_nz, gen_sg), "prices": (jepx, nem, wem, nz, sg, ecb), "nemscada": (nem_scada,), "wafac": (wa_fac,), "wadpv": (wa_dpv,), "china": (cn_discover, cn_sites), "chinatwo": (cn_explore,), "chinathree": (cn_stategrid,), "jkmmodes": (jkm_modes,), "jpgen": (jp_gen,), "jpgentwo": (jp_gen2,), "jpgenthree": (jp_gen3,), "jpgenfour": (jp_gen4,), "jpgenfive": (jp_gen5,), "jpdebug": (jp_debug,), "jpkansai": (jp_kansai,), "newc": (newc,), "longhist": (longhist,), "longhisttwo": (longhist2,), "fixmonthly": (fixmonthly,), "metidebug": (metidebug,), "india": (india,), "indiatwo": (indiatwo,), "iex": (iex,), "iextest": (iextest,), "iexdebug": (iexdebug,), "gzpec": (gzpec,), "dcc": (dcc,), "mevr": (mevr,), "mevrhtml": (mevrhtml,), "nengapp": (nengapp,), "nengsearch": (nengapp2,), "mysteel": (mysteel,), "mysteelday": (mysteel2,), "krsmp": (krsmp,), "krsmptwo": (krsmp2,), "krhist": (krhist,), "krhisttwo": (krhist2,), "energydc": (energydc,), "toutwo": (tou2,), "edcmap": (edcmap,), "edcusage": (edcusage,), "edcmore": (edcmore,)}[which]
+    fns = {"gen": (jkm, gen_nem, gen_wem, gen_nz, gen_sg), "prices": (jepx, nem, wem, nz, sg, ecb), "nemscada": (nem_scada,), "wafac": (wa_fac,), "wadpv": (wa_dpv,), "china": (cn_discover, cn_sites), "chinatwo": (cn_explore,), "chinathree": (cn_stategrid,), "jkmmodes": (jkm_modes,), "jpgen": (jp_gen,), "jpgentwo": (jp_gen2,), "jpgenthree": (jp_gen3,), "jpgenfour": (jp_gen4,), "jpgenfive": (jp_gen5,), "jpdebug": (jp_debug,), "jpkansai": (jp_kansai,), "newc": (newc,), "longhist": (longhist,), "longhisttwo": (longhist2,), "fixmonthly": (fixmonthly,), "metidebug": (metidebug,), "india": (india,), "indiatwo": (indiatwo,), "iex": (iex,), "iextest": (iextest,), "iexdebug": (iexdebug,), "gzpec": (gzpec,), "dcc": (dcc,), "mevr": (mevr,), "mevrhtml": (mevrhtml,), "nengapp": (nengapp,), "nengsearch": (nengapp2,), "mysteel": (mysteel,), "mysteelday": (mysteel2,), "krsmp": (krsmp,), "krsmptwo": (krsmp2,), "krhist": (krhist,), "krhisttwo": (krhist2,), "krhistthree": (krhist3,), "energydc": (energydc,), "toutwo": (tou2,), "edcmap": (edcmap,), "edcusage": (edcusage,), "edcmore": (edcmore,)}[which]
     for fn in fns:
         try:
             fn()
