@@ -2345,10 +2345,49 @@ def krsmp():
         except Exception as e:  # noqa
             log(f"## {url}: {type(e).__name__} {str(e)[:150]}")
 
+
+def krsmp2():
+    """KPX SMP Excel downloads (today / year, mainland and Jeju): what they hold; EPSIS export calls."""
+    import urllib.request, io, zipfile
+    def get(url, data=None, hdr=None):
+        req = urllib.request.Request(url, data=data, headers=dict({"User-Agent": UA, "Referer": "https://new.kpx.or.kr/smpInland.es?mid=a10606080100&device=pc"}, **(hdr or {})))
+        with urllib.request.urlopen(req, timeout=60) as r:
+            return r.status, r.headers.get("content-type", ""), r.read()
+    os.makedirs("diagnostics/apac/kr", exist_ok=True)
+    for act in ("smpInLand", "smpJeju"):
+        for g in ("today", "year"):
+            url = f"https://new.kpx.or.kr/xlsxdownload.es?act={act}&division={act}&gubun={g}"
+            try:
+                st_, ct, body = get(url)
+                fn = f"diagnostics/apac/kr/{act}_{g}.xlsx"
+                open(fn, "wb").write(body)
+                rows = []
+                try:
+                    import openpyxl
+                    wb = openpyxl.load_workbook(io.BytesIO(body), read_only=True, data_only=True)
+                    for ws in wb.worksheets[:2]:
+                        rr = list(ws.iter_rows(values_only=True))
+                        rows.append((ws.title, len(rr), rr[:4], rr[-2:]))
+                except Exception as e:  # noqa
+                    rows = [f"not xlsx: {type(e).__name__}: {body[:200]!r}"]
+                log(f"## {url}: HTTP {st_} {ct[:50]} {len(body)} bytes; {rows!r}"[:2500])
+            except Exception as e:  # noqa
+                log(f"## {url}: {type(e).__name__} {str(e)[:150]}")
+    st_, ct, body = get("https://new.kpx.or.kr/smpInland.es?mid=a10606080100&device=pc")
+    t = body.decode("utf-8", "replace")
+    i = t.find("<table"); log("## KPX page table: " + repr(re.sub(r"\\s+", " ", re.sub(r"<[^>]+>", " ", t[i:i + 6000]))[:1500]))
+    for m in re.finditer(r"<(select|input)[^>]*(name|id)=[\"']([^\"']+)", t):
+        log(f"   form field {m.group(3)}")
+    st_, ct, body = get("https://epsis.kpx.or.kr/epsisnew/selectEkmaSmpShdChart.do?menuId=040202")
+    t = body.decode("utf-8", "replace")
+    for fn in ("function excelExport", "function csvExport", "function selectData", "function search", "ajax", "url :", "url:"):
+        for m in list(re.finditer(re.escape(fn), t))[:3]:
+            log(f"## epsis {fn}: {t[m.start():m.start() + 400]!r}")
+
 def main():
     log(f"# APAC source check {datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC")
     which = sys.argv[1] if len(sys.argv) > 1 else "gen"
-    fns = {"gen": (jkm, gen_nem, gen_wem, gen_nz, gen_sg), "prices": (jepx, nem, wem, nz, sg, ecb), "nemscada": (nem_scada,), "wafac": (wa_fac,), "wadpv": (wa_dpv,), "china": (cn_discover, cn_sites), "chinatwo": (cn_explore,), "chinathree": (cn_stategrid,), "jkmmodes": (jkm_modes,), "jpgen": (jp_gen,), "jpgentwo": (jp_gen2,), "jpgenthree": (jp_gen3,), "jpgenfour": (jp_gen4,), "jpgenfive": (jp_gen5,), "jpdebug": (jp_debug,), "jpkansai": (jp_kansai,), "newc": (newc,), "longhist": (longhist,), "longhisttwo": (longhist2,), "fixmonthly": (fixmonthly,), "metidebug": (metidebug,), "india": (india,), "indiatwo": (indiatwo,), "iex": (iex,), "iextest": (iextest,), "iexdebug": (iexdebug,), "gzpec": (gzpec,), "dcc": (dcc,), "mevr": (mevr,), "mevrhtml": (mevrhtml,), "nengapp": (nengapp,), "nengsearch": (nengapp2,), "mysteel": (mysteel,), "mysteelday": (mysteel2,), "krsmp": (krsmp,), "energydc": (energydc,), "toutwo": (tou2,), "edcmap": (edcmap,), "edcusage": (edcusage,), "edcmore": (edcmore,)}[which]
+    fns = {"gen": (jkm, gen_nem, gen_wem, gen_nz, gen_sg), "prices": (jepx, nem, wem, nz, sg, ecb), "nemscada": (nem_scada,), "wafac": (wa_fac,), "wadpv": (wa_dpv,), "china": (cn_discover, cn_sites), "chinatwo": (cn_explore,), "chinathree": (cn_stategrid,), "jkmmodes": (jkm_modes,), "jpgen": (jp_gen,), "jpgentwo": (jp_gen2,), "jpgenthree": (jp_gen3,), "jpgenfour": (jp_gen4,), "jpgenfive": (jp_gen5,), "jpdebug": (jp_debug,), "jpkansai": (jp_kansai,), "newc": (newc,), "longhist": (longhist,), "longhisttwo": (longhist2,), "fixmonthly": (fixmonthly,), "metidebug": (metidebug,), "india": (india,), "indiatwo": (indiatwo,), "iex": (iex,), "iextest": (iextest,), "iexdebug": (iexdebug,), "gzpec": (gzpec,), "dcc": (dcc,), "mevr": (mevr,), "mevrhtml": (mevrhtml,), "nengapp": (nengapp,), "nengsearch": (nengapp2,), "mysteel": (mysteel,), "mysteelday": (mysteel2,), "krsmp": (krsmp,), "krsmptwo": (krsmp2,), "energydc": (energydc,), "toutwo": (tou2,), "edcmap": (edcmap,), "edcusage": (edcusage,), "edcmore": (edcmore,)}[which]
     for fn in fns:
         try:
             fn()
