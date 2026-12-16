@@ -2405,10 +2405,34 @@ def krhist():
     for m in re.finditer(r'href="([^"]*smp[^"]*)"', t):
         log(f"KPX smp link: {m.group(1)}")
 
+
+def krhist2():
+    """EPSIS: the search form's parameters, then the page's own table call for a few days, mainland and Jeju."""
+    import urllib.request, urllib.parse, http.cookiejar
+    cj = http.cookiejar.CookieJar(); op = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(cj))
+    ref = "https://epsis.kpx.or.kr/epsisnew/selectEkmaSmpShdChart.do?menuId=040202"
+    def get(url, data=None):
+        req = urllib.request.Request(url, data=data, headers={"User-Agent": UA, "Referer": ref, "X-Requested-With": "XMLHttpRequest"})
+        with op.open(req, timeout=60) as r:
+            return r.status, r.read().decode("utf-8", "replace")
+    st_, t = get(ref)
+    for m in re.finditer(r"<input[^>]*name=[\"']selKind[\"'][^>]*>[^<]*(?:<label[^>]*>[^<]*)?", t):
+        log(f"selKind: {m.group(0)[:200]!r}")
+    i = t.find("var beginDate"); log("## beginDate code: " + repr(t[i - 200:i + 1500]))
+    i = t.find("selectEkmaSmpShd.ajax"); j = t.find("success", i); log("## success handler: " + repr(t[j:j + 1500]))
+    for kind in ("", "1", "2", "land", "jeju", "001", "002"):
+        for bd, ed in (("20261201", "20261203"), ("2026-12-01", "2026-12-03")):
+            data = urllib.parse.urlencode({"beginDate": bd, "endDate": ed, "selYear": "2026", "selMonth": "12", "selKind": kind, "locale": ""}).encode()
+            try:
+                st_, r = get("https://epsis.kpx.or.kr/epsisnew/selectEkmaSmpShd.ajax", data)
+                log(f"## kind={kind!r} {bd}-{ed}: HTTP {st_} {len(r)} chars: {r[:500]!r}")
+            except Exception as e:  # noqa
+                log(f"## kind={kind!r} {bd}: {type(e).__name__} {str(e)[:100]}")
+
 def main():
     log(f"# APAC source check {datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC")
     which = sys.argv[1] if len(sys.argv) > 1 else "gen"
-    fns = {"gen": (jkm, gen_nem, gen_wem, gen_nz, gen_sg), "prices": (jepx, nem, wem, nz, sg, ecb), "nemscada": (nem_scada,), "wafac": (wa_fac,), "wadpv": (wa_dpv,), "china": (cn_discover, cn_sites), "chinatwo": (cn_explore,), "chinathree": (cn_stategrid,), "jkmmodes": (jkm_modes,), "jpgen": (jp_gen,), "jpgentwo": (jp_gen2,), "jpgenthree": (jp_gen3,), "jpgenfour": (jp_gen4,), "jpgenfive": (jp_gen5,), "jpdebug": (jp_debug,), "jpkansai": (jp_kansai,), "newc": (newc,), "longhist": (longhist,), "longhisttwo": (longhist2,), "fixmonthly": (fixmonthly,), "metidebug": (metidebug,), "india": (india,), "indiatwo": (indiatwo,), "iex": (iex,), "iextest": (iextest,), "iexdebug": (iexdebug,), "gzpec": (gzpec,), "dcc": (dcc,), "mevr": (mevr,), "mevrhtml": (mevrhtml,), "nengapp": (nengapp,), "nengsearch": (nengapp2,), "mysteel": (mysteel,), "mysteelday": (mysteel2,), "krsmp": (krsmp,), "krsmptwo": (krsmp2,), "krhist": (krhist,), "energydc": (energydc,), "toutwo": (tou2,), "edcmap": (edcmap,), "edcusage": (edcusage,), "edcmore": (edcmore,)}[which]
+    fns = {"gen": (jkm, gen_nem, gen_wem, gen_nz, gen_sg), "prices": (jepx, nem, wem, nz, sg, ecb), "nemscada": (nem_scada,), "wafac": (wa_fac,), "wadpv": (wa_dpv,), "china": (cn_discover, cn_sites), "chinatwo": (cn_explore,), "chinathree": (cn_stategrid,), "jkmmodes": (jkm_modes,), "jpgen": (jp_gen,), "jpgentwo": (jp_gen2,), "jpgenthree": (jp_gen3,), "jpgenfour": (jp_gen4,), "jpgenfive": (jp_gen5,), "jpdebug": (jp_debug,), "jpkansai": (jp_kansai,), "newc": (newc,), "longhist": (longhist,), "longhisttwo": (longhist2,), "fixmonthly": (fixmonthly,), "metidebug": (metidebug,), "india": (india,), "indiatwo": (indiatwo,), "iex": (iex,), "iextest": (iextest,), "iexdebug": (iexdebug,), "gzpec": (gzpec,), "dcc": (dcc,), "mevr": (mevr,), "mevrhtml": (mevrhtml,), "nengapp": (nengapp,), "nengsearch": (nengapp2,), "mysteel": (mysteel,), "mysteelday": (mysteel2,), "krsmp": (krsmp,), "krsmptwo": (krsmp2,), "krhist": (krhist,), "krhisttwo": (krhist2,), "energydc": (energydc,), "toutwo": (tou2,), "edcmap": (edcmap,), "edcusage": (edcusage,), "edcmore": (edcmore,)}[which]
     for fn in fns:
         try:
             fn()
