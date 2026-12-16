@@ -2320,10 +2320,35 @@ def edcmore():
         log("## jiangsu table text: " + repr(t[i:i + 1500]))
         b.close()
 
+
+def krsmp():
+    """South Korea SMP: which public KPX / data.go.kr sources GitHub's runners can reach, and what they return."""
+    import urllib.request
+    def get(url, data=None, hdr=None):
+        req = urllib.request.Request(url, data=data, headers=dict({"User-Agent": UA}, **(hdr or {})))
+        with urllib.request.urlopen(req, timeout=40) as r:
+            return r.status, r.headers.get("content-type", ""), r.read()
+    for url in ("https://new.kpx.or.kr/smpInland.es?mid=a10606080100&device=pc",
+                "https://www.kpx.or.kr/smpInland.es?mid=a10606080100&device=pc",
+                "https://epsis.kpx.or.kr/epsisnew/selectEkmaSmpShdChart.do?menuId=040202",
+                "https://openapi.kpx.or.kr/",
+                "https://www.data.go.kr/data/15150708/fileData.do",
+                "https://www.data.go.kr/data/15086088/fileData.do",
+                "https://apis.data.go.kr/B552115/SmpWithForecastDemand/getSmpWithForecastDemand?pageNo=1&numOfRows=24&dataType=json&date=20261215"):
+        try:
+            st_, ct, body = get(url)
+            txt = body.decode("utf-8", "replace")
+            i = max(txt.find("SMP"), 0)
+            log(f"## {url}: HTTP {st_} {ct[:40]} {len(body)} bytes; near SMP: {re.sub(r'\\s+', ' ', txt[i:i + 700])!r}")
+            for m in re.finditer(r'(href|onclick)=["\']([^"\']*(?:download|Download|excel|Excel|fileDown|csv|\.xls)[^"\']*)', txt):
+                log(f"   link {m.group(2)[:200]}")
+        except Exception as e:  # noqa
+            log(f"## {url}: {type(e).__name__} {str(e)[:150]}")
+
 def main():
     log(f"# APAC source check {datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC")
     which = sys.argv[1] if len(sys.argv) > 1 else "gen"
-    fns = {"gen": (jkm, gen_nem, gen_wem, gen_nz, gen_sg), "prices": (jepx, nem, wem, nz, sg, ecb), "nemscada": (nem_scada,), "wafac": (wa_fac,), "wadpv": (wa_dpv,), "china": (cn_discover, cn_sites), "chinatwo": (cn_explore,), "chinathree": (cn_stategrid,), "jkmmodes": (jkm_modes,), "jpgen": (jp_gen,), "jpgentwo": (jp_gen2,), "jpgenthree": (jp_gen3,), "jpgenfour": (jp_gen4,), "jpgenfive": (jp_gen5,), "jpdebug": (jp_debug,), "jpkansai": (jp_kansai,), "newc": (newc,), "longhist": (longhist,), "longhisttwo": (longhist2,), "fixmonthly": (fixmonthly,), "metidebug": (metidebug,), "india": (india,), "indiatwo": (indiatwo,), "iex": (iex,), "iextest": (iextest,), "iexdebug": (iexdebug,), "gzpec": (gzpec,), "dcc": (dcc,), "mevr": (mevr,), "mevrhtml": (mevrhtml,), "nengapp": (nengapp,), "nengsearch": (nengapp2,), "mysteel": (mysteel,), "mysteelday": (mysteel2,), "energydc": (energydc,), "toutwo": (tou2,), "edcmap": (edcmap,), "edcusage": (edcusage,), "edcmore": (edcmore,)}[which]
+    fns = {"gen": (jkm, gen_nem, gen_wem, gen_nz, gen_sg), "prices": (jepx, nem, wem, nz, sg, ecb), "nemscada": (nem_scada,), "wafac": (wa_fac,), "wadpv": (wa_dpv,), "china": (cn_discover, cn_sites), "chinatwo": (cn_explore,), "chinathree": (cn_stategrid,), "jkmmodes": (jkm_modes,), "jpgen": (jp_gen,), "jpgentwo": (jp_gen2,), "jpgenthree": (jp_gen3,), "jpgenfour": (jp_gen4,), "jpgenfive": (jp_gen5,), "jpdebug": (jp_debug,), "jpkansai": (jp_kansai,), "newc": (newc,), "longhist": (longhist,), "longhisttwo": (longhist2,), "fixmonthly": (fixmonthly,), "metidebug": (metidebug,), "india": (india,), "indiatwo": (indiatwo,), "iex": (iex,), "iextest": (iextest,), "iexdebug": (iexdebug,), "gzpec": (gzpec,), "dcc": (dcc,), "mevr": (mevr,), "mevrhtml": (mevrhtml,), "nengapp": (nengapp,), "nengsearch": (nengapp2,), "mysteel": (mysteel,), "mysteelday": (mysteel2,), "krsmp": (krsmp,), "energydc": (energydc,), "toutwo": (tou2,), "edcmap": (edcmap,), "edcusage": (edcusage,), "edcmore": (edcmore,)}[which]
     for fn in fns:
         try:
             fn()
