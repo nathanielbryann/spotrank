@@ -1,5 +1,5 @@
-from=2022-01-01
+from=2019-01-01
 to=
-markets=KPX
+markets=SBMY
 gen=
-# run 18: South Korea SMP, mainland and Jeju, from 2022
+# run 19: Peninsular Malaysia SMP from 2019

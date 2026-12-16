@@ -32,10 +32,10 @@ SITE = os.path.join(HERE, "..", "site")
 DATA = os.path.join(SITE, "data")
 SITE_URL = "https://nathanielbryann.github.io/spotrank/"
 PARTIAL = 0.9
-SYM = {"JPY": "¥", "AUD": "A$", "NZD": "NZ$", "SGD": "S$", "INR": "₹", "CNY": "CN¥", "KRW": "₩"}
+SYM = {"JPY": "¥", "AUD": "A$", "NZD": "NZ$", "SGD": "S$", "INR": "₹", "CNY": "CN¥", "KRW": "₩", "MYR": "RM", "PHP": "₱"}
 NEM = ["AU-QLD", "AU-NSW", "AU-VIC", "AU-SA", "AU-TAS"]
 JP_AREAS = ["JP-HKD", "JP-THK", "JP-TKY", "JP-CHB", "JP-HKR", "JP-KNS", "JP-CGK", "JP-SKK", "JP-KYS"]
-COUNTRY = {"JP": "Japan", "AU": "Australia", "NZ": "New Zealand", "SG": "Singapore", "IN": "India", "CN": "China", "KR": "South Korea"}
+COUNTRY = {"JP": "Japan", "AU": "Australia", "NZ": "New Zealand", "SG": "Singapore", "IN": "India", "CN": "China", "KR": "South Korea", "MY": "Malaysia", "PH": "Philippines"}
 IEX_CAP = 10000   # INR/MWh, the day-ahead price ceiling
 
 # composite map: where each panel goes on the canvas (x, y, scale), and label positions in panel units
@@ -300,6 +300,34 @@ def finding_kr(D, prev):
     return s + "."
 
 
+def finding_my(D, prev):
+    L = D_.L[D]
+    if "MY" not in L:
+        return None
+    fc = D_.status.get(D, {}).get("SBMY") == "forecast"
+    s = f"Peninsular Malaysia's {'forecast ' if fc else ''}SMP averaged {loc('MY', L['MY'])}"
+    if prev and "MY" in D_.L.get(prev, {}):
+        s += f" ({loc_signed('MY', L['MY'] - D_.L[prev]['MY'])} on the day before)"
+    return s + f", from {loc('MY', D_.LO[D]['MY'])} to {loc('MY', D_.HI[D]['MY'])} across the half-hours."
+
+
+def finding_ph(D, prev):
+    L = D_.L[D]
+    if "PH-SYS" not in L:
+        return None
+    s = f"The Philippines' system load-weighted price averaged {loc('PH-SYS', L['PH-SYS'])}"
+    if prev and "PH-SYS" in D_.L.get(prev, {}):
+        s += f" ({loc_signed('PH-SYS', L['PH-SYS'] - D_.L[prev]['PH-SYS'])} on the day before)"
+    reg = [(z, L[z]) for z in ("PH-LUZ", "PH-VIS", "PH-MIN") if z in L]
+    if len(reg) == 3:
+        hi, lo = max(reg, key=lambda x: x[1]), min(reg, key=lambda x: x[1])
+        s += f"; {short(hi[0])} was the most expensive at {loc(hi[0], hi[1])} and {short(lo[0])} cheapest at {loc(lo[0], lo[1])}"
+    neg = [short(z) for z in ("PH-LUZ", "PH-VIS", "PH-MIN") if z in L and (D_.LO[D].get(z) or 0) < 0]
+    if neg:
+        s += f"; prices went below zero in {', '.join(neg)}"
+    return s + "."
+
+
 def finding_in(D, prev):
     L = D_.L[D]
     if "IN" not in L:
@@ -466,11 +494,11 @@ def all_zones_table(D, E, prev, R):
                     f'<td class="num">{loc(z, HI[z]).rsplit("/", 1)[0]}</td><td class="num">{NEG[z] * 100:.0f}%</td></tr>')
         if z == "NZ-SI" and nz_row:
             rows.append(nz_row)
-    rates = " · ".join(f"{c} {R[c][1]:,.2f}" for c in ("JPY", "AUD", "NZD", "SGD", "INR", "CNY", "KRW") if R.get(c))
+    rates = " · ".join(f"{c} {R[c][1]:,.2f}" for c in ("JPY", "AUD", "NZD", "SGD", "INR", "CNY", "KRW", "MYR", "PHP") if R.get(c))
     return (f'<div class="tscroll"><table class="all"><thead><tr><th>Zone</th><th class="num">Local</th><th class="num">€/MWh</th>'
             f'<th class="num"><span class="lg">vs day before</span><span class="sm">±day</span></th>'
             f'<th class="num">Low</th><th class="num">High</th><th class="num">&lt;0</th></tr></thead><tbody>{"".join(rows)}</tbody></table></div>'
-            f'<p class="tnote">Low and high: the day\'s cheapest and dearest interval (5 minutes in the NEM, 15 minutes in India, hourly in Guangdong and South Korea, 30 minutes elsewhere), in local currency. '
+            f'<p class="tnote">Low and high: the day\'s cheapest and dearest interval (5 minutes in the NEM, 15 minutes in India, 5 minutes in the Philippines, hourly in Guangdong and South Korea, 30 minutes elsewhere), in local currency. '
             f'&lt;0: share of intervals with a negative price. Euro at the ECB reference rate of {nice_day(R["JPY"][0], True)} (per euro: {rates}).</p>')
 
 
@@ -502,7 +530,7 @@ def build(D, out_dir, pdf, skip_done=False):
     if prev not in D_.L:
         prev = None
     E = D_.eur_day(D)
-    R = {c: D_.rate(c, D) for c in ("JPY", "AUD", "NZD", "SGD", "INR", "CNY", "KRW")}
+    R = {c: D_.rate(c, D) for c in ("JPY", "AUD", "NZD", "SGD", "INR", "CNY", "KRW", "MYR", "PHP")}
     status = D_.status.get(D, {})
 
     # ---- the day
@@ -529,6 +557,8 @@ def build(D, out_dir, pdf, skip_done=False):
     sg = finding_sg(D, prev)
     ind = finding_in(D, prev)
     kr = finding_kr(D, prev)
+    my = finding_my(D, prev)
+    ph = finding_ph(D, prev)
     wa = finding_wa(D, E)
     streaks = []
     for pick, word in ((min, "cheapest"), (max, "most expensive")):
@@ -537,7 +567,7 @@ def build(D, out_dir, pdf, skip_done=False):
             streaks.append(f"{label(z)} is the region's {word} zone for the {ordinal(n)} day running.")
     key = [findings[0]] + [x for x in (rec, big, jp, nem[0] if nem else None, sg) if x]
     key = list(dict.fromkeys(key))[:5]
-    rest = [x for x in [jp, *nem, nz, wa, sg, ind, kr, *streaks, big, rec] if x and x not in key]
+    rest = [x for x in [jp, *nem, nz, wa, sg, ind, kr, my, ph, *streaks, big, rec] if x and x not in key]
     rest = list(dict.fromkeys(rest))
 
     # Japan: the days its auction has already cleared
@@ -591,6 +621,10 @@ def build(D, out_dir, pdf, skip_done=False):
             bits.append(f"Guangdong {eur(vals['CN-GD'])}")
         if "KR" in vals:
             bits.append(f"South Korea {eur(vals['KR'])}")
+        if "MY" in vals:
+            bits.append(f"Malaysia {eur(vals['MY'])}")
+        if "PH-SYS" in vals:
+            bits.append(f"Philippines {eur(vals['PH-SYS'])} (system)")
         if bits:
             f.append("Market by market: " + ", ".join(bits) + ". (NEM: simple average of its five regions.)")
         return f
@@ -640,6 +674,10 @@ def build(D, out_dir, pdf, skip_done=False):
             stat.append("Singapore's prices are provisional (EMC real-time prices; final prices follow six business days after the day)")
         elif m == "NZEM":
             stat.append("New Zealand's prices are interim (final once no pricing error claim is made, normally by 2 pm the next business day)")
+        elif m == "SBMY":
+            stat.append("Malaysia's price is Single Buyer's forecast SMP; the actual SMP is published a few days later and replaces it in the data")
+        elif m == "WESM":
+            stat.append("The Philippines' prices are IEMOP's original (interim) load-weighted prices; the final prices follow about three weeks later")
     missing = [z for z in D_.zones if z not in L]
 
     star = lambda part: (lambda z: "*" if z in part else "")   # noqa: E731
@@ -794,13 +832,13 @@ footer a {{ color: var(--muted); }}
 <footer>
 <p><b>Method.</b> A day's price is the simple average of all its market intervals over the market's local calendar day: JEPX 48 half-hours (Japan time);
 NEM regional reference price, 288 five-minute intervals (market time, AEST, UTC+10; an interval belongs to the day it starts in); WEM Reference Trading Price, 48 half-hours (Perth time);
-New Zealand final or interim energy prices at Otahuhu (OTA2201) and Benmore (BEN2201), every trading period of the New Zealand day; Singapore's USEP, 48 half-hours; India's IEX day-ahead market clearing price, 96 fifteen-minute blocks (India time); Guangdong (China): the exchange's generator-side day-ahead weighted average for the day, with its hourly high and low; South Korea: KPX's system marginal price (SMP), 24 hours (Korea time), mainland and Jeju, simple average of the hours. India, Guangdong and South Korea are not on the map yet.
+New Zealand final or interim energy prices at Otahuhu (OTA2201) and Benmore (BEN2201), every trading period of the New Zealand day; Singapore's USEP, 48 half-hours; India's IEX day-ahead market clearing price, 96 fifteen-minute blocks (India time); Guangdong (China): the exchange's generator-side day-ahead weighted average for the day, with its hourly high and low; South Korea: KPX's system marginal price (SMP), 24 hours (Korea time), mainland and Jeju, simple average of the hours; Malaysia: Single Buyer's system marginal price (SMP) for Peninsular Malaysia, 48 half-hours (forecast SMP until the actual is published); Philippines: IEMOP's load-weighted average price (LWAP) for Luzon, Visayas, Mindanao and the whole system, 288 five-minute intervals (Philippine time), original until the final is published. India, Guangdong, South Korea, Malaysia and the Philippines are not on the map yet.
 Otherwise a day counts only when every interval has a price. Euro values use the ECB euro reference rate, the latest on or before the day. Month and year figures average the daily prices
 in local currency and convert both periods at the issue day's rate; an asterisk marks an average on fewer than 90% of the period's days. NEM average: simple mean of its five regions. New Zealand average: the mean of every node's trading-period prices for the day, the national figure the Electricity Authority quotes in its monitoring reports.
 Japan's map areas are groups of prefectures (approximate: Shizuoka is drawn as Chubu, Fukui as Hokuriku); Western Australia is coloured as a whole though the WEM serves its south-west.
 Findings are generated by fixed rules from the same data.</p>
 <p><b>Sources.</b> Japan: Japan Electric Power Exchange (JEPX), spot market data. Australia: AEMO, aggregated price and demand data (NEM) and Reference Trading Price (WEM), used under AEMO's copyright permissions.
-New Zealand: www.emi.ea.govt.nz provided by the Electricity Authority (New Zealand), CC BY 4.0. Singapore: Energy Market Company (EMC), NEMS prices. India: data courtesy of Indian Energy Exchange (IEX), day-ahead market. China: Guangdong Power Exchange (广东电力交易中心) daily figures, compiled by the MEVR x Benmo Energy dashboard (mevr.com.cn/gd). South Korea: Korea Power Exchange (KPX), SMP from EPSIS (epsis.kpx.or.kr) and kpx.or.kr.
+New Zealand: www.emi.ea.govt.nz provided by the Electricity Authority (New Zealand), CC BY 4.0. Singapore: Energy Market Company (EMC), NEMS prices. India: data courtesy of Indian Energy Exchange (IEX), day-ahead market. China: Guangdong Power Exchange (广东电力交易中心) daily figures, compiled by the MEVR x Benmo Energy dashboard (mevr.com.cn/gd). South Korea: Korea Power Exchange (KPX), SMP from EPSIS (epsis.kpx.or.kr) and kpx.or.kr. Malaysia: Single Buyer, system marginal price (singlebuyer.com.my), for information. Philippines: Independent Electricity Market Operator of the Philippines (IEMOP), load-weighted average prices (iemop.ph).
 Exchange rates: European Central Bank. Maps: Natural Earth; Singapore's outline from geoBoundaries (URA Master Plan 2014, data.gov.sg, ODbL).</p>
 </footer>
 </main>
