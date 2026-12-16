@@ -1,0 +1,685 @@
+<!DOCTYPE html><html id="html" lang="en" style="--sb-mega-menu-dropdown-top: 125px;"><head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="index, follow">
+
+    <link href="/favicon.ico" rel="icon" type="image/x-icon">
+    <link href="/favicon.ico" rel="icon">
+    <link href="/favicon.ico" rel="shortcut icon" type="image/png" sizes="192x192">
+    <link href="/favicon.ico" rel="icon" type="image/png">
+    <link href="/favicon.ico" rel="icon" type="image/png" sizes="32x32">
+    <link href="/favicon.ico" rel="icon" type="image/png" sizes="128x128">
+    <link href="/favicon.ico" rel="icon" type="image/png" sizes="152x152">
+    <link href="/favicon.ico" rel="icon" type="image/png" sizes="167x167">
+    <link href="/favicon.ico" rel="icon" type="image/png" sizes="180x180">
+    <link href="/favicon.ico" rel="icon" type="image/png" sizes="192x192">
+    <link href="/favicon.ico" rel="icon" type="image/png" sizes="512x512">
+    <link href="/favicon.ico" rel="apple-touch-icon" type="image/png" sizes="128x128">
+    <link href="/favicon.ico" rel="apple-touch-icon" type="image/png" sizes="152x152">
+    <link href="/favicon.ico" rel="apple-touch-icon" type="image/png" sizes="167x167">
+    <link href="/favicon.ico" rel="apple-touch-icon" type="image/png" sizes="180x180">
+
+    <title>System Marginal Price</title><meta property="og:title" content="System Marginal Price"><meta property="og:description" content="Learn how the System Marginal Price is determined under the NEDA market mechanism."><meta name="description" content="Learn how the System Marginal Price is determined under the NEDA market mechanism."><link rel="canonical" href="https://singlebuyer.com.my/market/market-data/system-marginal-price">
+
+    
+    <link rel="stylesheet" href="/sfrenderer/styles/main.css" type="text/css">
+
+    <link rel="stylesheet" href="/assets/styles/sbstyle.css?v=dmqLZjnIPO4CpNTjoV0TLITC2Z9I1V2briRXypq-l7I" type="text/css">
+    <link rel="stylesheet" href="/assets/styles/daily-updates-document.css?v=55DNZXFrBzy6S1f2NN6J3w0RPQdNDztaZUwxcIPpako" type="text/css">
+
+    <link rel="stylesheet" href="/assets/styles/index.9a92f463.css">
+
+    <script src="/assets/scripts/lib-react.9a92f463.js" defer=""></script>
+    <script src="/assets/scripts/lib-router.9a92f463.js" defer=""></script>
+    <script src="/assets/scripts/lib-axios.9a92f463.js" defer=""></script>
+    <script src="/assets/scripts/40.9a92f463.js" defer=""></script>
+    <script src="/assets/scripts/index.9a92f463.js" defer=""></script>
+
+
+    <!-- Google tag (gtag.js) -->
+    <script async="" src="https://www.googletagmanager.com/gtag/js?id=G-5WRRZX5E96"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag(){dataLayer.push(arguments);}
+        gtag('js', new Date());
+
+        gtag('config', 'G-5WRRZX5E96');
+    </script>
+</head>
+
+<body>
+    <header class="outer-header-container">
+
+
+
+<section style="" class="flex pb-3">
+        <div class=" w-12/12">
+
+<div class="top-header-tab-container sb-hero-card--theme-blue-8">
+    <div class="top-header-tab-wrapper">
+        <a class="top-header-tab-item" data-search-trigger="true">
+            <img src="/assets/images/header/search.svg" alt="search-icon" class="top-header-tab-icon">
+            <span class="top-header-tab-text">Search</span>
+        </a>
+
+    </div>
+</div>
+
+<!-- Search Overlay (self-contained, no separate widget required) -->
+<div class="search-overlay" id="searchOverlay">
+    <div class="search-overlay-content">
+        <!-- Title Row -->
+        <div class="search-overlay-title-row">
+            <h1 class="search-overlay-title">Search</h1>
+
+            <!-- Desktop Close button -->
+            <a class="top-header-tab-item search-overlay-tab">
+                <img src="/assets/images/header/x-close.svg" alt="close" class="top-header-tab-icon">
+                <span class="top-header-tab-text">Close</span>
+            </a>
+
+            <!-- Mobile X button -->
+            <a class="search-overlay-close-mobile" id="searchOverlayClose">
+                <img src="/assets/images/header/x-close.svg" alt="close" class="top-header-tab-icon">
+            </a>
+        </div>
+
+        <!-- Search Box -->
+        <div class="search-box position-relative" data-sf-search-autocomplete-item-class="" data-sf-visibility-hidden="" data-sf-active-class="">
+
+            <img src="/assets/images/header/search-grey.svg" alt="search" class="search-box-icon">
+
+            <input type="text" class="search-box-input" placeholder="What are you looking for?" data-sf-role="search-box" data-sf-results-url="/search-results" data-sf-search-catalogue="custom-site-search" data-sf-culture="en" data-sf-service-path="api/default" data-sf-scoring-setting="" data-sf-suggestions-length="" data-sf-site-id="" data-sf-suggestions-fields="" data-sf-results-all="" data-sf-sort="">
+
+            <ul data-sf-role="search-box-autocomplete" class="sf-search-suggestions list-unstyled position-absolute d-none" role="listbox"></ul>
+
+            <div class="button-group">
+                <button type="button" class="btn left-btn d-flex align-items-center" data-sf-role="search-button">
+                    <span>Search</span>
+                    <img src="/assets/images/homepage/arrow-right-black.svg" alt="Search" class="btn-icon me-2">
+                </button>
+            </div>
+        </div>
+
+        <!-- Recent Searches -->
+        <div class="search-overlay-info">
+            <div class="search-recent" style="display:none">
+                <div class="search-recent-title">
+                    <span>Your recent search</span>
+                </div>
+                <div class="search-recent-items"></div>
+            </div>
+        </div>
+
+        <!-- Popular Pages -->
+        <div class="search-popular-pages">
+            <div class="search-popular-pages-title">
+                <span>Popular Pages</span>
+            </div>
+            <div class="search-popular-pages-grid" id="popularPagesContainer">
+                <!-- JS will populate popular pages dynamically -->
+            </div>
+        </div>
+    </div>
+</div>
+
+<header class="mega-menu-header">
+    <div class="mega-menu-header-container">
+        <!-- Logo -->
+        <div class="mega-menu-logo">
+            <a href="/" class="mega-menu-logo-link">
+                <img src="/assets/images/header/single-buyer.png" alt="Logo">
+            </a>
+        </div>
+
+        <button class="mega-menu-hamburger" aria-label="Toggle Menu">
+            <span></span>
+            <span></span>
+            <span></span>
+        </button>
+
+        <!-- Mega Menu -->
+        <nav class="mega-menu-nav">
+            <ul class="mega-menu-list">
+                    <li class="mega-menu-item ">
+                        <a href="/about-single-buyer" class="mega-menu-title" aria-haspopup="&quot;true&quot;" aria-expanded="false" aria-controls="&quot;mega-menu-panel-0&quot;">
+                            About Single Buyer
+                            <img src="/assets/images/header/chevron-down-default.svg" class="mega-menu-chevron" alt="" aria-hidden="true">
+                        </a>
+
+                            <div id="mega-menu-panel-0" class="mega-menu-dropdown sb-mega-menu" role="region" aria-label="About Single Buyer menu">
+                                <div class="sb-mega-menu__container sb-mega-menu__container--flat">
+                                        <div class="sb-mega-menu__group sb-mega-menu__group--leaf" role="listitem">
+                                            <a class="sb-mega-menu__group-title" href="/about-single-buyer/our-team">Our Team</a>
+
+                                                <div class="sb-mega-menu__group-desc">Learn about the people and functions that support Single Buyer’s role as Malaysia’s electricity market operator.</div>
+                                        </div>
+                                        <div class="sb-mega-menu__group sb-mega-menu__group--leaf" role="listitem">
+                                            <a class="sb-mega-menu__group-title" href="/about-single-buyer/governance">Governance</a>
+
+                                                <div class="sb-mega-menu__group-desc">Understand the governance structure, roles, and oversight that guide Single Buyer’s operations.</div>
+                                        </div>
+                                        <div class="sb-mega-menu__group sb-mega-menu__group--leaf" role="listitem">
+                                            <a class="sb-mega-menu__group-title" href="/about-single-buyer/our-journey">Our Journey</a>
+
+                                                <div class="sb-mega-menu__group-desc">Explore key milestones in Single Buyer’s development and the evolution of the electricity market.</div>
+                                        </div>
+                                </div>
+                            </div>
+                    </li>
+                    <li class="mega-menu-item mega-menu-item--no-children">
+                        <a href="/news-media" class="mega-menu-title">
+                            News &amp; Media
+                            <img src="/assets/images/header/chevron-down-default.svg" class="mega-menu-chevron" alt="" aria-hidden="true">
+                        </a>
+
+                    </li>
+                    <li class="mega-menu-item ">
+                        <a href="/sustainability" class="mega-menu-title" aria-haspopup="&quot;true&quot;" aria-expanded="false" aria-controls="&quot;mega-menu-panel-2&quot;">
+                            Sustainability
+                            <img src="/assets/images/header/chevron-down-default.svg" class="mega-menu-chevron" alt="" aria-hidden="true">
+                        </a>
+
+                            <div id="mega-menu-panel-2" class="mega-menu-dropdown sb-mega-menu" role="region" aria-label="Sustainability menu">
+                                <div class="sb-mega-menu__container sb-mega-menu__container--flat">
+                                        <div class="sb-mega-menu__group sb-mega-menu__group--leaf" role="listitem">
+                                            <a class="sb-mega-menu__group-title" href="/sustainability/emission-target">Emission Target</a>
+
+                                                <div class="sb-mega-menu__group-desc">Overview of Single Buyer’s emission targets and alignment with national sustainability goals.</div>
+                                        </div>
+                                        <div class="sb-mega-menu__group sb-mega-menu__group--leaf" role="listitem">
+                                            <a class="sb-mega-menu__group-title" href="/sustainability/policy">Policy</a>
+
+                                                <div class="sb-mega-menu__group-desc">Key sustainability policies that guide Single Buyer’s environmental and climate commitments.</div>
+                                        </div>
+                                        <div class="sb-mega-menu__group sb-mega-menu__group--leaf" role="listitem">
+                                            <a class="sb-mega-menu__group-title" href="/sustainability/emission">Emission</a>
+
+                                                <div class="sb-mega-menu__group-desc">Information on emissions measurement, reporting approach, and performance.</div>
+                                        </div>
+                                        <div class="sb-mega-menu__group sb-mega-menu__group--leaf" role="listitem">
+                                            <a class="sb-mega-menu__group-title" href="/sustainability/renewable-energy-certificate-(rec)">Renewable Energy Certificate (REC)</a>
+
+                                                <div class="sb-mega-menu__group-desc">Information on Renewable Energy Certificates (RECs) and how organizations can participate.</div>
+                                        </div>
+                                </div>
+                            </div>
+                    </li>
+                    <li class="mega-menu-item ">
+                        <a href="/market" class="mega-menu-title" aria-haspopup="&quot;true&quot;" aria-expanded="false" aria-controls="&quot;mega-menu-panel-3&quot;">
+                            Market
+                            <img src="/assets/images/header/chevron-down-default.svg" class="mega-menu-chevron" alt="" aria-hidden="true">
+                        </a>
+
+                            <div id="mega-menu-panel-3" class="mega-menu-dropdown sb-mega-menu" role="region" aria-label="Market menu">
+                                <div class="sb-mega-menu__container ">
+                                        <div class="sb-mega-menu__group " role="listitem">
+                                            <a class="sb-mega-menu__group-title" href="/market/market-data">Market Info</a>
+
+                                                <div class="sb-mega-menu__items">
+                                                        <a class="sb-mega-menu__item" href="/market/market-data/demand">
+                                                            <div class="sb-mega-menu__item-title">Demand</div>
+                                                                <div class="sb-mega-menu__item-desc">The data and figures relating to the Operational Demand Forecast for Peninsular Malaysia</div>
+                                                        </a>
+                                                        <a class="sb-mega-menu__item" href="/market/market-data/supply">
+                                                            <div class="sb-mega-menu__item-title">Supply</div>
+                                                                <div class="sb-mega-menu__item-desc">Understand the generation capacity available to meet system demand.</div>
+                                                        </a>
+                                                        <a class="sb-mega-menu__item" href="/market/market-data/system-marginal-price">
+                                                            <div class="sb-mega-menu__item-title">System Marginal Price</div>
+                                                                <div class="sb-mega-menu__item-desc">Learn how the System Marginal Price is determined under the NEDA market mechanism.</div>
+                                                        </a>
+                                                </div>
+                                        </div>
+                                            <div class="sb-mega-menu__separator" aria-hidden="true"></div>
+                                        <div class="sb-mega-menu__group " role="listitem">
+                                            <a class="sb-mega-menu__group-title" href="/market/market-operations">Market Participation</a>
+
+                                                <div class="sb-mega-menu__items">
+                                                        <a class="sb-mega-menu__item" href="/market/market-operations/market-rules">
+                                                            <div class="sb-mega-menu__item-title">Market Rules</div>
+                                                                <div class="sb-mega-menu__item-desc">The rules, roles, and governance framework that guide market participation.</div>
+                                                        </a>
+                                                        <a class="sb-mega-menu__item" href="/market/market-operations/programs">
+                                                            <div class="sb-mega-menu__item-title">Programs</div>
+                                                                <div class="sb-mega-menu__item-desc">Information on programmes that enable participation and support market development.</div>
+                                                        </a>
+                                                        <a class="sb-mega-menu__item" href="/market/market-operations/cross-border">
+                                                            <div class="sb-mega-menu__item-title">Cross Border</div>
+                                                                <div class="sb-mega-menu__item-desc">Initiatives that support cross-border electricity trade and regional cooperation.</div>
+                                                        </a>
+                                                </div>
+                                        </div>
+                                </div>
+                            </div>
+                    </li>
+                    <li class="mega-menu-item ">
+                        <a href="/Generation-Info-Tariff" class="mega-menu-title" aria-haspopup="&quot;true&quot;" aria-expanded="false" aria-controls="&quot;mega-menu-panel-4&quot;">
+                            Generation Info &amp; Tariff
+                            <img src="/assets/images/header/chevron-down-default.svg" class="mega-menu-chevron" alt="" aria-hidden="true">
+                        </a>
+
+                            <div id="mega-menu-panel-4" class="mega-menu-dropdown sb-mega-menu" role="region" aria-label="Generation Info &amp; Tariff menu">
+                                <div class="sb-mega-menu__container sb-mega-menu__container--flat">
+                                        <div class="sb-mega-menu__group sb-mega-menu__group--leaf" role="listitem">
+                                            <a class="sb-mega-menu__group-title" href="/Generation-Info-Tariff/generation-info">Generation Info</a>
+
+                                                <div class="sb-mega-menu__group-desc">Information on electricity generation assets and coverage in Malaysia.</div>
+                                        </div>
+                                        <div class="sb-mega-menu__group sb-mega-menu__group--leaf" role="listitem">
+                                            <a class="sb-mega-menu__group-title" href="/Generation-Info-Tariff/generation-tariff">Generation Tariff</a>
+
+                                                <div class="sb-mega-menu__group-desc">Explanation of generation tariff components and how they are applied.</div>
+                                        </div>
+                                        <div class="sb-mega-menu__group sb-mega-menu__group--leaf" role="listitem">
+                                            <a class="sb-mega-menu__group-title" href="/Generation-Info-Tariff/automated-fuel-adjustment-(afa)">Automated Fuel Adjustment (AFA)</a>
+
+                                                <div class="sb-mega-menu__group-desc">Information on AFA and how fuel cost movements influence electricity pricing.</div>
+                                        </div>
+                                </div>
+                            </div>
+                    </li>
+                    <li class="mega-menu-item ">
+                        <a href="/contact-help" class="mega-menu-title" aria-haspopup="&quot;true&quot;" aria-expanded="false" aria-controls="&quot;mega-menu-panel-5&quot;">
+                            Contact &amp; Help
+                            <img src="/assets/images/header/chevron-down-default.svg" class="mega-menu-chevron" alt="" aria-hidden="true">
+                        </a>
+
+                            <div id="mega-menu-panel-5" class="mega-menu-dropdown sb-mega-menu" role="region" aria-label="Contact &amp; Help menu">
+                                <div class="sb-mega-menu__container sb-mega-menu__container--flat">
+                                        <div class="sb-mega-menu__group sb-mega-menu__group--leaf" role="listitem">
+                                            <a class="sb-mega-menu__group-title" href="/contact-help/contact-us">Contact Us</a>
+
+                                                <div class="sb-mega-menu__group-desc">Official contact channels for enquiries and support</div>
+                                        </div>
+                                        <div class="sb-mega-menu__group sb-mega-menu__group--leaf" role="listitem">
+                                            <a class="sb-mega-menu__group-title" href="/contact-help/frequently-asked-question-(faq)">Frequently Asked Question (FAQ)</a>
+
+                                                <div class="sb-mega-menu__group-desc">Answers to frequently asked questions on programmes and market processes.</div>
+                                        </div>
+                                </div>
+                            </div>
+                    </li>
+            </ul>
+        </nav>
+    </div>
+</header>
+</div>
+</section></header>
+    <div class="container-fluid">
+
+    <div class="sb-hero-card sb-hero-card--journey u-brand-rounded sb-hero-card--theme-blue-7" data-slot="card">
+        <figure class="sb-hero-card__content sb-hero-card__content--short" data-slot="card-content">
+            <div class="sb-hero-card__gradient " aria-hidden="true"></div>
+
+            <figcaption class="sb-hero-card__caption">
+                <div class="sb-hero-card__container blue-7">
+                    <img src="/assets/images/general/prism.svg" class="background-card-prism" alt="Prism">
+                    <div class="sb-hero-card__stack">
+                            <nav aria-label="breadcrumb" class="sb-hero-card__breadcrumbs" data-slot="breadcrumb">
+                                <ol class="sb-hero-card__breadcrumb-list" data-slot="breadcrumb-list">
+                                            <li class="sb-hero-card__breadcrumb-item" data-slot="breadcrumb-item">
+                                                    <a href="/home" class="sb-hero-card__breadcrumb-link" data-slot="breadcrumb-link" aria-label="Home">
+                                                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                            <path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"></path>
+                                                            <path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+                                                        </svg>
+                                                    </a>
+                                            </li>
+                                                <li class="sb-hero-card__breadcrumb-separator" data-slot="breadcrumb-separator" role="presentation" aria-hidden="true">
+                                                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                        <path d="m9 18 6-6-6-6"></path>
+                                                    </svg>
+                                                </li>
+                                            <li class="sb-hero-card__breadcrumb-item" data-slot="breadcrumb-item">
+                                                    <a href="/market" class="sb-hero-card__breadcrumb-link" data-slot="breadcrumb-link">Market</a>
+                                            </li>
+                                                <li class="sb-hero-card__breadcrumb-separator" data-slot="breadcrumb-separator" role="presentation" aria-hidden="true">
+                                                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                        <path d="m9 18 6-6-6-6"></path>
+                                                    </svg>
+                                                </li>
+                                            <li class="sb-hero-card__breadcrumb-item" data-slot="breadcrumb-item">
+                                                    <a href="/market/market-data" class="sb-hero-card__breadcrumb-link" data-slot="breadcrumb-link">Market Info</a>
+                                            </li>
+                                                <li class="sb-hero-card__breadcrumb-separator" data-slot="breadcrumb-separator" role="presentation" aria-hidden="true">
+                                                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                        <path d="m9 18 6-6-6-6"></path>
+                                                    </svg>
+                                                </li>
+                                            <li class="sb-hero-card__breadcrumb-item" data-slot="breadcrumb-item">
+                                                    <span data-slot="breadcrumb-page" aria-current="page" class="sb-hero-card__breadcrumb-current">System Marginal Price</span>
+                                            </li>
+                                </ol>
+                            </nav>
+
+                        <div class="sb-hero-card__text">
+                                <h1 class="sb-hero-card__title">
+                                        <span class="sb-hero-card__title-bold">System Marginal Price</span>
+                                </h1>
+
+                                <p class="sb-hero-card__desc">We provide transparent price signals that guide efficient and fair energy market operations</p>
+                        </div>
+                    </div>
+                </div>
+            </figcaption>
+        </figure>
+    </div>
+</div>
+    <main class="container-fluid bg-radial bg-square-fade">
+
+
+
+<section style="" class="flex pt-3 pb-3">
+        <div class=" w-12/12">
+
+
+
+<section style="" class="flex pt-3 pb-3">
+        <div class=" w-12/12">
+
+    <section class="sf-tabs" data-sf-tabs="" id="sf-tabs-charts-72db7e6ec9914ce1b1d85ae843c44598">
+            <div class="sf-tabs__nav" role="tablist" aria-label="Tabs">
+                    <button type="button" class="sf-tabs__tab is-active" id="sf-tabs-charts-72db7e6ec9914ce1b1d85ae843c44598-tab-0" role="tab" aria-selected="true" aria-controls="sf-tabs-charts-72db7e6ec9914ce1b1d85ae843c44598-panel-0" tabindex="0">
+                        Half-Hourly Actual &amp; Forecast SMP
+                    </button>
+                    <button type="button" class="sf-tabs__tab" id="sf-tabs-charts-72db7e6ec9914ce1b1d85ae843c44598-tab-1" role="tab" aria-selected="false" aria-controls="sf-tabs-charts-72db7e6ec9914ce1b1d85ae843c44598-panel-1" tabindex="-1">
+                        SMP for NEM NOVA &amp; Solar ATAP
+                    </button>
+            </div>
+
+        <div class="sf-tabs__panels">
+                <section class="sf-tabs__panel is-active" id="sf-tabs-charts-72db7e6ec9914ce1b1d85ae843c44598-panel-0" role="tabpanel" aria-labelledby="sf-tabs-charts-72db7e6ec9914ce1b1d85ae843c44598-tab-0">
+
+
+
+<section class="sb-chart-widget" data-chart-type="ActualForecastSMP" data-source="Api" data-has-datasource-error="True" data-datasource-error-message="There is no data to be display currently." data-api="/api/v1/smp/actual-forecast?startDate=2023-01-01&amp;endDate=2027-08-01" data-unit="RM/kWh" data-tooltip-unit="" data-series1-label="" data-series2-label="" data-series1-color="" data-series2-color="" data-x-axis-label-text="" data-x-axis-label-color="" data-y-axis-label-text="" data-y-axis-label-color="" data-summary-title="" data-summary-unit="" data-show-markers="False" data-month-label-format="" data-granularity-mode="Hourly" data-y-axis-mode="Value" data-show-datepicker="True" data-show-point-values="False" data-show-info="True" data-show-download="True" data-enable-csv-export="True" data-zoom-pan="no" data-interval="" data-x-tick-days="1" data-y-left-unit-show="True" data-y-left-unit-text="" data-y-right-unit-show="False" data-y-right-unit-text="" data-template="FullWidth" data-has-kpis="false" data-demand-unit="MW" data-price-unit="RM/kWh" data-override-range-limit="False" data-custom-range-months="6" data-smp-overrides="" data-instance-id="db38ff8b-d64f-4f91-a9ad-6b913b8f2aa3">
+
+
+  <header class="sb-chart-widget__header">
+    <h2></h2><h2><strong></strong><strong>Half-Hourly Actual &amp; Forecast SMP</strong><br></h2>
+    <div class="sb-chart-widget__subtitle"></div>
+
+
+    <div class="sb-chart-widget__actions" aria-label="Chart actions">
+          <div class="sb-chart-widget__datepicker" data-datepicker="">
+            <input type="date" value="" data-start-date="" aria-label="Start date" hidden="">
+            <input type="date" value="" data-end-date="" aria-label="End date" hidden="">
+            <button type="button" data-apply-dates="" hidden=""></button>
+            <button type="button" class="sb-chart-widget__datepicker-badge" data-genmix-date-badge="" aria-haspopup="dialog" aria-label="Select date range">
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" style="flex-shrink:0">
+                <rect x="1" y="3" width="14" height="12" rx="2" stroke="#344054" stroke-width="1.4"></rect>
+                <path d="M1 7h14" stroke="#344054" stroke-width="1.4"></path>
+                <path d="M5 1v4M11 1v4" stroke="#344054" stroke-width="1.4" stroke-linecap="round"></path>
+              </svg>
+              <span data-genmix-badge-text="">03 Dec 2026 - 16 Dec 2026</span>
+            </button>
+          </div>
+    </div>
+
+    <div class="sb-chart-widget__dialogs" hidden="">
+
+    </div>
+
+    <a class="sb-chart-widget__cta" href="#" hidden="">
+        <img src="/assets/images/homepage/arrow-right-black.svg" alt="Arrow Icon" class="homepage-middle-btn-icon">
+    </a>
+  </header>
+
+  <div class="sb-chart-widget__body">
+    <div class="sb-chart-widget__canvas">
+        <div class="sb-chart-widget__canvas-header">
+          <div class="sb-chart-widget__date-heading" data-chart-date="" style="visibility: hidden;">Invalid Date</div>
+          <div class="sb-chart-widget__canvas-header-right">
+            <div class="sb-chart-widget__legend" data-legend="">
+      <button type="button" class="sb-chart-legend__item is-disabled" data-legend-key="forecastSMP" data-legend-idx="0" aria-disabled="true" disabled="">
+        <span class="sb-chart-legend__swatch is-dashed" style="--sb-legend-color: #64bc49"></span>
+        <span class="sb-chart-legend__label">Forecast SMP</span>
+      </button>
+    </div>
+            <button type="button" class="sb-chart-widget__icon-btn" data-info="" aria-label="Info"></button>
+            <button type="button" class="sb-chart-widget__icon-btn" data-download="" aria-label="Download"></button>
+          </div>
+        </div>
+        <div class="sb-chart-widget__canvas-area">
+            <div class="sb-chart-widget__plot">
+              <canvas data-timeseries="" style="box-sizing: border-box; touch-action: none; display: block; user-select: none; -webkit-user-drag: none; -webkit-tap-highlight-color: rgba(0, 0, 0, 0); height: 420px; width: 1198px;" width="1198" height="420"></canvas>
+            </div>
+            <aside class="sb-chart-widget__kpis" hidden="">
+              <div data-kpi="primary"></div>
+              <div data-kpi="secondary"></div>
+              <div data-kpi="tertiary"></div>
+            </aside>
+        </div>
+    </div>
+  </div>
+</section>
+
+                </section>
+                <section class="sf-tabs__panel" id="sf-tabs-charts-72db7e6ec9914ce1b1d85ae843c44598-panel-1" role="tabpanel" aria-labelledby="sf-tabs-charts-72db7e6ec9914ce1b1d85ae843c44598-tab-1" hidden="">
+
+
+
+<section class="sb-chart-widget" data-chart-type="AverageMonthlySMP" data-source="Api" data-has-datasource-error="True" data-datasource-error-message="There is no data to be display currently." data-api="/api/v1/smp/average-nova?startDate=2025-01-29&amp;endDate=2026-11-01&amp;ord=desc" data-unit="RM / kWh" data-tooltip-unit="" data-series1-label="" data-series2-label="" data-series1-color="" data-series2-color="" data-x-axis-label-text="" data-x-axis-label-color="" data-y-axis-label-text="" data-y-axis-label-color="" data-summary-title="" data-summary-unit="" data-show-markers="False" data-month-label-format="" data-granularity-mode="Auto" data-y-axis-mode="Value" data-show-datepicker="False" data-show-point-values="False" data-show-info="True" data-show-download="True" data-enable-csv-export="True" data-zoom-pan="no" data-interval="" data-x-tick-days="1" data-y-left-unit-show="True" data-y-left-unit-text="" data-y-right-unit-show="False" data-y-right-unit-text="" data-template="WithSideKPIs" data-has-kpis="false" data-demand-unit="MW" data-price-unit="RM/kWh" data-override-range-limit="False" data-custom-range-months="6" data-smp-overrides="" data-instance-id="db1b682b-dc85-4023-a856-3776e6d8ef9f">
+
+
+  <header class="sb-chart-widget__header">
+    <h2></h2><h2><span style="font-family:open_sanssemibold, Arial, Verdana, sans-serif;"><strong>Monthly Average SMP</strong></span></h2>
+    <div class="sb-chart-widget__subtitle"><h2><br></h2></div>
+
+
+    <div class="sb-chart-widget__actions" aria-label="Chart actions" hidden="">
+          <div class="sb-chart-widget__datepicker" data-datepicker="" hidden="">
+            <input type="date" value="" data-start-date="" aria-label="Start date" hidden="">
+            <input type="date" value="" data-end-date="" aria-label="End date" hidden="">
+            <button type="button" data-apply-dates="" hidden=""></button>
+            <button type="button" class="sb-chart-widget__datepicker-badge" data-genmix-date-badge="" aria-haspopup="dialog" aria-label="Select date range">
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" style="flex-shrink:0">
+                <rect x="1" y="3" width="14" height="12" rx="2" stroke="#344054" stroke-width="1.4"></rect>
+                <path d="M1 7h14" stroke="#344054" stroke-width="1.4"></path>
+                <path d="M5 1v4M11 1v4" stroke="#344054" stroke-width="1.4" stroke-linecap="round"></path>
+              </svg>
+              <span data-genmix-badge-text="">01 Dec 2025 - 01 Nov 2026</span>
+            </button>
+          </div>
+    </div>
+
+    <div class="sb-chart-widget__dialogs" hidden="">
+
+    </div>
+
+    <a class="sb-chart-widget__cta" href="#" hidden="">
+        <img src="/assets/images/homepage/arrow-right-black.svg" alt="Arrow Icon" class="homepage-middle-btn-icon">
+    </a>
+  </header>
+
+  <div class="sb-chart-widget__body">
+    <div class="sb-chart-widget__canvas"><div data-sb-inline-host="" class="sb-chart-inline sb-chart-inline--avg-monthly-smp">
+    <div class="sb-chart-inline__smp-cards">
+      
+    <div class="sb-chart-inline__smp-card" style="--sb-smp-accent:#438CCB">
+      <div class="sb-chart-inline__smp-card-value">0.2382 RM/kWh</div>
+      <div class="sb-chart-inline__smp-card-desc">
+        <span>Net Offset Virtual Aggregation (NOVA) Programme &amp; Solar ATAP</span>
+      </div>
+      <div class="sb-chart-inline__smp-card-meta">Nov 2026</div>
+    </div>
+  
+      <div class="sb-chart-inline__smp-divider"></div>
+      
+    <div class="sb-chart-inline__smp-card" style="--sb-smp-accent:#64BC49">
+      <div class="sb-chart-inline__smp-card-value">0.2421 RM/kWh</div>
+      <div class="sb-chart-inline__smp-card-desc">
+        <span>24 Hour Average SMP</span>
+      </div>
+      <div class="sb-chart-inline__smp-card-meta">Nov 2026</div>
+    </div>
+  
+    </div>
+  </div>
+        <div class="sb-chart-widget__canvas-header">
+          <div class="sb-chart-widget__date-heading" data-chart-date="" style="visibility: hidden;">Invalid Date</div>
+          <div class="sb-chart-widget__canvas-header-right">
+            <div class="sb-chart-widget__legend" data-legend="">
+      <button type="button" class="sb-chart-legend__item" data-legend-key="smp" data-legend-idx="0">
+        <span class="sb-chart-legend__swatch" style="--sb-legend-color: #64BC49"></span>
+        <span class="sb-chart-legend__label">24 hours</span>
+      </button>
+    
+      <button type="button" class="sb-chart-legend__item" data-legend-key="smpNova" data-legend-idx="1">
+        <span class="sb-chart-legend__swatch" style="--sb-legend-color: #438CCB"></span>
+        <span class="sb-chart-legend__label">7 a.m. - 7 p.m.</span>
+      </button>
+    </div>
+            <button type="button" class="sb-chart-widget__icon-btn" data-info="" aria-label="Info"></button>
+            <button type="button" class="sb-chart-widget__icon-btn" data-download="" aria-label="Download"></button>
+          </div>
+        </div>
+        <div class="sb-chart-widget__canvas-area">
+            <div class="sb-chart-widget__plot">
+              <canvas data-timeseries="" height="0" style="display: block; box-sizing: border-box; touch-action: auto; user-select: none; -webkit-user-drag: none; -webkit-tap-highlight-color: rgba(0, 0, 0, 0); height: 0px; width: 0px;" width="0"></canvas>
+            </div>
+            <aside class="sb-chart-widget__kpis" hidden="">
+              <div data-kpi="primary"></div>
+              <div data-kpi="secondary"></div>
+              <div data-kpi="tertiary"></div>
+            </aside>
+        </div>
+          <div class="sb-chart-widget__note sb-rte"><p><strong>Notes:</strong></p><ol><li>The Monthly Average SMP (7a.m. to 7p.m.) shown for January and February 2026 reflects the revised values as recalculated by the Grid System Operator (GSO) based on the recent gas price revision.</li><li>January 2026 Average SMP (7a.m. to 7p.m.) before revision: RM0.1849/kWh ; January 2026 Average SMP (7a.m. to 7p.m.) after revision: RM0.1911/kWh.</li><li>February 2026 Average SMP (7a.m. to 7p.m.) before revision: RM0.1832/kWh ; February 2026 Average SMP (7a.m. to 7p.m.) after revision: RM0.1893/kWh.</li></ol><p>&nbsp;</p></div>
+    </div>
+  </div>
+</section>
+
+                </section>
+        </div>
+    </section>
+</div>
+</section>
+<div class="homepage-middle-section">
+    <div class="homepage-middle-left">
+            <h2 class="homepage-middle-title">
+                More On
+                    <span class="homepage-middle-title-bold">Market Info</span>
+            </h2>
+    </div>
+</div>
+
+
+
+
+<section style="" class="flex pt-3 pb-3">
+        <div class=" w-4/12">
+
+<div class="quick-access-card blue-900">
+        <div class="qa-bg qa-pattern--dot-matrix qa-bg--custom" aria-hidden="true">
+                <img src="/images/default-source/icons/dotted.png?sfvrsn=33d2e939_2" alt="" class="qa-bg__img" aria-hidden="true">
+        </div>
+
+    <div class="quick-access-card-texts">
+      <h3 class="quick-access-card-title">Demand</h3>
+        <p class="quick-access-card-subtitle">View Energy Supply Trends</p>
+    </div>
+
+      <a class="quick-access-card__link-overlay" href="/market/market-data/demand" aria-label="Demand"></a>
+</div>
+</div>
+        <div class=" w-4/12">
+
+<div class="quick-access-card blue-900">
+        <div class="qa-bg qa-pattern--rotated-squares qa-bg--custom" aria-hidden="true">
+                <img src="/images/default-source/icons/rounded-square.png?sfvrsn=20caf3b1_4" alt="" class="qa-bg__img" aria-hidden="true">
+        </div>
+
+    <div class="quick-access-card-texts">
+      <h3 class="quick-access-card-title">Supply</h3>
+        <p class="quick-access-card-subtitle">View Energy Supply Needs</p>
+    </div>
+
+      <a class="quick-access-card__link-overlay" href="/market/market-data/supply" aria-label="Supply"></a>
+</div>
+</div>
+        <div class=" w-4/12">
+        </div>
+</section></div>
+</section></main>
+    <footer>
+<footer class="sb-footer">
+    <img src="/assets/images/homepage/sb-rectangle-footer-100.svg" class="sb-footer-bg" aria-hidden="true" alt="">
+
+    <div class="sb-footer-inner">
+
+
+            <div class="sb-footer-grid ">
+
+                    <div class="sb-footer-logo">
+                        <a href="/">
+                            <img src="/assets/images/homepage/sb-logo-footer.svg" alt="Single Buyer">
+                        </a>
+                    </div>
+
+                    <div class="sb-footer-col">
+                        <a href="/about-single-buyer" class="sb-footer-heading">About Single Buyer</a>
+
+                                <a href="/about-single-buyer/our-team" class="sb-footer-subheading">Our Team</a>
+                                <a href="/about-single-buyer/governance" class="sb-footer-subheading">Governance</a>
+                                <a href="/about-single-buyer/our-journey" class="sb-footer-subheading">Our Journey</a>
+                    </div>
+                    <div class="sb-footer-col">
+                        <a href="/news-media" class="sb-footer-heading">News &amp; Media</a>
+
+                    </div>
+                    <div class="sb-footer-col">
+                        <a href="/sustainability" class="sb-footer-heading">Sustainability</a>
+
+                                <a href="/sustainability/emission-target" class="sb-footer-subheading">Emission Target</a>
+                                <a href="/sustainability/policy" class="sb-footer-subheading">Policy</a>
+                                <a href="/sustainability/emission" class="sb-footer-subheading">Emission</a>
+                                <a href="/sustainability/renewable-energy-certificate-(rec)" class="sb-footer-subheading">Renewable Energy Certificate (REC)</a>
+                    </div>
+                    <div class="sb-footer-col">
+                        <a href="/market" class="sb-footer-heading">Market</a>
+
+                                <a href="/market/market-data" class="sb-footer-subheading">Market Info</a>
+                                <a href="/market/market-operations" class="sb-footer-subheading">Market Participation</a>
+                    </div>
+
+            </div>
+            <div class="sb-footer-grid sb-footer-grid-secondary">
+
+                    <div></div> 
+                    <div class="sb-footer-col">
+                        <a href="/Generation-Info-Tariff" class="sb-footer-heading">Generation Info &amp; Tariff</a>
+
+                                <a href="/Generation-Info-Tariff/generation-info" class="sb-footer-subheading">Generation Info</a>
+                                <a href="/Generation-Info-Tariff/generation-tariff" class="sb-footer-subheading">Generation Tariff</a>
+                                <a href="/Generation-Info-Tariff/automated-fuel-adjustment-(afa)" class="sb-footer-subheading">Automated Fuel Adjustment (AFA)</a>
+                    </div>
+                    <div class="sb-footer-col">
+                        <a href="/contact-help" class="sb-footer-heading">Contact &amp; Help</a>
+
+                                <a href="/contact-help/contact-us" class="sb-footer-subheading">Contact Us</a>
+                                <a href="/contact-help/frequently-asked-question-(faq)" class="sb-footer-subheading">Frequently Asked Question (FAQ)</a>
+                    </div>
+
+                    <div></div>
+                    <div></div>
+            </div>
+
+        <!-- BOTTOM -->
+        <div class="sb-footer-bottom">
+            <span>© 2026 Single Buyer. All rights reserved.</span>
+            <span class="sb-footer-sep">|</span>
+            <a href="/terms-and-conditions">Terms &amp; Conditions</a>
+        </div>
+
+    </div>
+</footer>
+</footer>
+
+    <script src="/assets/scripts/main.js?v=NL1opPxjvtB3XNfX69VbIh7xAknJWJ_3BaFxT5TPLwQ" defer=""></script>
+    
+
+
+
+
+</body></html>
