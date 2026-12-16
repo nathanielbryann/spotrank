@@ -2521,10 +2521,75 @@ def smpmyph():
             pg.close()
         b.close()
 
+
+def smpmyphtwo():
+    """Malaysia SMP API depth and forecast; IEMOP download script, file contents, archive depth, RTD price posts."""
+    import base64
+    os.makedirs("diagnostics/apac/myph", exist_ok=True)
+    def g(url, data=None, ref=None):
+        req = urllib.request.Request(url, data=data, headers={"User-Agent": UA, "Referer": ref or url, "X-Requested-With": "XMLHttpRequest"})
+        with urllib.request.urlopen(req, timeout=120) as r:
+            return r.status, r.headers.get("content-type", ""), r.read()
+    section("Malaysia SMP API")
+    for a, z in (("2010-01-01", "2012-12-31"), ("2015-01-01", "2015-01-03"), ("2019-01-01", "2019-01-02"), ("2022-01-01", "2022-01-02"), ("2026-12-14", "2027-01-31")):
+        try:
+            st_, ct, b = g(f"https://singlebuyer.com.my/api/v1/smp/actual-forecast?startDate={a}&endDate={z}", ref="https://singlebuyer.com.my/market/market-data/system-marginal-price")
+            j = json.loads(b); d = (j.get("data") or j.get("meta", {}).get("data") or {})
+            log(f"- {a}..{z}: HTTP {st_} {len(b)} B; keys {list(j)} meta {str(j.get('meta'))[:300]}")
+            for k, v in (d.items() if isinstance(d, dict) else []):
+                log(f"    {k}: {len(v)} points, first {v[:2]}, last {v[-2:]}")
+        except Exception as e:  # noqa
+            log(f"- {a}: {type(e).__name__} {str(e)[:150]}")
+    section("IEMOP")
+    st_, ct, b = g("https://www.iemop.ph/wp-content/plugins/iemop-market-downloads/public/js/market-downloads-public.js?ver=5.5.3")
+    t = b.decode("utf-8", "replace"); open("diagnostics/apac/myph/iemop_md.js", "w").write(t)
+    log(f"- js {len(t)} chars; download bits: {[t[max(0, m.start() - 200):m.start() + 300] for m in re.finditer('download', t)][:4]}")
+    ajax = "https://www.iemop.ph/wp-admin/admin-ajax.php"
+    for pid, df in ((276300, ""), (276300, "01/01/2022 - 01/31/2022"), (276300, "01/01/2024 - 01/10/2024"), (276300, "11/01/2026 - 12/16/2026")):
+        try:
+            st_, ct, b = g(ajax, urllib.parse.urlencode({"action": "display_filtered_market_data_files", "sort": "asc", "datefilter": df, "page": 1, "post_id": pid}).encode(), ref="https://www.iemop.ph/market-data/load-weighted-average-prices-final/")
+            j = json.loads(b)
+            src = [base64.b64decode(x).decode() for x in j.get("source", [])]
+            log(f"- post {pid} filter {df!r}: count {j.get('count')} keys {list(j)} first {src[:2]} last {src[-1:]}")
+        except Exception as e:  # noqa
+            log(f"- post {pid} {df!r}: {type(e).__name__} {str(e)[:150]}")
+    for u in ("https://www.iemop.ph/wp-content/uploads/downloads/data/finallwap/final_lwap_20261125.csv",
+              "https://www.iemop.ph/wp-content/uploads/downloads/data/finallwap/final_lwap_20220115.csv"):
+        try:
+            st_, ct, b = g(u, ref="https://www.iemop.ph/market-data/load-weighted-average-prices-final/")
+            open("diagnostics/apac/myph/" + u.rsplit("/", 1)[1], "wb").write(b[:200000])
+            log(f"- {u}: HTTP {st_} {ct} {len(b)} B; head {b[:700]!r}")
+        except Exception as e:  # noqa
+            log(f"- {u}: {type(e).__name__} {str(e)[:150]}")
+    # RTD category: find posts for market clearing price / prices and schedules
+    st_, ct, b = g("https://www.iemop.ph/market_data_category/rtd/")
+    t = b.decode("utf-8", "replace")
+    links = sorted(set(re.findall(r'href="(https://www\.iemop\.ph/market-data/[^"]+)"', t)))
+    log(f"- RTD posts: {links}")
+    for u in links:
+        if any(k in u for k in ("market-clearing-price", "prices-and-schedules", "lmp")) and "reserve" not in u:
+            try:
+                st_, ct, h = g(u)
+                h = h.decode("utf-8", "replace")
+                pid = re.findall(r"post_id[\"' :=]+(\d+)|postid[^0-9]{0,10}(\d+)|\?post=(\d+)", h)
+                pid = next((x for t3 in pid for x in t3 if x), None)
+                log(f"  {u}: post {pid}")
+                if pid:
+                    st_, ct, b2 = g(ajax, urllib.parse.urlencode({"action": "display_filtered_market_data_files", "sort": "", "datefilter": "", "page": 1, "post_id": pid}).encode(), ref=u)
+                    j = json.loads(b2); src = [base64.b64decode(x).decode() for x in j.get("source", [])]
+                    log(f"    count {j.get('count')} files {src[:2]}")
+                    if src:
+                        fu = "https://www.iemop.ph/" + src[0].split("/var/www/html/", 1)[1]
+                        st_, ct, b3 = g(fu, ref=u)
+                        open("diagnostics/apac/myph/" + fu.rsplit("/", 1)[1], "wb").write(b3[:300000])
+                        log(f"    {fu}: {ct} {len(b3)} B head {b3[:600]!r}")
+            except Exception as e:  # noqa
+                log(f"  {u}: {type(e).__name__} {str(e)[:150]}")
+
 def main():
     log(f"# APAC source check {datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC")
     which = sys.argv[1] if len(sys.argv) > 1 else "gen"
-    fns = {"gen": (jkm, gen_nem, gen_wem, gen_nz, gen_sg), "prices": (jepx, nem, wem, nz, sg, ecb), "nemscada": (nem_scada,), "wafac": (wa_fac,), "wadpv": (wa_dpv,), "china": (cn_discover, cn_sites), "chinatwo": (cn_explore,), "chinathree": (cn_stategrid,), "jkmmodes": (jkm_modes,), "jpgen": (jp_gen,), "jpgentwo": (jp_gen2,), "jpgenthree": (jp_gen3,), "jpgenfour": (jp_gen4,), "jpgenfive": (jp_gen5,), "jpdebug": (jp_debug,), "jpkansai": (jp_kansai,), "newc": (newc,), "longhist": (longhist,), "longhisttwo": (longhist2,), "fixmonthly": (fixmonthly,), "metidebug": (metidebug,), "india": (india,), "indiatwo": (indiatwo,), "iex": (iex,), "iextest": (iextest,), "iexdebug": (iexdebug,), "gzpec": (gzpec,), "dcc": (dcc,), "mevr": (mevr,), "mevrhtml": (mevrhtml,), "nengapp": (nengapp,), "nengsearch": (nengapp2,), "mysteel": (mysteel,), "mysteelday": (mysteel2,), "krsmp": (krsmp,), "krsmptwo": (krsmp2,), "krhist": (krhist,), "krhisttwo": (krhist2,), "krhistthree": (krhist3,), "krjeju": (krhist4,), "smpmyph": (smpmyph,), "energydc": (energydc,), "toutwo": (tou2,), "edcmap": (edcmap,), "edcusage": (edcusage,), "edcmore": (edcmore,)}[which]
+    fns = {"gen": (jkm, gen_nem, gen_wem, gen_nz, gen_sg), "prices": (jepx, nem, wem, nz, sg, ecb), "nemscada": (nem_scada,), "wafac": (wa_fac,), "wadpv": (wa_dpv,), "china": (cn_discover, cn_sites), "chinatwo": (cn_explore,), "chinathree": (cn_stategrid,), "jkmmodes": (jkm_modes,), "jpgen": (jp_gen,), "jpgentwo": (jp_gen2,), "jpgenthree": (jp_gen3,), "jpgenfour": (jp_gen4,), "jpgenfive": (jp_gen5,), "jpdebug": (jp_debug,), "jpkansai": (jp_kansai,), "newc": (newc,), "longhist": (longhist,), "longhisttwo": (longhist2,), "fixmonthly": (fixmonthly,), "metidebug": (metidebug,), "india": (india,), "indiatwo": (indiatwo,), "iex": (iex,), "iextest": (iextest,), "iexdebug": (iexdebug,), "gzpec": (gzpec,), "dcc": (dcc,), "mevr": (mevr,), "mevrhtml": (mevrhtml,), "nengapp": (nengapp,), "nengsearch": (nengapp2,), "mysteel": (mysteel,), "mysteelday": (mysteel2,), "krsmp": (krsmp,), "krsmptwo": (krsmp2,), "krhist": (krhist,), "krhisttwo": (krhist2,), "krhistthree": (krhist3,), "krjeju": (krhist4,), "smpmyph": (smpmyph,), "phmydepth": (smpmyphtwo,), "energydc": (energydc,), "toutwo": (tou2,), "edcmap": (edcmap,), "edcusage": (edcusage,), "edcmore": (edcmore,)}[which]
     for fn in fns:
         try:
             fn()
