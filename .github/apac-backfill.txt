@@ -1,5 +1,5 @@
-from=2019-01-01
+from=2026-09-01
 to=
-markets=SBMY
+markets=WESM
 gen=
-# run 19: Peninsular Malaysia SMP from 2019
+# run 20: Philippines WESM, all files IEMOP still has online
