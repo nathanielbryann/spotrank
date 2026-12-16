@@ -277,6 +277,11 @@ built the next morning: https://nathanielbryann.github.io/spotrank/apac/ (archiv
   geoBoundaries (URA Master Plan 2014, ODbL); `build_apac_map.py` documents the download.
 - To build an issue by hand: `python scripts/build_apac_issue.py --date 2026-12-02 --pdf`.
 
+
+### South Korea · SMP (KR, KR-JJ)
+
+Korea Power Exchange (KPX) system marginal price, mainland (KR) and Jeju (KR-JJ), hourly (hour ending, Korea time), published in KRW/kWh and stored in KRW/MWh. History from 2022 comes from EPSIS (epsis.kpx.or.kr), using the same table call as the page's own SMP table, one year per call. The daily run reads the last week, plus tomorrow's prices, from the 7-day tables on kpx.or.kr; for days in both, kpx.or.kr wins. The daily value is the simple mean of the 24 hours. KPX's own daily figure is weighted, so it differs slightly. Jeju has had negative hours since its renewable pilot market began in 2024. Korea is not on the map yet. Source: `fetch_kr` in scripts/fetch_apac.py.
+
 ### Asia-Pacific market data
 
 The Market data tab has a **Europe | Asia-Pacific** switch (direct link: `#prices-apac`). The Asia-Pacific view
