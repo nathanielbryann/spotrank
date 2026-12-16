@@ -1,12 +1,13 @@
 {
  "date": "2026-12-15",
- "zones": 24,
- "countries": 8,
+ "zones": 28,
+ "countries": 9,
  "status": {
   "NEMS": "provisional",
-  "SBMY": "forecast"
+  "SBMY": "forecast",
+  "WESM": "interim"
  },
  "pdf": "asia-pacific-spot-price-daily-2026-12-15.pdf",
  "headline": "Most expensive: Singapore at €522/MWh (S$729/MWh). Cheapest: New Zealand's South Island at €5/MWh (NZ$11/MWh).",
- "built": "2026-12-16T22:59+02:00"
+ "built": "2026-12-16T23:03+02:00"
 }
