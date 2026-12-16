@@ -1,5 +1,5 @@
-from=2026-09-01
-to=
+from=2025-01-01
+to=2026-08-31
 markets=WESM
 gen=
-# run 20: Philippines WESM, all files IEMOP still has online
+# run 21: Philippines WESM, any older files still on IEMOP
