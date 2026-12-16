@@ -2450,10 +2450,35 @@ def krhist3():
     open("diagnostics/apac/kr/epsis_2022.txt", "w").write(r)
     log(f"## 2022 land: {len(r)} chars in {__import__('time').time() - t0:.0f}s")
 
+
+def krhist4():
+    """EPSIS Jeju for 2022 and Dec 2026; KPX Jeju daily page candidates."""
+    import urllib.request, urllib.parse, http.cookiejar
+    cj = http.cookiejar.CookieJar(); op = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(cj))
+    ref = "https://epsis.kpx.or.kr/epsisnew/selectEkmaSmpShdChart.do?menuId=040202"
+    def get(url, data=None, r_=ref):
+        req = urllib.request.Request(url, data=data, headers={"User-Agent": UA, "Referer": r_, "X-Requested-With": "XMLHttpRequest"})
+        with op.open(req, timeout=120) as r:
+            return r.read().decode("utf-8", "replace")
+    os.makedirs("diagnostics/apac/kr", exist_ok=True)
+    t = get(ref)
+    i = t.find('id="selKind2"'); log("## around jeju radio: " + repr(t[i - 600:i + 300]))
+    for kind, bd, ed, name in (("jeju", "20220101", "20221231", "jeju_2022"), ("jeju", "20261201", "20261215", "jeju_dec"), ("land", "20261201", "20261215", "land_dec")):
+        get(ref)
+        r = get("https://epsis.kpx.or.kr/epsisnew/selectEkmaSmpShd.ajax", urllib.parse.urlencode({"beginDate": bd, "endDate": ed, "selYear": "", "selMonth": "", "selKind": kind, "locale": ""}).encode())
+        open(f"diagnostics/apac/kr/epsis_{name}.txt", "w").write(r); log(f"## {name}: {len(r)} chars")
+    for u in ("https://new.kpx.or.kr/smpJeju.es?mid=a10606080200&device=pc", "https://new.kpx.or.kr/smpJeju.es?mid=a10606080300&device=pc", "https://new.kpx.or.kr/smpInland.es?mid=a10606080100&device=pc"):
+        try:
+            h = get(u, r_="https://new.kpx.or.kr/")
+            open("diagnostics/apac/kr/kpx_" + re.sub(r"\W", "_", u[23:60]) + ".html", "w").write(h)
+            log(f"## {u}: {len(h)} chars; title {re.findall(r'<title>([^<]*)', h)[:1]}; jeju links {sorted(set(re.findall(r'smp[A-Za-z]*\\.es\\?mid=[a-z0-9]+', h)))}")
+        except Exception as e:  # noqa
+            log(f"## {u}: {type(e).__name__} {str(e)[:100]}")
+
 def main():
     log(f"# APAC source check {datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC")
     which = sys.argv[1] if len(sys.argv) > 1 else "gen"
-    fns = {"gen": (jkm, gen_nem, gen_wem, gen_nz, gen_sg), "prices": (jepx, nem, wem, nz, sg, ecb), "nemscada": (nem_scada,), "wafac": (wa_fac,), "wadpv": (wa_dpv,), "china": (cn_discover, cn_sites), "chinatwo": (cn_explore,), "chinathree": (cn_stategrid,), "jkmmodes": (jkm_modes,), "jpgen": (jp_gen,), "jpgentwo": (jp_gen2,), "jpgenthree": (jp_gen3,), "jpgenfour": (jp_gen4,), "jpgenfive": (jp_gen5,), "jpdebug": (jp_debug,), "jpkansai": (jp_kansai,), "newc": (newc,), "longhist": (longhist,), "longhisttwo": (longhist2,), "fixmonthly": (fixmonthly,), "metidebug": (metidebug,), "india": (india,), "indiatwo": (indiatwo,), "iex": (iex,), "iextest": (iextest,), "iexdebug": (iexdebug,), "gzpec": (gzpec,), "dcc": (dcc,), "mevr": (mevr,), "mevrhtml": (mevrhtml,), "nengapp": (nengapp,), "nengsearch": (nengapp2,), "mysteel": (mysteel,), "mysteelday": (mysteel2,), "krsmp": (krsmp,), "krsmptwo": (krsmp2,), "krhist": (krhist,), "krhisttwo": (krhist2,), "krhistthree": (krhist3,), "energydc": (energydc,), "toutwo": (tou2,), "edcmap": (edcmap,), "edcusage": (edcusage,), "edcmore": (edcmore,)}[which]
+    fns = {"gen": (jkm, gen_nem, gen_wem, gen_nz, gen_sg), "prices": (jepx, nem, wem, nz, sg, ecb), "nemscada": (nem_scada,), "wafac": (wa_fac,), "wadpv": (wa_dpv,), "china": (cn_discover, cn_sites), "chinatwo": (cn_explore,), "chinathree": (cn_stategrid,), "jkmmodes": (jkm_modes,), "jpgen": (jp_gen,), "jpgentwo": (jp_gen2,), "jpgenthree": (jp_gen3,), "jpgenfour": (jp_gen4,), "jpgenfive": (jp_gen5,), "jpdebug": (jp_debug,), "jpkansai": (jp_kansai,), "newc": (newc,), "longhist": (longhist,), "longhisttwo": (longhist2,), "fixmonthly": (fixmonthly,), "metidebug": (metidebug,), "india": (india,), "indiatwo": (indiatwo,), "iex": (iex,), "iextest": (iextest,), "iexdebug": (iexdebug,), "gzpec": (gzpec,), "dcc": (dcc,), "mevr": (mevr,), "mevrhtml": (mevrhtml,), "nengapp": (nengapp,), "nengsearch": (nengapp2,), "mysteel": (mysteel,), "mysteelday": (mysteel2,), "krsmp": (krsmp,), "krsmptwo": (krsmp2,), "krhist": (krhist,), "krhisttwo": (krhist2,), "krhistthree": (krhist3,), "krjeju": (krhist4,), "energydc": (energydc,), "toutwo": (tou2,), "edcmap": (edcmap,), "edcusage": (edcusage,), "edcmore": (edcmore,)}[which]
     for fn in fns:
         try:
             fn()
