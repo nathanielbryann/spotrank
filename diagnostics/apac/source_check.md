@@ -1,4 +1,8 @@
-# APAC source check 2026-12-16 18:47 UTC
-## land: 5651 chars
-## jeju: 5651 chars
-## 2022 land: 979381 chars in 2s
+# APAC source check 2026-12-16 18:48 UTC
+## around jeju radio: '               <option value="1">한자리</option>\r\n\t\t\t\t\t\t                            <option value="2" selected="selected">두자리</option>\r\n\t\t\t\t\t\t                            <option value="3">세자리</option>\r\n\t\t\t\t\t\t                        </select>\r\n\t\t\t\t\t\t                    </span>\r\n\t\t\t\t\t\t                    <span>\r\n\t\t\t\t\t\t                        <label for="selCount">구분</label>\r\n\t\t\t\t\t\t                        <input type="radio" name="selKind" id="selKind1" value="land" onclick="dataSerchAjax()" checked /><label for="selKind1">육지</label>\r\n\t\t\t\t\t\t                        <input type="radio" name="selKind" id="selKind2" value="jeju" onclick="dataSerchAjax()"/><label for="selKind2">제주</label>\r\n\t\t\t\t\t\t                    </span>\r\n\t\t\t\t\t\t                    <span class="btnArea">\r\n\t\t\t\t\t\t                        <button onclick="dataSerchAjax()">조회</button>\r\n\t\t\t\t\t\t                        <button onclick="exc'
+## jeju_2022: 979656 chars
+## jeju_dec: 40468 chars
+## land_dec: 40458 chars
+## https://new.kpx.or.kr/smpJeju.es?mid=a10606080200&device=pc: 75193 chars; title ['제주(하루전시장) &lt; 계통한계가격(SMP) &lt; 전력관련정보 &lt; 부가메뉴 : 전력거래소']; jeju links []
+## https://new.kpx.or.kr/smpJeju.es?mid=a10606080300&device=pc: 75158 chars; title ['월별 &lt; 계통한계가격(SMP) &lt; 전력관련정보 &lt; 부가메뉴 : 전력거래소']; jeju links []
+## https://new.kpx.or.kr/smpInland.es?mid=a10606080100&device=pc: 75090 chars; title ['육지 &lt; 계통한계가격(SMP) &lt; 전력관련정보 &lt; 부가메뉴 : 전력거래소']; jeju links []
