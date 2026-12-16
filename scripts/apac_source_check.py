@@ -2444,10 +2444,11 @@ def krhist3():
     for kind in ("land", "jeju"):
         r = get("https://epsis.kpx.or.kr/epsisnew/selectEkmaSmpShd.ajax", urllib.parse.urlencode({"beginDate": "20261201", "endDate": "20261202", "selYear": "", "selMonth": "", "selKind": kind, "locale": ""}).encode())
         open(f"diagnostics/apac/kr/epsis_{kind}.txt", "w").write(r)
-        log(f"## {kind}: {len(r)} chars; c-values of first row: {re.findall(r'c\\d+ = textFormmat\\(\"([^\"]*)\"', r)[:27]}; push lines: {re.findall(r'gridData.push\\([^)]{0,300}', r)[:2]}")
+        log(f"## {kind}: {len(r)} chars")
     t0 = __import__("time").time()
     r = get("https://epsis.kpx.or.kr/epsisnew/selectEkmaSmpShd.ajax", urllib.parse.urlencode({"beginDate": "20220101", "endDate": "20221231", "selYear": "", "selMonth": "", "selKind": "land", "locale": ""}).encode())
-    log(f"## 2022 land: {len(r)} chars in {__import__('time').time() - t0:.0f}s; rows {r.count('gridData.push')}; last push {re.findall(r'gridData.push\\([^)]{0,300}', r)[-1:]}")
+    open("diagnostics/apac/kr/epsis_2022.txt", "w").write(r)
+    log(f"## 2022 land: {len(r)} chars in {__import__('time').time() - t0:.0f}s")
 
 def main():
     log(f"# APAC source check {datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC")
