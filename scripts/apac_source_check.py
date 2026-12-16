@@ -2586,10 +2586,65 @@ def smpmyphtwo():
             except Exception as e:  # noqa
                 log(f"  {u}: {type(e).__name__} {str(e)[:150]}")
 
+
+def phmore():
+    """IEMOP: original LWAP lag and format; Daily/Monthly Pricing Conditions Report archive depth."""
+    import base64
+    os.makedirs("diagnostics/apac/myph", exist_ok=True)
+    def g(url, data=None, ref=None):
+        req = urllib.request.Request(url, data=data, headers={"User-Agent": UA, "Referer": ref or url, "X-Requested-With": "XMLHttpRequest"})
+        with urllib.request.urlopen(req, timeout=120) as r:
+            return r.status, r.headers.get("content-type", ""), r.read()
+    ajax = "https://www.iemop.ph/wp-admin/admin-ajax.php"
+    def files(page, pid=None, pages=1):
+        st_, ct, h = g(page)
+        h = h.decode("utf-8", "replace")
+        if pid is None:
+            m = re.search(r"post=(\d+)", h) or re.search(r'post_id["\']?\s*[:=]\s*["\']?(\d+)', h)
+            pid = m.group(1) if m else None
+        out = []
+        for pg in range(1, pages + 1):
+            st_, ct, b = g(ajax, urllib.parse.urlencode({"action": "display_filtered_market_data_files", "sort": "", "datefilter": "", "page": pg, "post_id": pid}).encode(), ref=page)
+            j = json.loads(b)
+            out += [base64.b64decode(x).decode() for x in j.get("source", [])]
+            cnt = j.get("count")
+        return pid, cnt, out, h
+    section("LWAP original")
+    pid, cnt, src, _ = files("https://www.iemop.ph/market-data/load-weighted-average-prices-original/")
+    log(f"- post {pid} count {cnt} newest {src[:3]} oldest-on-page {src[-1:]}")
+    if src:
+        fu = "https://www.iemop.ph/" + src[0].split("/var/www/html/", 1)[1]
+        st_, ct, b = g(fu); open("diagnostics/apac/myph/" + fu.rsplit("/", 1)[1], "wb").write(b[:300000])
+        log(f"- {fu}: {len(b)} B head {b[:500]!r}")
+    section("Report pages")
+    st_, ct, h = g("https://www.iemop.ph/the-market/market-reports/")
+    h = h.decode("utf-8", "replace")
+    links = sorted(set(re.findall(r'href="(https://www\.iemop\.ph/[^"]*(?:pricing|summary|highlights)[^"]*)"', h, re.I)))
+    log(f"- links: {links}")
+    for u in links:
+        if "pricing" not in u.lower():
+            continue
+        try:
+            pid, cnt, src, hh = files(u)
+            log(f"- {u}: post {pid} count {cnt} newest {src[:2]} oldest-on-page {src[-1:]}")
+            txt = re.sub(r"<[^>]+>", " ", hh); txt = re.sub(r"\s+", " ", txt)
+            i = txt.lower().find("pricing"); log("   text: " + txt[i:i + 600])
+            if src and cnt:
+                # last page = oldest
+                last = (int(cnt) + 24) // 25
+                st_, ct, b = g(ajax, urllib.parse.urlencode({"action": "display_filtered_market_data_files", "sort": "", "datefilter": "", "page": last, "post_id": pid}).encode(), ref=u)
+                old = [base64.b64decode(x).decode() for x in json.loads(b).get("source", [])]
+                log(f"   page {last} (oldest): {old[-3:]}")
+                fu = "https://www.iemop.ph/" + src[0].split("/var/www/html/", 1)[1]
+                st_, ct, b = g(fu); open("diagnostics/apac/myph/rep_" + fu.rsplit("/", 1)[1], "wb").write(b)
+                log(f"   newest file {fu}: {ct} {len(b)} B")
+        except Exception as e:  # noqa
+            log(f"- {u}: {type(e).__name__} {str(e)[:150]}")
+
 def main():
     log(f"# APAC source check {datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC")
     which = sys.argv[1] if len(sys.argv) > 1 else "gen"
-    fns = {"gen": (jkm, gen_nem, gen_wem, gen_nz, gen_sg), "prices": (jepx, nem, wem, nz, sg, ecb), "nemscada": (nem_scada,), "wafac": (wa_fac,), "wadpv": (wa_dpv,), "china": (cn_discover, cn_sites), "chinatwo": (cn_explore,), "chinathree": (cn_stategrid,), "jkmmodes": (jkm_modes,), "jpgen": (jp_gen,), "jpgentwo": (jp_gen2,), "jpgenthree": (jp_gen3,), "jpgenfour": (jp_gen4,), "jpgenfive": (jp_gen5,), "jpdebug": (jp_debug,), "jpkansai": (jp_kansai,), "newc": (newc,), "longhist": (longhist,), "longhisttwo": (longhist2,), "fixmonthly": (fixmonthly,), "metidebug": (metidebug,), "india": (india,), "indiatwo": (indiatwo,), "iex": (iex,), "iextest": (iextest,), "iexdebug": (iexdebug,), "gzpec": (gzpec,), "dcc": (dcc,), "mevr": (mevr,), "mevrhtml": (mevrhtml,), "nengapp": (nengapp,), "nengsearch": (nengapp2,), "mysteel": (mysteel,), "mysteelday": (mysteel2,), "krsmp": (krsmp,), "krsmptwo": (krsmp2,), "krhist": (krhist,), "krhisttwo": (krhist2,), "krhistthree": (krhist3,), "krjeju": (krhist4,), "smpmyph": (smpmyph,), "phmydepth": (smpmyphtwo,), "energydc": (energydc,), "toutwo": (tou2,), "edcmap": (edcmap,), "edcusage": (edcusage,), "edcmore": (edcmore,)}[which]
+    fns = {"gen": (jkm, gen_nem, gen_wem, gen_nz, gen_sg), "prices": (jepx, nem, wem, nz, sg, ecb), "nemscada": (nem_scada,), "wafac": (wa_fac,), "wadpv": (wa_dpv,), "china": (cn_discover, cn_sites), "chinatwo": (cn_explore,), "chinathree": (cn_stategrid,), "jkmmodes": (jkm_modes,), "jpgen": (jp_gen,), "jpgentwo": (jp_gen2,), "jpgenthree": (jp_gen3,), "jpgenfour": (jp_gen4,), "jpgenfive": (jp_gen5,), "jpdebug": (jp_debug,), "jpkansai": (jp_kansai,), "newc": (newc,), "longhist": (longhist,), "longhisttwo": (longhist2,), "fixmonthly": (fixmonthly,), "metidebug": (metidebug,), "india": (india,), "indiatwo": (indiatwo,), "iex": (iex,), "iextest": (iextest,), "iexdebug": (iexdebug,), "gzpec": (gzpec,), "dcc": (dcc,), "mevr": (mevr,), "mevrhtml": (mevrhtml,), "nengapp": (nengapp,), "nengsearch": (nengapp2,), "mysteel": (mysteel,), "mysteelday": (mysteel2,), "krsmp": (krsmp,), "krsmptwo": (krsmp2,), "krhist": (krhist,), "krhisttwo": (krhist2,), "krhistthree": (krhist3,), "krjeju": (krhist4,), "smpmyph": (smpmyph,), "phmydepth": (smpmyphtwo,), "phreports": (phmore,), "energydc": (energydc,), "toutwo": (tou2,), "edcmap": (edcmap,), "edcusage": (edcusage,), "edcmore": (edcmore,)}[which]
     for fn in fns:
         try:
             fn()
