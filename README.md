@@ -282,6 +282,15 @@ built the next morning: https://nathanielbryann.github.io/spotrank/apac/ (archiv
 
 Korea Power Exchange (KPX) system marginal price, mainland (KR) and Jeju (KR-JJ), hourly (hour ending, Korea time), published in KRW/kWh and stored in KRW/MWh. History from 2022 comes from EPSIS (epsis.kpx.or.kr), using the same table call as the page's own SMP table, one year per call. The daily run reads the last week, plus tomorrow's prices, from the 7-day tables on kpx.or.kr; for days in both, kpx.or.kr wins. The daily value is the simple mean of the 24 hours. KPX's own daily figure is weighted, so it differs slightly. Jeju has had negative hours since its renewable pilot market began in 2024. Korea is not on the map yet. Source: `fetch_kr` in scripts/fetch_apac.py.
 
+
+### Malaysia · SMP (MY)
+
+Single Buyer's system marginal price (SMP) for Peninsular Malaysia, half-hourly, published in RM/kWh and stored in RM/MWh, from 1 January 2019. It comes from the JSON feed behind Single Buyer's SMP chart (`/api/v1/smp/actual-forecast`). The actual SMP is published late, around a month at a time. Until then a day carries Single Buyer's forecast SMP and is flagged `forecast` (status `SBMY`); the actual replaces it when it is published. The page's Prices table and the daily issue note forecast days. Sabah and Sarawak are not covered. Source: `fetch_my` in scripts/fetch_apac.py.
+
+### Philippines · WESM (PH-LUZ, PH-VIS, PH-MIN, PH-SYS)
+
+IEMOP's load-weighted average price (LWAP) for Luzon, Visayas, Mindanao and the whole system, at 5-minute intervals (288 a day, Philippine time), in PHP/MWh. Each day comes from IEMOP's daily CSV: the original LWAP, posted the same day, is flagged `interim` (status `WESM`) until the final LWAP, posted about three weeks later, replaces it. IEMOP only lists the last few months, but the files go back to 17 February 2026, so that is where the history starts. Before that, IEMOP's Daily Pricing Conditions Reports (zip files from June 2025) are the only daily source; they are not used yet. Source: `fetch_ph` in scripts/fetch_apac.py.
+
 ### Asia-Pacific market data
 
 The Market data tab has a **Europe | Asia-Pacific** switch (direct link: `#prices-apac`). The Asia-Pacific view
