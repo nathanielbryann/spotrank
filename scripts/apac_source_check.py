@@ -2741,10 +2741,55 @@ def dpcr2():
         jl = lst(last)
         log(f"- last page {last}: files {str(jl.get('files'))[:900]}")
 
+
+def dpcr3():
+    """IEMOP daily pricing report: the oldest listed, the download URL, and what the zip holds."""
+    import zipfile
+    from playwright.sync_api import sync_playwright
+    os.makedirs("diagnostics/apac/myph", exist_ok=True)
+    ajax = "https://www.iemop.ph/wp-admin/admin-ajax.php"
+    page = "https://www.iemop.ph/market-reports/daily-pricing-conditions-report/"
+    def g(url, data=None, ref=page):
+        req = urllib.request.Request(url, data=data, headers={"User-Agent": UA, "Referer": ref, "X-Requested-With": "XMLHttpRequest"})
+        with urllib.request.urlopen(req, timeout=120) as r:
+            return r.status, r.headers.get("content-type", ""), r.read()
+    for pg in (56, 57, 60, 113):
+        try:
+            j = json.loads(g(ajax, urllib.parse.urlencode({"action": "display_filtered_market_reports_files", "sort": "", "datefilter": "", "page": pg, "post_id": 23320}).encode())[2])
+            log(f"- page {pg}: {[f.get('filename') + ' ' + f.get('published_date', '') for f in j.get('files') or []]}")
+        except Exception as e:  # noqa
+            log(f"- page {pg}: {e}")
+    with sync_playwright() as p:
+        b = p.chromium.launch(channel="chrome", headless=True)
+        ctx = b.new_context(user_agent=UA, accept_downloads=True)
+        pgx = ctx.new_page()
+        reqs = []
+        pgx.on("request", lambda r: reqs.append((r.method, r.url, r.post_data)) if "ajax" in r.url or "download" in r.url.lower() or r.url.endswith(".zip") else None)
+        pgx.goto(page, wait_until="networkidle", timeout=90000)
+        pgx.wait_for_timeout(3000)
+        hrefs = pgx.eval_on_selector_all("a", "els => els.map(e => [e.textContent.trim().slice(0,40), e.getAttribute('href'), e.getAttribute('onclick'), e.className])")
+        log("- anchors with DPCR or download: " + str([h for h in hrefs if 'DPCR' in (h[0] or '') or 'download' in str(h).lower()][:8]))
+        try:
+            with pgx.expect_download(timeout=60000) as dl:
+                pgx.locator("text=DPCR_").first.click()
+            d = dl.value
+            path = "diagnostics/apac/myph/" + d.suggested_filename
+            d.save_as(path)
+            log(f"- downloaded {d.url} -> {path}")
+            with zipfile.ZipFile(path) as z:
+                log("- zip holds: " + str([(i.filename, i.file_size) for i in z.infolist()]))
+                for i in z.infolist():
+                    if i.filename.lower().endswith((".csv", ".txt")):
+                        log(f"  {i.filename}: {z.read(i)[:800]!r}")
+        except Exception as e:  # noqa
+            log(f"- download: {type(e).__name__} {str(e)[:200]}")
+        log("- requests: " + str(reqs[-6:]))
+        b.close()
+
 def main():
     log(f"# APAC source check {datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC")
     which = sys.argv[1] if len(sys.argv) > 1 else "gen"
-    fns = {"gen": (jkm, gen_nem, gen_wem, gen_nz, gen_sg), "prices": (jepx, nem, wem, nz, sg, ecb), "nemscada": (nem_scada,), "wafac": (wa_fac,), "wadpv": (wa_dpv,), "china": (cn_discover, cn_sites), "chinatwo": (cn_explore,), "chinathree": (cn_stategrid,), "jkmmodes": (jkm_modes,), "jpgen": (jp_gen,), "jpgentwo": (jp_gen2,), "jpgenthree": (jp_gen3,), "jpgenfour": (jp_gen4,), "jpgenfive": (jp_gen5,), "jpdebug": (jp_debug,), "jpkansai": (jp_kansai,), "newc": (newc,), "longhist": (longhist,), "longhisttwo": (longhist2,), "fixmonthly": (fixmonthly,), "metidebug": (metidebug,), "india": (india,), "indiatwo": (indiatwo,), "iex": (iex,), "iextest": (iextest,), "iexdebug": (iexdebug,), "gzpec": (gzpec,), "dcc": (dcc,), "mevr": (mevr,), "mevrhtml": (mevrhtml,), "nengapp": (nengapp,), "nengsearch": (nengapp2,), "mysteel": (mysteel,), "mysteelday": (mysteel2,), "krsmp": (krsmp,), "krsmptwo": (krsmp2,), "krhist": (krhist,), "krhisttwo": (krhist2,), "krhistthree": (krhist3,), "krjeju": (krhist4,), "smpmyph": (smpmyph,), "phmydepth": (smpmyphtwo,), "phreports": (phmore,), "phrepbrowser": (phrep,), "dpcrdepth": (dpcr,), "dpcrlist": (dpcr2,), "energydc": (energydc,), "toutwo": (tou2,), "edcmap": (edcmap,), "edcusage": (edcusage,), "edcmore": (edcmore,)}[which]
+    fns = {"gen": (jkm, gen_nem, gen_wem, gen_nz, gen_sg), "prices": (jepx, nem, wem, nz, sg, ecb), "nemscada": (nem_scada,), "wafac": (wa_fac,), "wadpv": (wa_dpv,), "china": (cn_discover, cn_sites), "chinatwo": (cn_explore,), "chinathree": (cn_stategrid,), "jkmmodes": (jkm_modes,), "jpgen": (jp_gen,), "jpgentwo": (jp_gen2,), "jpgenthree": (jp_gen3,), "jpgenfour": (jp_gen4,), "jpgenfive": (jp_gen5,), "jpdebug": (jp_debug,), "jpkansai": (jp_kansai,), "newc": (newc,), "longhist": (longhist,), "longhisttwo": (longhist2,), "fixmonthly": (fixmonthly,), "metidebug": (metidebug,), "india": (india,), "indiatwo": (indiatwo,), "iex": (iex,), "iextest": (iextest,), "iexdebug": (iexdebug,), "gzpec": (gzpec,), "dcc": (dcc,), "mevr": (mevr,), "mevrhtml": (mevrhtml,), "nengapp": (nengapp,), "nengsearch": (nengapp2,), "mysteel": (mysteel,), "mysteelday": (mysteel2,), "krsmp": (krsmp,), "krsmptwo": (krsmp2,), "krhist": (krhist,), "krhisttwo": (krhist2,), "krhistthree": (krhist3,), "krjeju": (krhist4,), "smpmyph": (smpmyph,), "phmydepth": (smpmyphtwo,), "phreports": (phmore,), "phrepbrowser": (phrep,), "dpcrdepth": (dpcr,), "dpcrlist": (dpcr2,), "dpcrfile": (dpcr3,), "energydc": (energydc,), "toutwo": (tou2,), "edcmap": (edcmap,), "edcusage": (edcusage,), "edcmore": (edcmore,)}[which]
     for fn in fns:
         try:
             fn()
