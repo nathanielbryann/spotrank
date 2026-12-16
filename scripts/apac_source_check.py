@@ -2718,10 +2718,33 @@ def dpcr():
             except Exception as e:  # noqa
                 log(f"- {sort}: {type(e).__name__} {str(e)[:120]}; raw {t[:400]!r}")
 
+
+def dpcr2():
+    """IEMOP reports listing: the browser's exact call, its last page, and one old and one new report."""
+    os.makedirs("diagnostics/apac/myph", exist_ok=True)
+    def g(url, data=None, ref=None):
+        req = urllib.request.Request(url, data=data, headers={"User-Agent": UA, "Referer": ref or url, "X-Requested-With": "XMLHttpRequest"})
+        with urllib.request.urlopen(req, timeout=120) as r:
+            return r.status, r.headers.get("content-type", ""), r.read()
+    ajax = "https://www.iemop.ph/wp-admin/admin-ajax.php"
+    page = "https://www.iemop.ph/market-reports/daily-pricing-conditions-report/"
+    g(page)
+    def lst(pg):
+        st_, ct, b = g(ajax, urllib.parse.urlencode({"action": "display_filtered_market_reports_files", "sort": "", "datefilter": "", "page": pg, "post_id": 23320}).encode(), ref=page)
+        return json.loads(b)
+    j = lst(1)
+    log(f"- page 1: count {j.get('count')} options {str(j.get('options'))[:300]} files {str(j.get('files'))[:700]}")
+    n = int(j.get("count") or 0)
+    if n:
+        per = max(1, len(j.get("files") or []) or 25)
+        last = (n + per - 1) // per
+        jl = lst(last)
+        log(f"- last page {last}: files {str(jl.get('files'))[:900]}")
+
 def main():
     log(f"# APAC source check {datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC")
     which = sys.argv[1] if len(sys.argv) > 1 else "gen"
-    fns = {"gen": (jkm, gen_nem, gen_wem, gen_nz, gen_sg), "prices": (jepx, nem, wem, nz, sg, ecb), "nemscada": (nem_scada,), "wafac": (wa_fac,), "wadpv": (wa_dpv,), "china": (cn_discover, cn_sites), "chinatwo": (cn_explore,), "chinathree": (cn_stategrid,), "jkmmodes": (jkm_modes,), "jpgen": (jp_gen,), "jpgentwo": (jp_gen2,), "jpgenthree": (jp_gen3,), "jpgenfour": (jp_gen4,), "jpgenfive": (jp_gen5,), "jpdebug": (jp_debug,), "jpkansai": (jp_kansai,), "newc": (newc,), "longhist": (longhist,), "longhisttwo": (longhist2,), "fixmonthly": (fixmonthly,), "metidebug": (metidebug,), "india": (india,), "indiatwo": (indiatwo,), "iex": (iex,), "iextest": (iextest,), "iexdebug": (iexdebug,), "gzpec": (gzpec,), "dcc": (dcc,), "mevr": (mevr,), "mevrhtml": (mevrhtml,), "nengapp": (nengapp,), "nengsearch": (nengapp2,), "mysteel": (mysteel,), "mysteelday": (mysteel2,), "krsmp": (krsmp,), "krsmptwo": (krsmp2,), "krhist": (krhist,), "krhisttwo": (krhist2,), "krhistthree": (krhist3,), "krjeju": (krhist4,), "smpmyph": (smpmyph,), "phmydepth": (smpmyphtwo,), "phreports": (phmore,), "phrepbrowser": (phrep,), "dpcrdepth": (dpcr,), "energydc": (energydc,), "toutwo": (tou2,), "edcmap": (edcmap,), "edcusage": (edcusage,), "edcmore": (edcmore,)}[which]
+    fns = {"gen": (jkm, gen_nem, gen_wem, gen_nz, gen_sg), "prices": (jepx, nem, wem, nz, sg, ecb), "nemscada": (nem_scada,), "wafac": (wa_fac,), "wadpv": (wa_dpv,), "china": (cn_discover, cn_sites), "chinatwo": (cn_explore,), "chinathree": (cn_stategrid,), "jkmmodes": (jkm_modes,), "jpgen": (jp_gen,), "jpgentwo": (jp_gen2,), "jpgenthree": (jp_gen3,), "jpgenfour": (jp_gen4,), "jpgenfive": (jp_gen5,), "jpdebug": (jp_debug,), "jpkansai": (jp_kansai,), "newc": (newc,), "longhist": (longhist,), "longhisttwo": (longhist2,), "fixmonthly": (fixmonthly,), "metidebug": (metidebug,), "india": (india,), "indiatwo": (indiatwo,), "iex": (iex,), "iextest": (iextest,), "iexdebug": (iexdebug,), "gzpec": (gzpec,), "dcc": (dcc,), "mevr": (mevr,), "mevrhtml": (mevrhtml,), "nengapp": (nengapp,), "nengsearch": (nengapp2,), "mysteel": (mysteel,), "mysteelday": (mysteel2,), "krsmp": (krsmp,), "krsmptwo": (krsmp2,), "krhist": (krhist,), "krhisttwo": (krhist2,), "krhistthree": (krhist3,), "krjeju": (krhist4,), "smpmyph": (smpmyph,), "phmydepth": (smpmyphtwo,), "phreports": (phmore,), "phrepbrowser": (phrep,), "dpcrdepth": (dpcr,), "dpcrlist": (dpcr2,), "energydc": (energydc,), "toutwo": (tou2,), "edcmap": (edcmap,), "edcusage": (edcusage,), "edcmore": (edcmore,)}[which]
     for fn in fns:
         try:
             fn()
