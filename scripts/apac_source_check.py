@@ -2384,10 +2384,31 @@ def krsmp2():
         for m in list(re.finditer(re.escape(fn), t))[:3]:
             log(f"## epsis {fn}: {t[m.start():m.start() + 400]!r}")
 
+
+def krhist():
+    """EPSIS hourly SMP: how a year's data is loaded (the page's own form), mainland and Jeju; KPX Jeju page."""
+    import urllib.request, urllib.parse, http.cookiejar
+    cj = http.cookiejar.CookieJar(); op = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(cj))
+    def get(url, data=None):
+        req = urllib.request.Request(url, data=data, headers={"User-Agent": UA, "Referer": "https://epsis.kpx.or.kr/epsisnew/selectEkmaSmpShdChart.do?menuId=040202"})
+        with op.open(req, timeout=60) as r:
+            return r.status, r.read().decode("utf-8", "replace")
+    st_, t = get("https://epsis.kpx.or.kr/epsisnew/selectEkmaSmpShdChart.do?menuId=040202")
+    for m in re.finditer(r"<form[^>]*>", t):
+        log(f"form: {m.group(0)[:300]}")
+    for m in re.finditer(r"<select[^>]*(?:name|id)=[\"']([^\"']+)[\"'][^>]*>(.*?)</select>", t, re.S):
+        log(f"select {m.group(1)}: {re.findall(r'value=[\"\']([^\"\']*)', m.group(2))[:12]}")
+    for kw in ("gridData", "chartData", "dataList", "var data", "selectEkmaSmpShd", ".ajax", "submit()", "rMateGrid", "setData"):
+        for m in list(re.finditer(re.escape(kw), t))[:2]:
+            log(f"## {kw}: {t[max(m.start() - 100, 0):m.start() + 500]!r}")
+    st_, t = get("https://new.kpx.or.kr/smpInland.es?mid=a10606080100&device=pc")
+    for m in re.finditer(r'href="([^"]*smp[^"]*)"', t):
+        log(f"KPX smp link: {m.group(1)}")
+
 def main():
     log(f"# APAC source check {datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC")
     which = sys.argv[1] if len(sys.argv) > 1 else "gen"
-    fns = {"gen": (jkm, gen_nem, gen_wem, gen_nz, gen_sg), "prices": (jepx, nem, wem, nz, sg, ecb), "nemscada": (nem_scada,), "wafac": (wa_fac,), "wadpv": (wa_dpv,), "china": (cn_discover, cn_sites), "chinatwo": (cn_explore,), "chinathree": (cn_stategrid,), "jkmmodes": (jkm_modes,), "jpgen": (jp_gen,), "jpgentwo": (jp_gen2,), "jpgenthree": (jp_gen3,), "jpgenfour": (jp_gen4,), "jpgenfive": (jp_gen5,), "jpdebug": (jp_debug,), "jpkansai": (jp_kansai,), "newc": (newc,), "longhist": (longhist,), "longhisttwo": (longhist2,), "fixmonthly": (fixmonthly,), "metidebug": (metidebug,), "india": (india,), "indiatwo": (indiatwo,), "iex": (iex,), "iextest": (iextest,), "iexdebug": (iexdebug,), "gzpec": (gzpec,), "dcc": (dcc,), "mevr": (mevr,), "mevrhtml": (mevrhtml,), "nengapp": (nengapp,), "nengsearch": (nengapp2,), "mysteel": (mysteel,), "mysteelday": (mysteel2,), "krsmp": (krsmp,), "krsmptwo": (krsmp2,), "energydc": (energydc,), "toutwo": (tou2,), "edcmap": (edcmap,), "edcusage": (edcusage,), "edcmore": (edcmore,)}[which]
+    fns = {"gen": (jkm, gen_nem, gen_wem, gen_nz, gen_sg), "prices": (jepx, nem, wem, nz, sg, ecb), "nemscada": (nem_scada,), "wafac": (wa_fac,), "wadpv": (wa_dpv,), "china": (cn_discover, cn_sites), "chinatwo": (cn_explore,), "chinathree": (cn_stategrid,), "jkmmodes": (jkm_modes,), "jpgen": (jp_gen,), "jpgentwo": (jp_gen2,), "jpgenthree": (jp_gen3,), "jpgenfour": (jp_gen4,), "jpgenfive": (jp_gen5,), "jpdebug": (jp_debug,), "jpkansai": (jp_kansai,), "newc": (newc,), "longhist": (longhist,), "longhisttwo": (longhist2,), "fixmonthly": (fixmonthly,), "metidebug": (metidebug,), "india": (india,), "indiatwo": (indiatwo,), "iex": (iex,), "iextest": (iextest,), "iexdebug": (iexdebug,), "gzpec": (gzpec,), "dcc": (dcc,), "mevr": (mevr,), "mevrhtml": (mevrhtml,), "nengapp": (nengapp,), "nengsearch": (nengapp2,), "mysteel": (mysteel,), "mysteelday": (mysteel2,), "krsmp": (krsmp,), "krsmptwo": (krsmp2,), "krhist": (krhist,), "energydc": (energydc,), "toutwo": (tou2,), "edcmap": (edcmap,), "edcusage": (edcusage,), "edcmore": (edcmore,)}[which]
     for fn in fns:
         try:
             fn()
