@@ -172,7 +172,7 @@
       if (S.preset === 'custom' && S.from && S.to && S.from >= d.first && S.to <= d.last && S.from <= S.to) { /* keep */ }
       else { if (S.preset === 'custom') S.preset = '90d'; [S.from, S.to] = range(S.preset); }
     }
-    $('#ap-sub').textContent = 'Daily spot prices from JEPX, AEMO, the Electricity Authority (New Zealand), EMC (Singapore), IEX (India, from April 2022) and the Guangdong Power Exchange (China, day-ahead daily averages from 2024 via MEVR) KPX (South Korea, hourly SMP from 2022), Single Buyer (Peninsular Malaysia, half-hourly SMP from 2019) and IEMOP (Philippines, 5-minute load-weighted prices, from September 2026), ' + fmtShortDay(d.first) + ' to ' + fmtShortDay(d.last) +
+    $('#ap-sub').textContent = 'Daily spot prices from JEPX, AEMO, the Electricity Authority (New Zealand), EMC (Singapore), IEX (India, from April 2022) and the Guangdong Power Exchange (China, day-ahead daily averages from 2024 via MEVR), KPX (South Korea, hourly SMP from 2022), Single Buyer (Peninsular Malaysia, half-hourly SMP from 2019) and IEMOP (Philippines, 5-minute load-weighted prices, from February 2026), ' + fmtShortDay(d.first) + ' to ' + fmtShortDay(d.last) +
       '. Each market\'s own local day; euro at the ECB rate of each day. The period applies to every tab.';
     document.querySelectorAll('[data-ap-unit]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.apUnit === S.unit)));
     $('#ap-presets').innerHTML = PRE.map(([k, l]) => `<button type="button" data-ap-preset="${k}" aria-pressed="${S.preset === k}">${l}</button>`).join('');
@@ -279,7 +279,7 @@
       if (st.WESM === 'interim') { ph++; if (day > phLast) phLast = day; }
     }
     const bits = [];
-    if (my) bits.push(`Malaysia: ${my} day${my > 1 ? 's' : ''} up to ${fmtShortDay(myLast)} use Single Buyer's forecast SMP until the actual is published`);
+    if (my) bits.push(`Malaysia: ${my} day${my > 1 ? 's' : ''} up to ${fmtShortDay(myLast)} use Single Buyer's forecast SMP until the actual is published (about a month at a time)`);
     if (ph) bits.push(`Philippines: ${ph} day${ph > 1 ? 's' : ''} up to ${fmtShortDay(phLast)} use IEMOP's original (interim) prices until the final ones, about three weeks later`);
     return bits.length ? ' ' + bits.join('. ') + '.' : '';
   }
@@ -405,7 +405,7 @@
     for (let i = a; i <= b; i++) { const e = d.extra[d.dates[i]]; if (e && e.SG_tpc !== undefined) { sgDays++; if (e.SG_tpc > 0) { tpcDays++; tpcPeriods += e.SG_tpc; } } }
     const top = rows.slice().sort((p, q) => q.share - p.share)[0];
     body.innerHTML = `
-      <section class="panel"><div class="lb-head"><div><h2 style="margin-bottom:4px">Negative prices</h2><p class="ph-sub">Share of each day's intervals with a price below zero (5 minutes in the NEM, 15 in India, 5 in the Philippines, hourly in Guangdong and Korea, 30 minutes elsewhere). Pick up to six zones for the chart.</p></div>
+      <section class="panel"><div class="lb-head"><div><h2 style="margin-bottom:4px">Negative prices</h2><p class="ph-sub">Share of each day's intervals with a price below zero (5 minutes in the NEM and the Philippines, 15 in India, hourly in Guangdong and Korea, 30 minutes elsewhere). Pick up to six zones for the chart.</p></div>
         <button class="btn dl" type="button" data-dl="ap_neg">Download CSV</button></div>
         <p class="mo-sum">${top && top.share > 0 ? `Most often negative in this period: <b>${esc(nameOf(top.z))}</b>, in ${(top.share * 100).toFixed(1)}% of its intervals, on ${top.negDays} of ${top.n} days.` : 'No negative prices in this period.'}</p>
         <div class="chart-wrap" id="ap-neg-chart"></div>
@@ -453,7 +453,7 @@
         <p class="mo-sum">${hiRows.length ? `Highest <b>${fmtV(hiRows[0].z, hiRows[0].v, unit)}</b>${all ? ' (' + esc(nameOf(hiRows[0].z)) + ')' : ''} on ${esc(fmtShortDay(hiRows[0].d))}; lowest <b>${fmtV(loRows[0].z, loRows[0].v, unit)}</b>${all ? ' (' + esc(nameOf(loRows[0].z)) + ')' : ''} on ${esc(fmtShortDay(loRows[0].d))}.` : 'No prices for this choice.'}</p>
         <div class="rc-grid"><div><h3 class="ph-h3">Highest</h3><div class="tbl-scroll">${tbl(hiRows)}</div></div><div><h3 class="ph-h3">Lowest</h3><div class="tbl-scroll">${tbl(loRows)}</div></div></div>
         ${hiRows.length > 10 ? `<button class="btn" type="button" data-ap-more style="margin-top:12px">${S.rcMore ? 'Show top 10' : 'Show top 50'}</button>` : ''}
-        <p class="map-note" style="max-width:none;margin-left:0">${metric === 'avg' ? 'Daily averages' : 'Single intervals: 5 minutes in the NEM, 15 in India, 5 in the Philippines, hourly in Guangdong and Korea, 30 minutes elsewhere'}${all ? ', in euro at each day\'s ECB rate so markets compare' : ''}.${S.rcZone === 'NZ-AVG' && metric === 'int' ? ' The New Zealand average has daily values only.' : ''} Recent: a day in the last 30 days.</p></section>`;
+        <p class="map-note" style="max-width:none;margin-left:0">${metric === 'avg' ? 'Daily averages' : 'Single intervals: 5 minutes in the NEM and the Philippines, 15 in India, hourly in Guangdong and Korea, 30 minutes elsewhere'}${all ? ', in euro at each day\'s ECB rate so markets compare' : ''}.${S.rcZone === 'NZ-AVG' && metric === 'int' ? ' The New Zealand average has daily values only.' : ''} Recent: a day in the last 30 days.</p></section>`;
     DL.ap_records = {name: 'apac-records-' + (all ? 'all-zones' : S.rcZone) + '-' + metric + '-' + unit + '-' + S.rcYear + '-' + S.rcMonth, header: ['list', 'rank', 'date', 'zone', 'value', 'unit'],
       rows: [].concat(hiRows.slice(0, 50).map((r, k) => ['highest', k + 1, r.d, r.z, R2(r.v), unitLabel(r.z, unit)]), loRows.slice(0, 50).map((r, k) => ['lowest', k + 1, r.d, r.z, R2(r.v), unitLabel(r.z, unit)]))};
   }

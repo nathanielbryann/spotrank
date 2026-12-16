@@ -324,7 +324,7 @@ def finding_ph(D, prev):
         s += f"; {short(hi[0])} was the most expensive at {loc(hi[0], hi[1])} and {short(lo[0])} cheapest at {loc(lo[0], lo[1])}"
     neg = [short(z) for z in ("PH-LUZ", "PH-VIS", "PH-MIN") if z in L and (D_.LO[D].get(z) or 0) < 0]
     if neg:
-        s += f"; prices went below zero in {', '.join(neg)}"
+        s += f"; prices went below zero in {neg[0] if len(neg) == 1 else ', '.join(neg[:-1]) + ' and ' + neg[-1]}"
     return s + "."
 
 
@@ -498,7 +498,7 @@ def all_zones_table(D, E, prev, R):
     return (f'<div class="tscroll"><table class="all"><thead><tr><th>Zone</th><th class="num">Local</th><th class="num">€/MWh</th>'
             f'<th class="num"><span class="lg">vs day before</span><span class="sm">±day</span></th>'
             f'<th class="num">Low</th><th class="num">High</th><th class="num">&lt;0</th></tr></thead><tbody>{"".join(rows)}</tbody></table></div>'
-            f'<p class="tnote">Low and high: the day\'s cheapest and dearest interval (5 minutes in the NEM, 15 minutes in India, 5 minutes in the Philippines, hourly in Guangdong and South Korea, 30 minutes elsewhere), in local currency. '
+            f'<p class="tnote">Low and high: the day\'s cheapest and dearest interval (5 minutes in the NEM and the Philippines, 15 minutes in India, hourly in Guangdong and South Korea, 30 minutes elsewhere), in local currency. '
             f'&lt;0: share of intervals with a negative price. Euro at the ECB reference rate of {nice_day(R["JPY"][0], True)} (per euro: {rates}).</p>')
 
 
@@ -675,7 +675,7 @@ def build(D, out_dir, pdf, skip_done=False):
         elif m == "NZEM":
             stat.append("New Zealand's prices are interim (final once no pricing error claim is made, normally by 2 pm the next business day)")
         elif m == "SBMY":
-            stat.append("Malaysia's price is Single Buyer's forecast SMP; the actual SMP is published a few days later and replaces it in the data")
+            stat.append("Malaysia's price is Single Buyer's forecast SMP; the actual SMP is published later, about a month at a time, and replaces it in the data")
         elif m == "WESM":
             stat.append("The Philippines' prices are IEMOP's original (interim) load-weighted prices; the final prices follow about three weeks later")
     missing = [z for z in D_.zones if z not in L]
