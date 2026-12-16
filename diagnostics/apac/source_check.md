@@ -1,9 +1,3 @@
-# APAC source check 2026-12-16 21:12 UTC
-
-## https://www.iemop.ph/market-reports/daily-pricing-conditions-report/
-- desc: count 0 keys ['files', 'count', 'source', 'options'] files []
-- asc: count 0 keys ['files', 'count', 'source', 'options'] files []
-
-## https://www.iemop.ph/market-reports/monthly-pricing-conditions-report/
-- desc: count 0 keys ['files', 'count', 'source', 'options'] files []
-- asc: count 0 keys ['files', 'count', 'source', 'options'] files []
+# APAC source check 2026-12-16 21:14 UTC
+- page 1: count 561 options {'suc': True, 'err_msg': '', 'archive_cap': '20', 'reports_position': 'desc', 'archive_cap_mr': '1024', 'mr_filesize': '25', 'mr_max_files': '10', 'reports_page_downloads': None} files [{'id': '8721', 'mr_id': '23320', 'mr_slug': 'daily-pricing-conditions-report', 'filename': 'DPCR_20261214.zip', 'doc_title': 'DPCR_20261214', 'description': 'Daily Pricing Conditions Report', 'published_date': '2026-12-16 16:49:05', 'status': '1', 'date_uploaded': '2026-12-16 16:51:58', 'ID': '23320', 'post_author': '24', 'post_date': '2020-09-07 11:50:19', 'post_date_gmt': '2020-09-07 03:50:19', 'post_content': '', 'post_title': 'Daily Pricing Conditions Report', 'post_excerpt': '', 'post_status': 'publish', 'comment_status': 'closed', 'ping_status': 'closed', 'post_password': '', 'post_name': 'daily-pricing-conditions-report', 'to_ping': '', 'pinged': '', 'post_modified': '2021-06-29 19:3
+- last page 1: files [{'id': '8721', 'mr_id': '23320', 'mr_slug': 'daily-pricing-conditions-report', 'filename': 'DPCR_20261214.zip', 'doc_title': 'DPCR_20261214', 'description': 'Daily Pricing Conditions Report', 'published_date': '2026-12-16 16:49:05', 'status': '1', 'date_uploaded': '2026-12-16 16:51:58', 'ID': '23320', 'post_author': '24', 'post_date': '2020-09-07 11:50:19', 'post_date_gmt': '2020-09-07 03:50:19', 'post_content': '', 'post_title': 'Daily Pricing Conditions Report', 'post_excerpt': '', 'post_status': 'publish', 'comment_status': 'closed', 'ping_status': 'closed', 'post_password': '', 'post_name': 'daily-pricing-conditions-report', 'to_ping': '', 'pinged': '', 'post_modified': '2021-06-29 19:30:44', 'post_modified_gmt': '2021-06-29 11:30:44', 'post_content_filtered': '', 'post_parent': '0', 'guid': 'https://www.iemop.ph/?post_type=market-reports&#038;p=23320', 'menu_order': '58', 'post_typ
