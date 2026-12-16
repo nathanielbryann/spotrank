@@ -2641,10 +2641,48 @@ def phmore():
         except Exception as e:  # noqa
             log(f"- {u}: {type(e).__name__} {str(e)[:150]}")
 
+
+def phrep():
+    """IEMOP pricing-conditions report pages in a browser: the files they list, oldest and newest."""
+    from playwright.sync_api import sync_playwright
+    import base64
+    pages = ["https://www.iemop.ph/market-reports/daily-pricing-conditions-report/",
+             "https://www.iemop.ph/market-reports/monthly-pricing-conditions-report/",
+             "https://www.iemop.ph/market-reports/2023-market-operations-highlights/"]
+    with sync_playwright() as p:
+        b = p.chromium.launch(channel="chrome", headless=True)
+        for url in pages:
+            section(url)
+            caps = []
+            pg = b.new_page(user_agent=UA)
+            pg.on("response", lambda r, caps=caps: caps.append((r.request.post_data, r)) if "admin-ajax" in r.url else None)
+            try:
+                pg.goto(url, wait_until="networkidle", timeout=90000)
+            except Exception as e:  # noqa
+                log(f"- {e}")
+            pg.wait_for_timeout(4000)
+            txt = re.sub(r"\s+", " ", pg.inner_text("body"))
+            log("- text: " + txt[:900])
+            for pd, r in caps:
+                try:
+                    j = json.loads(r.body())
+                    src = [base64.b64decode(x).decode() for x in j.get("source", [])]
+                    log(f"- ajax {pd}: count {j.get('count')} first {src[:3]}")
+                except Exception as e:  # noqa
+                    log(f"- ajax {pd}: {e}")
+            try:
+                pg.select_option("#sort", "asc"); pg.wait_for_timeout(4000)
+                txt = re.sub(r"\s+", " ", pg.inner_text("body")); i = txt.find("Descending")
+                log("- oldest first: " + txt[i:i + 600])
+            except Exception as e:  # noqa
+                log(f"- sort: {str(e)[:100]}")
+            pg.close()
+        b.close()
+
 def main():
     log(f"# APAC source check {datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC")
     which = sys.argv[1] if len(sys.argv) > 1 else "gen"
-    fns = {"gen": (jkm, gen_nem, gen_wem, gen_nz, gen_sg), "prices": (jepx, nem, wem, nz, sg, ecb), "nemscada": (nem_scada,), "wafac": (wa_fac,), "wadpv": (wa_dpv,), "china": (cn_discover, cn_sites), "chinatwo": (cn_explore,), "chinathree": (cn_stategrid,), "jkmmodes": (jkm_modes,), "jpgen": (jp_gen,), "jpgentwo": (jp_gen2,), "jpgenthree": (jp_gen3,), "jpgenfour": (jp_gen4,), "jpgenfive": (jp_gen5,), "jpdebug": (jp_debug,), "jpkansai": (jp_kansai,), "newc": (newc,), "longhist": (longhist,), "longhisttwo": (longhist2,), "fixmonthly": (fixmonthly,), "metidebug": (metidebug,), "india": (india,), "indiatwo": (indiatwo,), "iex": (iex,), "iextest": (iextest,), "iexdebug": (iexdebug,), "gzpec": (gzpec,), "dcc": (dcc,), "mevr": (mevr,), "mevrhtml": (mevrhtml,), "nengapp": (nengapp,), "nengsearch": (nengapp2,), "mysteel": (mysteel,), "mysteelday": (mysteel2,), "krsmp": (krsmp,), "krsmptwo": (krsmp2,), "krhist": (krhist,), "krhisttwo": (krhist2,), "krhistthree": (krhist3,), "krjeju": (krhist4,), "smpmyph": (smpmyph,), "phmydepth": (smpmyphtwo,), "phreports": (phmore,), "energydc": (energydc,), "toutwo": (tou2,), "edcmap": (edcmap,), "edcusage": (edcusage,), "edcmore": (edcmore,)}[which]
+    fns = {"gen": (jkm, gen_nem, gen_wem, gen_nz, gen_sg), "prices": (jepx, nem, wem, nz, sg, ecb), "nemscada": (nem_scada,), "wafac": (wa_fac,), "wadpv": (wa_dpv,), "china": (cn_discover, cn_sites), "chinatwo": (cn_explore,), "chinathree": (cn_stategrid,), "jkmmodes": (jkm_modes,), "jpgen": (jp_gen,), "jpgentwo": (jp_gen2,), "jpgenthree": (jp_gen3,), "jpgenfour": (jp_gen4,), "jpgenfive": (jp_gen5,), "jpdebug": (jp_debug,), "jpkansai": (jp_kansai,), "newc": (newc,), "longhist": (longhist,), "longhisttwo": (longhist2,), "fixmonthly": (fixmonthly,), "metidebug": (metidebug,), "india": (india,), "indiatwo": (indiatwo,), "iex": (iex,), "iextest": (iextest,), "iexdebug": (iexdebug,), "gzpec": (gzpec,), "dcc": (dcc,), "mevr": (mevr,), "mevrhtml": (mevrhtml,), "nengapp": (nengapp,), "nengsearch": (nengapp2,), "mysteel": (mysteel,), "mysteelday": (mysteel2,), "krsmp": (krsmp,), "krsmptwo": (krsmp2,), "krhist": (krhist,), "krhisttwo": (krhist2,), "krhistthree": (krhist3,), "krjeju": (krhist4,), "smpmyph": (smpmyph,), "phmydepth": (smpmyphtwo,), "phreports": (phmore,), "phrepbrowser": (phrep,), "energydc": (energydc,), "toutwo": (tou2,), "edcmap": (edcmap,), "edcusage": (edcusage,), "edcmore": (edcmore,)}[which]
     for fn in fns:
         try:
             fn()
