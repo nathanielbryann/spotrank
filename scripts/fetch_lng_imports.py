@@ -270,7 +270,7 @@ def fetch_cn_nbs(first=FIRST):
                     out[k] = [round(v, 1)]
             time.sleep(0.4)
         dates = re.findall(r'href="\./(20\d{2})(\d{2})/t', t)
-        if dates and min(f"{a}-{b}" for a, b in dates) < first:
+        if dates and max(f"{a}-{b}" for a, b in dates) < first:   # the whole page is older (a page can carry an older link)
             break
         time.sleep(0.6)
     note(f"CN (NBS, all gas): {len(out)} months ({min(out) if out else '-'} to {max(out) if out else '-'})")
