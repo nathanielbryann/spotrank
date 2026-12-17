@@ -3367,10 +3367,32 @@ def gapsone():
             have.append(f"{d}:{getattr(e, 'code', type(e).__name__)}")
     log("- DGR17: " + " ".join(have))
 
+
+def gapstwo():
+    """IEMOP direct file paths further back: LWAP, regional summaries (RTDREG), clearing prices (MP), settlement prices."""
+    os.makedirs("diagnostics/apac/gaps", exist_ok=True)
+    base = "https://www.iemop.ph/wp-content/uploads/downloads/data/"
+    def g(url):
+        req = urllib.request.Request(url, headers={"User-Agent": UA, "Referer": "https://www.iemop.ph/the-market/market-data/"})
+        with urllib.request.urlopen(req, timeout=90) as r:
+            return r.status, r.read()
+    fams = [("finallwap/final_lwap_{d}.csv", "lwapf"), ("origlwap/original_lwap_{d}.csv", "lwapo"), ("RTDREG/RTDREG_{d}.csv", "rtdreg"),
+            ("MP/MP_{d}.csv", "mp"), ("stlprice/STLPRICE_{d}0000.zip", "stl")]
+    for d in ("20261216", "20260216", "20260115", "20251015", "20250615", "20240615", "20230615", "20210615"):
+        for pat, nm in fams:
+            u = base + pat.format(d=d)
+            try:
+                st_, b = g(u)
+                log(f"- {nm} {d}: HTTP {st_} {len(b)} B | {b[:160]!r}")
+                if d in ("20261216", "20250615", "20230615"):
+                    open(f"diagnostics/apac/gaps/{nm}_{d}" + (".zip" if b[:2] == b"PK" else ".csv"), "wb").write(b)
+            except Exception as e:  # noqa
+                log(f"- {nm} {d}: {getattr(e, 'code', type(e).__name__)}")
+
 def main():
     log(f"# APAC source check {datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC")
     which = sys.argv[1] if len(sys.argv) > 1 else "gen"
-    fns = {"gen": (jkm, gen_nem, gen_wem, gen_nz, gen_sg), "prices": (jepx, nem, wem, nz, sg, ecb), "nemscada": (nem_scada,), "wafac": (wa_fac,), "wadpv": (wa_dpv,), "china": (cn_discover, cn_sites), "chinatwo": (cn_explore,), "chinathree": (cn_stategrid,), "jkmmodes": (jkm_modes,), "jpgen": (jp_gen,), "jpgentwo": (jp_gen2,), "jpgenthree": (jp_gen3,), "jpgenfour": (jp_gen4,), "jpgenfive": (jp_gen5,), "jpdebug": (jp_debug,), "jpkansai": (jp_kansai,), "newc": (newc,), "longhist": (longhist,), "longhisttwo": (longhist2,), "fixmonthly": (fixmonthly,), "metidebug": (metidebug,), "india": (india,), "indiatwo": (indiatwo,), "iex": (iex,), "iextest": (iextest,), "iexdebug": (iexdebug,), "gzpec": (gzpec,), "dcc": (dcc,), "mevr": (mevr,), "mevrhtml": (mevrhtml,), "nengapp": (nengapp,), "nengsearch": (nengapp2,), "mysteel": (mysteel,), "mysteelday": (mysteel2,), "krsmp": (krsmp,), "krsmptwo": (krsmp2,), "krhist": (krhist,), "krhisttwo": (krhist2,), "krhistthree": (krhist3,), "krjeju": (krhist4,), "smpmyph": (smpmyph,), "phmydepth": (smpmyphtwo,), "phreports": (phmore,), "phrepbrowser": (phrep,), "dpcrdepth": (dpcr,), "dpcrlist": (dpcr2,), "dpcrfile": (dpcr3,), "genprobe": (genprobe,), "gensecond": (genprobe2,), "genthird": (genprobe3,), "genfour": (genfour,), "ceaapi": (ceaapi,), "gensix": (gensix,), "genseven": (genseven,), "geneight": (geneight,), "genning": (genning,), "genten": (genten,), "genelev": (genelev,), "gentwelve": (gentwelve,), "genthirteen": (genthirteen,), "cecone": (cecone,), "gapsone": (gapsone,), "energydc": (energydc,), "toutwo": (tou2,), "edcmap": (edcmap,), "edcusage": (edcusage,), "edcmore": (edcmore,)}[which]
+    fns = {"gen": (jkm, gen_nem, gen_wem, gen_nz, gen_sg), "prices": (jepx, nem, wem, nz, sg, ecb), "nemscada": (nem_scada,), "wafac": (wa_fac,), "wadpv": (wa_dpv,), "china": (cn_discover, cn_sites), "chinatwo": (cn_explore,), "chinathree": (cn_stategrid,), "jkmmodes": (jkm_modes,), "jpgen": (jp_gen,), "jpgentwo": (jp_gen2,), "jpgenthree": (jp_gen3,), "jpgenfour": (jp_gen4,), "jpgenfive": (jp_gen5,), "jpdebug": (jp_debug,), "jpkansai": (jp_kansai,), "newc": (newc,), "longhist": (longhist,), "longhisttwo": (longhist2,), "fixmonthly": (fixmonthly,), "metidebug": (metidebug,), "india": (india,), "indiatwo": (indiatwo,), "iex": (iex,), "iextest": (iextest,), "iexdebug": (iexdebug,), "gzpec": (gzpec,), "dcc": (dcc,), "mevr": (mevr,), "mevrhtml": (mevrhtml,), "nengapp": (nengapp,), "nengsearch": (nengapp2,), "mysteel": (mysteel,), "mysteelday": (mysteel2,), "krsmp": (krsmp,), "krsmptwo": (krsmp2,), "krhist": (krhist,), "krhisttwo": (krhist2,), "krhistthree": (krhist3,), "krjeju": (krhist4,), "smpmyph": (smpmyph,), "phmydepth": (smpmyphtwo,), "phreports": (phmore,), "phrepbrowser": (phrep,), "dpcrdepth": (dpcr,), "dpcrlist": (dpcr2,), "dpcrfile": (dpcr3,), "genprobe": (genprobe,), "gensecond": (genprobe2,), "genthird": (genprobe3,), "genfour": (genfour,), "ceaapi": (ceaapi,), "gensix": (gensix,), "genseven": (genseven,), "geneight": (geneight,), "genning": (genning,), "genten": (genten,), "genelev": (genelev,), "gentwelve": (gentwelve,), "genthirteen": (genthirteen,), "cecone": (cecone,), "gapsone": (gapsone,), "gapstwo": (gapstwo,), "energydc": (energydc,), "toutwo": (tou2,), "edcmap": (edcmap,), "edcusage": (edcusage,), "edcmore": (edcmore,)}[which]
     for fn in fns:
         try:
             fn()
