@@ -1,4 +1,4 @@
-# APAC source check 2026-12-17 21:57 UTC
+# APAC source check 2026-12-17 22:01 UTC
 $ python scripts/fetch_lng_imports.py --full --out /tmp/apac_lng.json
 ```
 JP: 130 of 131 months read
