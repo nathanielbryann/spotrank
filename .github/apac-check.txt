@@ -1,15 +1,3 @@
-urls
-# 2116
-https://www.customs.go.jp/toukei/shinbun/happyou_e.htm
-https://www.customs.go.jp/toukei/shinbun/trade-st_e/2026/2026112e.html
-https://www.customs.go.jp/toukei/shinbun/trade-st_e/2026/2026111e.pdf
-https://www.customs.go.jp/toukei/shinbun/trade-st_e/2026/2026112e.pdf
-https://www.customs.go.jp/toukei/shinbun/trade-st_e/2026/2026114e.pdf
-https://www.enecho.meti.go.jp/category/electricity_and_gas/electricity_measures/pdf/denryoku_LNG_stock.pdf
-http://english.customs.gov.cn/statics/report/monthly.html
-http://www.customs.gov.cn/customs/302249/zfxxgk/2799825/302274/302277/index.html
-http://stats.customs.gov.cn/
-https://tradedata.go.kr/cts/index.do
-https://www.customs.go.kr/english/main.do
-https://unipass.customs.go.kr/ets/
-https://www.data.go.kr/data/15100475/openapi.do
+script
+# 2117
+scripts/checks/lng_sources.py
