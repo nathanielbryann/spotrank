@@ -33,14 +33,20 @@
   const tName = r => T_NAMES[r] || (ST.TAR.regions[r] || {}).name || r;
   const tCn = r => (ST.TAR.regions[r] || {}).name || '';
   const tCities = r => { const c = (ST.TAR.regions[r] || {}).cities; return Array.isArray(c) ? c : []; };
-  // a voltage choice also matches the region's equivalent level (1-10 kV for 1-10(20) kV; 35-110 kV for 35 or 110 kV)
-  const T_VEQ = {'19': [['19', ''], ['20', '1–10 kV']], '15': [['15', ''], ['21', '35–110 kV']], '16': [['16', ''], ['21', '35–110 kV']], '13': [['13', '']], '17': [['17', '']]};
-  // industrial & commercial where the region has it; where it splits, large industrial (9) or general commercial (10)
+  // a voltage choice also matches the region's equivalent level (10 kV or 1-10 kV for 1-10(20) kV; 35-110 kV for 35 or
+  // 110 kV; 66 kV in the north-east; 220 (330) kV in the north-west); the first one the region has is used
+  const T_VEQ = {'13': [['13', '']],
+    '19': [['19', ''], ['20', '1–10 kV'], ['14', '10 kV'], ['52', '10 kV, high-side metering'], ['60', '20 kV']],
+    '15': [['15', ''], ['49', '35 to below 110 kV'], ['32', '35 to below 110 kV'], ['21', '35–110 kV'], ['37', '66 kV'], ['29', '35 kV and above']],
+    '16': [['16', ''], ['36', '110 (66) kV'], ['50', '110 to below 220 kV'], ['31', '110 to below 220 kV'], ['40', '110–220 kV'], ['21', '35–110 kV'], ['37', '66 kV'], ['22', '110 kV and above']],
+    '17': [['17', ''], ['34', '220 (330) kV'], ['33', '220 kV'], ['61', '220 (330) kV and above']]};
+  // industrial & commercial where the region has it; where it splits, large industrial (energydc's usage 10) or general
+  // commercial (9)
   function tKey(R, cust, cost, volt) {
     for (const [v, vNote] of T_VEQ[volt] || [[volt, '']]) {
       const base = cost + '-' + v;
       if (R[base]) return [base, vNote];
-      const alt = (cust === 'ind' ? '9:' : '10:') + base;
+      const alt = (cust === 'ind' ? '10:' : '9:') + base;
       if (R[alt]) return [alt, [cust === 'ind' ? 'large industrial' : 'general commercial', vNote].filter(Boolean).join(', ')];
     }
     return [null, ''];

@@ -7,8 +7,8 @@ visitor would: it opens each region's page, then the page for each pricing metho
 and keeps the tariff record the page itself loads. Run daily, the months build up from December 2026.
 
 Storage (site/data/cn_tariffs.json) keeps each distinct schedule once per month, with the dates it applied:
-  months[YYYY-MM][region][cost-voltage] = [   (or usage:cost-voltage where a region splits large industrial (9)
-                                              and general commercial (10) instead of industrial & commercial (24)){pr: {T,P,N,V,D: CNY/kWh}, q: 96 quarter-hour period codes,
+  months[YYYY-MM][region][cost-voltage] = [   (or usage:cost-voltage where a region splits general commercial (9)
+                                              and large industrial (10) instead of industrial & commercial (24)){pr: {T,P,N,V,D: CNY/kWh}, q: 96 quarter-hour period codes,
                                            dem: CNY/kW-month, cap: CNY/kVA-month, avg, win, pol, days: [...]}]
 Period codes: T super-peak (尖峰), P peak (高峰), N flat (平), V valley (低谷), D deep valley (深谷), ? not stated.
 
@@ -28,23 +28,33 @@ BASE = "https://energydc.cn"
 UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) "
       "Chrome/124.0 Safari/537.36")
 CST = timezone(timedelta(hours=8))
+# energydc's own ids and URL slugs (from its page script): 9 is general commercial, 10 large industrial
 USAGE = {24: "industrial-commercial-power", 18: "commercial-power", 35: "commercial-others-power",
-         9: "large-industrial-power", 10: "general-commercial-power"}
+         9: "general-commercial-power", 10: "large-industrial-power"}
+SKIP_USAGE = {39}   # 转供电主体的终端用户 (end users behind a resale supplier, Hebei South): not a tariff of its own
 PLAIN = {24, 18, 35}   # one business category (Fujian calls it 工商业, Hainan 工商业及其他用电): stored without a prefix
 COST = {11: "single-part-tariff", 12: "two-part-tariff"}
-VOLT = {13: "voltage-under-1kv", 19: "voltage-1-to-10kv-20kv", 20: "voltage-1-10kv", 15: "voltage-35kv",
-        21: "voltage-35-110kv", 16: "voltage-110kv", 17: "voltage-above-220kv"}
+VOLT = {13: "voltage-under-1kv", 19: "voltage-1-to-10kv-20kv", 20: "voltage-1-10kv", 14: "voltage-10kv",
+        52: "voltage-10kv-gggj", 51: "voltage-10kv-ggdj", 60: "voltage-20kv", 15: "voltage-35kv", 29: "voltage-above-35kv",
+        32: "voltage-35-below-110kv", 38: "voltage-under-35kv", 49: "voltage-35-to-under-110kv", 21: "voltage-35-110kv",
+        37: "voltage-66kv", 16: "voltage-110kv", 36: "voltage-110kv-66kv", 40: "voltage-110-220kv",
+        50: "voltage-110-to-under-220kv", 31: "voltage-110-below-220kv", 22: "voltage-above-110kv", 33: "voltage-220kv",
+        34: "voltage-220kv-330kv", 17: "voltage-above-220kv", 41: "voltage-330kv", 61: "voltage-above-220kv-330kv"}
 CODE = {"top": "T", "peak": "P", "normal": "N", "valley": "V", "deep": "D"}
 META = {
     "source": "energydc.cn (智电DC), compiled from provincial price notices and the grid companies' monthly "
               "agency-purchase price announcements (国家电网 / 南方电网 / 内蒙古电力)",
     "url": "https://energydc.cn/query",
     "usage": {"24": "Industrial & commercial (工商业用电)", "18": "Industrial & commercial (工商业, Fujian)",
-              "35": "Industrial & commercial and other (工商业及其他用电, Hainan)", "9": "Large industrial (大工业用电)",
-              "10": "General commercial (一般工商业用电)"},
+              "35": "Industrial & commercial and other (工商业及其他用电, Hainan)", "9": "General commercial (一般工商业用电)",
+              "10": "Large industrial (大工业用电)"},
     "cost": {"11": "Single-part (单一制)", "12": "Two-part (两部制)"},
-    "voltage": {"13": "<1 kV", "19": "1-10(20) kV", "20": "1-10 kV", "15": "35 kV", "21": "35-110 kV", "16": "110 kV",
-                "17": "≥220 kV"},
+    "voltage": {"13": "<1 kV", "19": "1-10(20) kV", "20": "1-10 kV", "14": "10 kV", "52": "10 kV (high-side metering)",
+                "51": "10 kV (low-side metering)", "60": "20 kV", "15": "35 kV", "29": "35 kV and above", "32": "35 to below 110 kV",
+                "38": "below 35 kV", "49": "35 to below 110 kV", "21": "35-110 kV", "37": "66 kV", "16": "110 kV",
+                "36": "110 (66) kV", "40": "110-220 kV", "50": "110 to below 220 kV", "31": "110 to below 220 kV",
+                "22": "110 kV and above", "33": "220 kV", "34": "220 (330) kV", "17": "≥220 kV", "41": "330 kV",
+                "61": "220 (330) kV and above"},
     "periods": {"T": "Super-peak (尖峰)", "P": "Peak (高峰)", "N": "Flat (平段)", "V": "Valley (低谷)",
                 "D": "Deep valley (深谷)", "?": "Not stated"},
     "note": "Energy prices in CNY/kWh include the agency purchase price, transmission and distribution, "
@@ -135,10 +145,19 @@ def collect(day, only=None):
         pg.on("response", on_resp)
         for slug in slugs:
             seen.clear()
-            try:
-                pg.goto(f"{BASE}/query/{slug}", wait_until="networkidle", timeout=60000)
-                pg.wait_for_timeout(1000)
-            except Exception as e:  # noqa
+            err = None
+            for attempt in range(3):   # the site sometimes drops a page load (Zhejiang): try again
+                try:
+                    seen.clear()
+                    pg.goto(f"{BASE}/query/{slug}", wait_until="networkidle", timeout=60000)
+                    pg.wait_for_timeout(1000)
+                    err = None
+                    break
+                except Exception as e:  # noqa
+                    err = e
+                    pg.wait_for_timeout(5000 * (attempt + 1))
+            if err is not None:
+                e = err
                 log(f"{slug}: page failed: {type(e).__name__}")
                 out["failed"].append(slug)
                 continue
@@ -154,6 +173,8 @@ def collect(day, only=None):
                         combos.append((u.get("id"), c.get("id"), v.get("id")))
             got = 0
             for u, c, v in combos:
+                if u in SKIP_USAGE:
+                    continue
                 if u not in USAGE or c not in COST or v not in VOLT:
                     out["unknown"].append([slug, u, c, v])
                     continue

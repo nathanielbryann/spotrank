@@ -346,8 +346,12 @@ spikes, Records, Generation and Fuel. €/MWh by default, with a local-currency 
   Workflow "China tariffs" (`cn-tariffs.yml`) runs daily at 02:23 UTC and commits `site/data/cn_tariffs.json`; the next
   daily deploy publishes it. Storage: `months[YYYY-MM][region][cost-voltage]` = distinct schedules with the days they
   applied (`pr` prices by period T/P/N/V/D in CNY/kWh, `q` 96 quarter-hour period codes, `dem` CNY/kW-month, `cap`
-  CNY/kVA-month, `pol` the price notice). Keys are prefixed `9:` (large industrial) or `10:` (general commercial) where a
-  region splits its business customers that way (Zhejiang, Shandong, Shanghai and a few others). Where a day returns
+  CNY/kVA-month, `pol` the price notice). Keys are prefixed `10:` (large industrial) or `9:` (general commercial), energydc's own ids, where a
+  region splits its business customers that way (Zhejiang, Shanghai, Shaanxi and Yulin). Voltage ids and URL slugs
+  are energydc's too (from its page script): besides the usual levels some regions use 10 kV, 66 kV, "35 to below
+  110 kV", "110 to below 220 kV" or 220 (330) kV; the tab's five voltage choices match the closest of these and say so.
+  (Until 17 Dec 2026 the fetcher had 9 and 10 the wrong way round and knew none of those extra levels, so Zhejiang,
+  Shanghai and the regions with them were mostly missing.) Where a day returns
   two records (Jiangsu: two peak prices), the first is kept, as the page shows it. The tab computes the all-in price
   for a constant 1 kW load in the chosen hours and days: average energy price over those hours + basic charge (demand,
   capacity x kVA per kW, or the cheaper) / operating kWh in the month. Days not collected use the tariff of a collected
