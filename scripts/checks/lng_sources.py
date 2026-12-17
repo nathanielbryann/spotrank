@@ -17,7 +17,7 @@ def absu(u):
 
 
 seen = set()
-for cid in (1, 2, 3, 4, 5, 6, 7, 8):
+for cid in (1, 2):
     u = f"{base}/Statistics/Statistics?ColumnId={cid}"
     try:
         h = get(u)
@@ -27,7 +27,7 @@ for cid in (1, 2, 3, 4, 5, 6, 7, 8):
     items = [(a, n) for a, n in links if re.search(r"(?i)statistics/statistics\?|/Statistics/.+\.html|Detail|dataDetail|\.xls|2026", a + n)]
     print(f"ColumnId={cid}: {re.findall(r'<title>(.*?)</title>', h, re.S)[:1]} {len(links)} links; e.g.", [n[:70] for a, n in items[:12]])
     for a, n in items:
-        if re.search(r"(?i)major.*(import|commodit)|commodit.*import|quantity and value", n) and a not in seen and len(seen) < 4:
+        if re.search(r"(?i)major imports", n) and a not in seen and len(seen) < 4:
             seen.add(a)
             try:
                 t = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", get(a)))
@@ -35,4 +35,6 @@ for cid in (1, 2, 3, 4, 5, 6, 7, 8):
                 print("   ", n[:70], "failed", type(e).__name__); continue
             i = t.lower().find("natural gas")
             print("   ->", n[:90], a)
-            print("      ", t[max(0, i - 150):i + 350] if i >= 0 else "no 'natural gas' on the page; text: " + t[:300])
+            print("      ", t[max(0, i - 150):i + 450] if i >= 0 else "no 'natural gas' on the page; text: " + t[:300])
+            j = t.lower().find("liquefied")
+            print("       liquefied:", t[max(0, j - 100):j + 250] if j >= 0 else "none")
