@@ -3,7 +3,7 @@ site/data/apac_lng.json, for the Fuel & CO2 tab of the Asia-Pacific Market data.
 
 Sources (all official, free, no key):
   - JP: Ministry of Finance, Trade Statistics of Japan, the monthly release PDF (customs.go.jp/toukei/shinbun/
-    trade-st_e/YYYY/YYYYMM{4,6}e.pdf: 4 = provisional, 6 = detailed): the first LNG line of the imports table,
+    trade-st_e/YYYY/YYYYMM{4,5,6,7}e.pdf: 4 and 5 provisional, 6 detailed, 7 confirmed, about a year later): the first LNG line of the imports table,
     thousand tonnes and million yen.
   - KR: Korea Customs Service, trade statistics (tradedata.go.kr, 수출입 실적 품목별), HS 271111 natural gas,
     liquefied, monthly imports in tonnes and thousand US dollars (the query the site's own page sends).
@@ -108,7 +108,8 @@ def last_month():
 # ---------------------------------------------------------------- Japan, Ministry of Finance
 def jp_month(y, m):
     """(thousand tonnes, million yen, 'detailed'|'provisional') from the monthly release, or None."""
-    for kind, status in (("6", "detailed"), ("4", "provisional")):
+    # 7: confirmed (released about a year later), 6: detailed, 5 and 4: provisional
+    for kind, status in (("7", "confirmed"), ("6", "detailed"), ("5", "provisional"), ("4", "provisional")):
         u = f"https://www.customs.go.jp/toukei/shinbun/trade-st_e/{y}/{y}{m:02d}{kind}e.pdf"
         try:
             t = pdf_text(get(u, ref="https://www.customs.go.jp/toukei/shinbun/happyou_e.htm", tries=2))
@@ -129,7 +130,7 @@ def fetch_jp(have, full):
         k = ym(y, m)
         cur = have.get(k)
         # read again: missing months, provisional ones, and the last three months
-        if full or not cur or (len(cur) > 2 and cur[2] != "detailed") or k >= shift(lm, -2):
+        if full or not cur or (len(cur) > 2 and cur[2] != "confirmed" and k >= shift(lm, -15)) or k >= shift(lm, -2):
             todo.append((y, m))
     for y, m in todo:
         r = jp_month(y, m)
@@ -200,14 +201,22 @@ def fetch_cn_customs():
     """Natural gases (pipeline and LNG), from table (6) of each month the English site lists."""
     base = "http://english.customs.gov.cn"
     out = {}
-    for page in (base + "/Statistics/Statistics?ColumnId=1",):
-        h = get(page, ref=base + "/").decode("utf-8", "replace")
+    seen = set()
+    for page in (base + "/Statistics/Statistics?ColumnId=1", base + "/Statistics/Statistics?ColumnId=1&page=2", base + "/statics/report/preliminary.html"):
+        try:
+            h = get(page, ref=base + "/").decode("utf-8", "replace")
+        except Exception as e:  # noqa
+            note(f"CN customs list {page}: {type(e).__name__}")
+            continue
         for a, n in re.findall(r'href="([^"]+)"[^>]*>([^<]{4,160})<', h):
             n = re.sub(r"\s+", " ", n).replace("&#39;", "'")
             mm = re.search(r"Major Imports by Quantity and Value,\s*([A-Za-z]{3})[a-z]*\.?\s*(\d{4})\s*\(in CNY\)", n)
             if not mm:
                 continue
             k = ym(int(mm.group(2)), MON[mm.group(1).lower()])
+            if k in seen:
+                continue
+            seen.add(k)
             try:
                 t = get(a if a.startswith("http") else base + a, ref=base + "/").decode("utf-8", "replace")
             except Exception as e:  # noqa

@@ -1,3 +1,3 @@
 script
-# 2141
-scripts/checks/lng_debug.py
+# 2142
+scripts/fetch_lng_imports.py --full --out /tmp/apac_lng.json
