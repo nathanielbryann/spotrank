@@ -617,11 +617,19 @@ def parse_cea_re_fy(text):
             lab = {"Wind": "Wind", "Solar": "Solar", "Biomass": "Biomass", "Bagasse": "Bagasse", "SHP": "Small hydro",
                    "Small": "Small hydro", "Others": "Other RE", "Total": "Total"}
             d = {}
-            for l2 in lines[i + 1:i + 30]:
-                m = re.match(r"\s*(?:\d+\s+)?(Wind|Solar|Biomass|Bagasse|SHP|Small|Others|Total)\b", l2)
+            block = lines[i + 1:i + 30]
+            for j, l2 in enumerate(block):
+                m = re.match(r"\s*(?:\d+\s+)?(Wind|Solar|Biomass|Bagasse|SHP|Small|Others?|Total)\b", l2)
+                if not m:
+                    continue
                 v = _floats(l2)
-                if m and len(v) >= n + 2 and lab[m.group(1)] not in d:
-                    d[lab[m.group(1)]] = v
+                for l3 in block[j + 1:j + 3]:   # a label that wraps ("Small / numbers / 5 Hydro ...") carries on below
+                    if len(v) >= n + 3 or re.match(r"\s*(?:\d+\s+)?(Wind|Solar|Biomass|Bagasse|SHP|Small|Others?|Total)\b", l3):
+                        break
+                    v = v + _floats(l3)
+                key = lab["Others" if m.group(1) == "Other" else m.group(1)]
+                if len(v) >= n + 2 and key not in d:
+                    d[key] = v
             if not (all(k in d for k in IN_RE) and "Total" in d):
                 return None
             out = {}
