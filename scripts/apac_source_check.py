@@ -3257,10 +3257,49 @@ def gentwelve():
         j = t.find("火电")
         log(f"- {n}: {u} | {t[j-120:j+260] if j >= 0 else 'no 火电'}")
 
+
+def genthirteen():
+    """NBS Chinese industrial value-added releases (主要工业产品产量 table): which years have 火电/水电/... rows."""
+    os.makedirs("diagnostics/apac/gen/nbscn", exist_ok=True)
+    base = "https://www.stats.gov.cn/sj/zxfb/"
+    def g(url):
+        for i in range(4):
+            try:
+                req = urllib.request.Request(url, headers={"User-Agent": UA, "Referer": base, "Accept-Language": "zh-CN,zh;q=0.9"})
+                with urllib.request.urlopen(req, timeout=60) as r:
+                    return r.read()
+            except Exception as e:  # noqa
+                last = e
+                time.sleep(3 * (i + 1))
+        raise last
+    found, seen = [], set()
+    for i in range(0, 67):
+        try:
+            t = g(base + ("index.html" if i == 0 else f"index_{i}.html")).decode("utf-8", "replace")
+        except Exception as e:  # noqa
+            log(f"- list {i}: {type(e).__name__}"); continue
+        for h, n in re.findall(r'href="([^"]+t20\d{6}_\d+\.html)"[^>]*>\s*([^<]{4,80}?)\s*<', t):
+            if "规模以上工业增加值" in n and h not in seen:
+                seen.add(h); found.append((h, n.strip()))
+        time.sleep(0.6)
+    log(f"- {len(found)} industrial releases: newest {found[:1]}, oldest {found[-3:]}")
+    open("diagnostics/apac/gen/nbscn/ind_list.txt", "w").write("\n".join(f"{a}\t{b}" for a, b in found))
+    picks = [x for x in found if re.search(r"(2022年0?6|2022年1[01]|2023年0?6|2023年1[01]|2024年0?[3-6])月", x[1])]
+    for h, n in picks[:10] + found[-2:]:
+        u = h if h.startswith("http") else base + h.lstrip("./")
+        try:
+            b = g(u)
+        except Exception as e:  # noqa
+            log(f"- {n}: {type(e).__name__}"); continue
+        t = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", b.decode("utf-8", "replace")))
+        open("diagnostics/apac/gen/nbscn/ind_" + re.sub(r"\D", "", n)[:6] + ".html", "wb").write(b)
+        j = t.find("发电量")
+        log(f"- {n}: tables {len(re.findall('<table', b.decode('utf-8', 'replace')))}, 火电 {t.count('火电')}, imgs {len(re.findall('<img', b.decode('utf-8', 'replace')))} | {t[j-60:j+260] if j >= 0 else 'no 发电量'}")
+
 def main():
     log(f"# APAC source check {datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC")
     which = sys.argv[1] if len(sys.argv) > 1 else "gen"
-    fns = {"gen": (jkm, gen_nem, gen_wem, gen_nz, gen_sg), "prices": (jepx, nem, wem, nz, sg, ecb), "nemscada": (nem_scada,), "wafac": (wa_fac,), "wadpv": (wa_dpv,), "china": (cn_discover, cn_sites), "chinatwo": (cn_explore,), "chinathree": (cn_stategrid,), "jkmmodes": (jkm_modes,), "jpgen": (jp_gen,), "jpgentwo": (jp_gen2,), "jpgenthree": (jp_gen3,), "jpgenfour": (jp_gen4,), "jpgenfive": (jp_gen5,), "jpdebug": (jp_debug,), "jpkansai": (jp_kansai,), "newc": (newc,), "longhist": (longhist,), "longhisttwo": (longhist2,), "fixmonthly": (fixmonthly,), "metidebug": (metidebug,), "india": (india,), "indiatwo": (indiatwo,), "iex": (iex,), "iextest": (iextest,), "iexdebug": (iexdebug,), "gzpec": (gzpec,), "dcc": (dcc,), "mevr": (mevr,), "mevrhtml": (mevrhtml,), "nengapp": (nengapp,), "nengsearch": (nengapp2,), "mysteel": (mysteel,), "mysteelday": (mysteel2,), "krsmp": (krsmp,), "krsmptwo": (krsmp2,), "krhist": (krhist,), "krhisttwo": (krhist2,), "krhistthree": (krhist3,), "krjeju": (krhist4,), "smpmyph": (smpmyph,), "phmydepth": (smpmyphtwo,), "phreports": (phmore,), "phrepbrowser": (phrep,), "dpcrdepth": (dpcr,), "dpcrlist": (dpcr2,), "dpcrfile": (dpcr3,), "genprobe": (genprobe,), "gensecond": (genprobe2,), "genthird": (genprobe3,), "genfour": (genfour,), "ceaapi": (ceaapi,), "gensix": (gensix,), "genseven": (genseven,), "geneight": (geneight,), "genning": (genning,), "genten": (genten,), "genelev": (genelev,), "gentwelve": (gentwelve,), "energydc": (energydc,), "toutwo": (tou2,), "edcmap": (edcmap,), "edcusage": (edcusage,), "edcmore": (edcmore,)}[which]
+    fns = {"gen": (jkm, gen_nem, gen_wem, gen_nz, gen_sg), "prices": (jepx, nem, wem, nz, sg, ecb), "nemscada": (nem_scada,), "wafac": (wa_fac,), "wadpv": (wa_dpv,), "china": (cn_discover, cn_sites), "chinatwo": (cn_explore,), "chinathree": (cn_stategrid,), "jkmmodes": (jkm_modes,), "jpgen": (jp_gen,), "jpgentwo": (jp_gen2,), "jpgenthree": (jp_gen3,), "jpgenfour": (jp_gen4,), "jpgenfive": (jp_gen5,), "jpdebug": (jp_debug,), "jpkansai": (jp_kansai,), "newc": (newc,), "longhist": (longhist,), "longhisttwo": (longhist2,), "fixmonthly": (fixmonthly,), "metidebug": (metidebug,), "india": (india,), "indiatwo": (indiatwo,), "iex": (iex,), "iextest": (iextest,), "iexdebug": (iexdebug,), "gzpec": (gzpec,), "dcc": (dcc,), "mevr": (mevr,), "mevrhtml": (mevrhtml,), "nengapp": (nengapp,), "nengsearch": (nengapp2,), "mysteel": (mysteel,), "mysteelday": (mysteel2,), "krsmp": (krsmp,), "krsmptwo": (krsmp2,), "krhist": (krhist,), "krhisttwo": (krhist2,), "krhistthree": (krhist3,), "krjeju": (krhist4,), "smpmyph": (smpmyph,), "phmydepth": (smpmyphtwo,), "phreports": (phmore,), "phrepbrowser": (phrep,), "dpcrdepth": (dpcr,), "dpcrlist": (dpcr2,), "dpcrfile": (dpcr3,), "genprobe": (genprobe,), "gensecond": (genprobe2,), "genthird": (genprobe3,), "genfour": (genfour,), "ceaapi": (ceaapi,), "gensix": (gensix,), "genseven": (genseven,), "geneight": (geneight,), "genning": (genning,), "genten": (genten,), "genelev": (genelev,), "gentwelve": (gentwelve,), "genthirteen": (genthirteen,), "energydc": (energydc,), "toutwo": (tou2,), "edcmap": (edcmap,), "edcusage": (edcusage,), "edcmore": (edcmore,)}[which]
     for fn in fns:
         try:
             fn()
