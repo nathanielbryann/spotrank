@@ -2885,10 +2885,58 @@ def genprobe2():
         t = b.decode("utf-8", "replace")
         log("  links: " + str(sorted(set(re.findall(r'href="([^"]*(?:[Gg]eneration)[^"]*)"', t)))[:20]))
 
+
+def genprobe3():
+    """Third pass: GSO Malaysia pages in a browser, EPSIS generation/trading by fuel, IEMOP market-data report names, NBS monthly release."""
+    from playwright.sync_api import sync_playwright
+    os.makedirs("diagnostics/apac/gen", exist_ok=True)
+    with sync_playwright() as p:
+        b = p.chromium.launch(channel="chrome", headless=True)
+        for name, url in (("gso_landing", "https://www.gso.org.my/LandingPage.aspx"),
+                          ("gso_fuelmix", "https://www.gso.org.my/SystemData/FuelMix.aspx"),
+                          ("gso_genprofile", "https://www.gso.org.my/SystemData/SystemGeneration.aspx"),
+                          ("epsis_gen_src", "https://epsis.kpx.or.kr/epsisnew/selectEkgeGepTotChart.do?menuId=060101"),
+                          ("epsis_trade_fuel", "https://epsis.kpx.or.kr/epsisnew/selectEkmaPtdBftChart.do?menuId=040501"),
+                          ("iemop_other", "https://www.iemop.ph/market_data_category/other-data/"),
+                          ("iemop_pmrc", "https://www.iemop.ph/market_data_category/pmrc/")):
+            section(f"{name}: {url}")
+            caps = []
+            pg = b.new_page(user_agent=UA)
+            pg.on("response", lambda r, caps=caps: caps.append((r.request.method, r.url, r.status, r.request.post_data, r)) if r.request.resource_type in ("xhr", "fetch") else None)
+            try:
+                pg.goto(url, wait_until="networkidle", timeout=90000)
+            except Exception as e:  # noqa
+                log(f"- goto: {str(e)[:120]}")
+            pg.wait_for_timeout(4000)
+            try:
+                txt = re.sub(r"\s+", " ", pg.inner_text("body"))
+                log("- text: " + txt[:1200])
+                links = pg.eval_on_selector_all("a[href]", "els => els.map(e => e.textContent.trim().slice(0,50) + ' -> ' + e.href)")
+                keep = [l for l in links if re.search(r"(?i)fuel|mix|generat|data|발전|연료|market-data/", l)]
+                log("- links: " + str(keep[:40]))
+                open(f"diagnostics/apac/gen/{name}.html", "w").write(pg.content())
+            except Exception as e:  # noqa
+                log(f"- read: {e}")
+            for m, u, st_, pd, r in caps[:15]:
+                try:
+                    body = r.body()[:400]
+                except Exception:  # noqa
+                    body = b""
+                log(f"  {m} {st_} {u[:160]} post={str(pd)[:160]!r} body={body!r}")
+            pg.close()
+        b.close()
+    section("NBS monthly release search")
+    try:
+        req = urllib.request.Request("https://www.stats.gov.cn/sj/zxfb/", headers={"User-Agent": UA})
+        t = urllib.request.urlopen(req, timeout=60).read().decode("utf-8", "replace")
+        log("- energy releases: " + str(re.findall(r'href="([^"]+)"[^>]*>([^<]*能源生产情况[^<]*)<', t)[:5]))
+    except Exception as e:  # noqa
+        log(f"- nbs: {e}")
+
 def main():
     log(f"# APAC source check {datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC")
     which = sys.argv[1] if len(sys.argv) > 1 else "gen"
-    fns = {"gen": (jkm, gen_nem, gen_wem, gen_nz, gen_sg), "prices": (jepx, nem, wem, nz, sg, ecb), "nemscada": (nem_scada,), "wafac": (wa_fac,), "wadpv": (wa_dpv,), "china": (cn_discover, cn_sites), "chinatwo": (cn_explore,), "chinathree": (cn_stategrid,), "jkmmodes": (jkm_modes,), "jpgen": (jp_gen,), "jpgentwo": (jp_gen2,), "jpgenthree": (jp_gen3,), "jpgenfour": (jp_gen4,), "jpgenfive": (jp_gen5,), "jpdebug": (jp_debug,), "jpkansai": (jp_kansai,), "newc": (newc,), "longhist": (longhist,), "longhisttwo": (longhist2,), "fixmonthly": (fixmonthly,), "metidebug": (metidebug,), "india": (india,), "indiatwo": (indiatwo,), "iex": (iex,), "iextest": (iextest,), "iexdebug": (iexdebug,), "gzpec": (gzpec,), "dcc": (dcc,), "mevr": (mevr,), "mevrhtml": (mevrhtml,), "nengapp": (nengapp,), "nengsearch": (nengapp2,), "mysteel": (mysteel,), "mysteelday": (mysteel2,), "krsmp": (krsmp,), "krsmptwo": (krsmp2,), "krhist": (krhist,), "krhisttwo": (krhist2,), "krhistthree": (krhist3,), "krjeju": (krhist4,), "smpmyph": (smpmyph,), "phmydepth": (smpmyphtwo,), "phreports": (phmore,), "phrepbrowser": (phrep,), "dpcrdepth": (dpcr,), "dpcrlist": (dpcr2,), "dpcrfile": (dpcr3,), "genprobe": (genprobe,), "gensecond": (genprobe2,), "energydc": (energydc,), "toutwo": (tou2,), "edcmap": (edcmap,), "edcusage": (edcusage,), "edcmore": (edcmore,)}[which]
+    fns = {"gen": (jkm, gen_nem, gen_wem, gen_nz, gen_sg), "prices": (jepx, nem, wem, nz, sg, ecb), "nemscada": (nem_scada,), "wafac": (wa_fac,), "wadpv": (wa_dpv,), "china": (cn_discover, cn_sites), "chinatwo": (cn_explore,), "chinathree": (cn_stategrid,), "jkmmodes": (jkm_modes,), "jpgen": (jp_gen,), "jpgentwo": (jp_gen2,), "jpgenthree": (jp_gen3,), "jpgenfour": (jp_gen4,), "jpgenfive": (jp_gen5,), "jpdebug": (jp_debug,), "jpkansai": (jp_kansai,), "newc": (newc,), "longhist": (longhist,), "longhisttwo": (longhist2,), "fixmonthly": (fixmonthly,), "metidebug": (metidebug,), "india": (india,), "indiatwo": (indiatwo,), "iex": (iex,), "iextest": (iextest,), "iexdebug": (iexdebug,), "gzpec": (gzpec,), "dcc": (dcc,), "mevr": (mevr,), "mevrhtml": (mevrhtml,), "nengapp": (nengapp,), "nengsearch": (nengapp2,), "mysteel": (mysteel,), "mysteelday": (mysteel2,), "krsmp": (krsmp,), "krsmptwo": (krsmp2,), "krhist": (krhist,), "krhisttwo": (krhist2,), "krhistthree": (krhist3,), "krjeju": (krhist4,), "smpmyph": (smpmyph,), "phmydepth": (smpmyphtwo,), "phreports": (phmore,), "phrepbrowser": (phrep,), "dpcrdepth": (dpcr,), "dpcrlist": (dpcr2,), "dpcrfile": (dpcr3,), "genprobe": (genprobe,), "gensecond": (genprobe2,), "genthird": (genprobe3,), "energydc": (energydc,), "toutwo": (tou2,), "edcmap": (edcmap,), "edcusage": (edcusage,), "edcmore": (edcmore,)}[which]
     for fn in fns:
         try:
             fn()
