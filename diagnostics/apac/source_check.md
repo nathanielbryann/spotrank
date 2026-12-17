@@ -1,27 +1,41 @@
-# APAC source check 2026-12-17 21:16 UTC
-- https://www.customs.go.jp/toukei/shinbun/happyou_e.htm: HTTP 200, text/html, 126430 B, 0.6 s -> files/01_happyou_e.htm
-  HTML, title 'Press Release - Trade Statistics of Japan\xa0:\xa0Trade Statistics of Japan  Ministry of Finance':  Press Release - Trade Statistics of Japan : Trade Statistics of Japan Ministry of Finance This page uses Javascript. Please enable Javascript in your browser. Skip to Content Menu Search Data Download Press Release Contact Japan Customs Website Japanese Japanese Location: TopPage  > Press Release - Trade Statistics of Japan Press Release - Trade Statistics of Japan １．Monthly and Yearly Survey date Update date Format Nov.2026 Dec.16.2026( Prov. ) PDF;103kb XML Oct.2026 Nov.27.2026(D&P) PDF;103kb XML 2026(Fiscal Year(Apr.-Sep.)) Nov.27.2026(Detailed) PDF;91kb XML Sep.2026 Nov.27.2026(Detailed) PDF;102kb XML Aug.2026 Oct.29.2026(Detailed) PDF;102kb XML Jul.2026 Sep.29.2026(Detailed) PDF;102kb XML 2026(Calendar Year(Jan.-Jun.)) Aug.28.2026(Detailed) PDF;91kb XML Jun.2026 Aug.28.2026(Detailed)
-- https://www.customs.go.jp/toukei/shinbun/trade-st_e/2026/2026112e.html: HTTP 200, text/html, 5278 B, 0.4 s -> files/02_2026112e.html
-  HTML, title '財務省貿易統計\u3000Trade Statistics of Japan': ﻿ 財務省貿易統計 Trade Statistics of Japan ブラウザのJavascript機能をONにしないと、貿易統計検索が行なえません。 December 08, 2026 Release Ministry of Finance Trade Statistics Value of Exports and Imports November 2026 (First 20 days Provisional) Total ( Census, not seasonally adjusted ) (Unit: millions of YEN, % ) November 2026 November 2025 Percent Change Exports 7,326,130 6,288,786 16.5 Imports 8,434,697 6,691,226 26.1 Balance △1,108,567 △402,440 175.5 (Notes ) The value of exports is based upon the F.O.B. value, while the value of imports is based upon the C.I.F. value. (The value of goods, which was imported by Authorized Importers or Authorized Customs Brokers, but not declared for duty payment yet, is based upon the value submitted at the declaration for release of goods.) Statistical timing - Exports : Entry is made 
-- https://www.customs.go.jp/toukei/shinbun/trade-st_e/2026/2026111e.pdf: FAILED HTTPError: HTTP Error 404: Not Found
-  body: <!DOCTYPE HTML PUBLIC "-//IETF//DTD HTML 2.0//EN"> <html><head> <title>404 Not Found</title> </head><body> <h1>Not Found</h1> <p>The requested URL was not found on this server.</p> </body></html> 
-- https://www.customs.go.jp/toukei/shinbun/trade-st_e/2026/2026112e.pdf: FAILED HTTPError: HTTP Error 404: Not Found
-  body: <!DOCTYPE HTML PUBLIC "-//IETF//DTD HTML 2.0//EN"> <html><head> <title>404 Not Found</title> </head><body> <h1>Not Found</h1> <p>The requested URL was not found on this server.</p> </body></html> 
-- https://www.customs.go.jp/toukei/shinbun/trade-st_e/2026/2026114e.pdf: HTTP 200, application/pdf, 105351 B, 0.7 s -> files/05_2026114e.pdf
-  PDF, page 1:  December 16, 2026 Release Ministry of Finance Trade Statistics Value of Exports and Imports November 2026 (Provisional) Total ( Census ,not seasonally adjusted ) (Unit: millions of YEN,％) November 2026 November 2025 Percent Change Exports 10,8 29,568 9,708,637 11.5 Imports 12,0 46,158 9,447,403 27.5 Balance △ 1,2 16,590 261,234 ‑ (Notes) 1. Ｔｈｅ ｖａｌｕｅ ｏｆ ｅｘｐｏｒｔｓ ｉｓ ｂａｓｅｄ ｕｐｏｎ ｔｈｅ Ｆ．Ｏ．Ｂ．ｖａｌｕｅ，ｗｈｉｌｅ ｔｈｅ ｖａｌｕｅ ｏｆ ｉｍｐｏｒｔｓ ｉｓ ｂａｓｅｄ ｕｐｏｎ ｔｈｅ Ｃ．Ｉ．Ｆ．ｖａｌｕｅ． （Ｔｈｅ ｖａｌｕｅ ｏｆ ｇｏｏｄｓ，ｗｈｉｃｈ ｗａｓ ｉｍｐｏｒｔｅｄ ｂｙ Ａｕｔｈｏｒｉｚｅｄ Ｉｍｐｏｒｔｅｒｓ ｏｒ Ａｕｔｈｏｒｉｚｅｄ Ｃｕｓｔｏｍｓ Ｂｒｏｋｅｒｓ，ｂｕｔ ｎｏｔ ｄｅｃｌａｒｅｄ ｆｏｒ ｄｕｔｙ ｐａｙｍｅｎｔ ｙｅｔ，ｉｓ ｂａｓｅｄ ｕｐｏｎ ｔｈｅ ｖａｌｕｅ ｓｕｂｍｉｔｔｅｄ ａｔ ｔｈｅ ｄｅｃｌａｒａｔｉｏｎ ｆｏｒ ｒｅｌｅａｓｅ ｏｆ ｇｏｏｄｓ） 2. Ｓｔａｔｉｓｔｉｃａｌ ｔｉｍｉｎｇ − Ｅｘｐｏｒｔｓ ： Ｅｎｔｒｙ ｉｓ ｍａｄｅ ｉｎ ｔｈｅ ｍｏｎｔｈ ｗｉｔｈｉｎ ｗｈｉｃｈ ｆａｌｌｓ ｔｈｅ ｄａｔｅ ｗｈｅｎ ａ ｓｈｉｐ ｏｒ ａｉｒｃｒａｆｔ ｌｏａｄｉｎｇ ｔｈｅ ｇｏｏｄｓ ｃｏｎｃｅｒｎｅｄ 
-- https://www.enecho.meti.go.jp/category/electricity_and_gas/electricity_measures/pdf/denryoku_LNG_stock.pdf: HTTP 200, application/pdf, 225647 B, 0.4 s -> files/06_denryoku_LNG_stock.pdf
-  PDF, page 1:  発電用ＬＮＧの在庫状況 令和８年１２月１６日 電 力 基 盤 整 備 課  全国大の発電用ＬＮＧの在庫量の大幅な低下の予兆をいち早く察知する観点 から、資源エネルギ ー庁において、大手電力が使用する発電用ＬＮＧの在庫状 況（週末在庫）につ いてモニタリングを実施し、資源エネルギー庁のＨＰにお いて公表している。  12 月 13 日時点の各 社の在庫の合計値は以下の通り。 ○発電用ＬＮＧの在 庫推移 （単位：万トン） 週末在庫量 前年同月末※ 過去平均※ 10/11 時点 264 10/18 時点 253 10 月末 187 210 10/25 時点 215 11/1 時点 192 11/8 時点 192 11/15 時点 192 11/22 時点 182 11 月末 207 213 11/29 時点 209 12/6 時点 222 12/13 時点 248 12/20 時点 12 月末 254 245 12/27 時点 1/3 時点 以降、需給状況に応じ更新  比 較 の 参 考 と し て 大 手 電 力 の 前 年 同 月 ・ 2021～ 2025 年 平 均 の 月 末 在 庫 量 を 記 載 。  在庫量はデッド（物理的に汲み上げ不可な残量）を除く数量。 ＜参考＞大手電力の発電用 LNG 月末在庫推移と最新の週末在庫 
-- http://english.customs.gov.cn/statics/report/monthly.html: HTTP 200, text/html, 37223 B, 1.6 s -> files/07_monthly.html
-  HTML, title 'News - Newsroom - GACC':  News - Newsroom - GACC Home | 中文站 About GACC • Mission • The Minister • Principal Officials • Organizational Functions • Organizational Structure • Rank Regime • Annual Reports Legislation • Laws & Regulations • Customs Decrees • Customs Announcements Newsroom • News • Special Features Customs Reform Service Center • Service Guide • General Formalities • Clearance Status • Service Navigation • LDCs'Certification of Origin Statistics • Preliminary Release • Trade Indices • Monthly Bulletin • Quarterly Release • Release Calendar • Explainatory Notes • Coverage of Major Imports & Exports • Interactive Tables Home > Statistics > Monthly Bulletin Statistics Preliminary Release Trade Indices Monthly Bulletin Quarterly Release Release Calendar Explainatory Notes Coverage of Major Imports & Expor
-- http://www.customs.gov.cn/customs/302249/zfxxgk/2799825/302274/302277/index.html: FAILED HTTPError: HTTP Error 412: Precondition Failed
-  body: <!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"> <html> <head> <meta http-equiv="Content-Type" content="text/html; charset=utf-8"> <meta id="U07cUYgw9lbI" content="_GiN55jo9KUXs0uxBQahRf79S0JaYz_AgpkSSFZ1-USAEFOAdPz31AtebZI1q465C8uknRHeIULWPMKWjsthpiViMpOx-t7Np-ModYCSmeMhBUNza2ZPMpdDHcNIm7iYVNEqyKS_CBVqDJthEYC8XSRJzk9uvfcUY-JxyJfy2YSXKwvw0sGq9q" r='m'><!--[if lt IE 9]><script r='m'>document.createElement("section")</script><![endif]--><script type="text/javascript" r='m'>$_ts=window['$_ts'];if(!$_ts)$_ts={};$_ts.nsd=12881
-- http://stats.customs.gov.cn/: FAILED HTTPError: HTTP Error 412: Precondition Failed
-  body: <!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"> <html> <head> <meta http-equiv="Content-Type" content="text/html; charset=utf-8"> <meta id="U07cUYgw9lbI" content="tMq3fbgyfHS2T_z9X4p_IvNG8fMXE3cvp4WbhU4OtdG" r='m'><!--[if lt IE 9]><script r='m'>document.createElement("section")</script><![endif]--><script type="text/javascript" r='m'>$_ts=window['$_ts'];if(!$_ts)$_ts={};$_ts.nsd=122730;$_ts.cd="qENSrcqlDuaqiAlyrOGviAVgkGEZqk7XmkaeiAE4hPlWqrAlEkaqiAlyiuGvHqqyrk9micQZqk9kis0gxu9oiqgliAAqmAAbHqqlqs9DicQZqk7XmOaqiAqyHkGvHqqy
-- https://tradedata.go.kr/cts/index.do: HTTP 200, text/html; charset=utf-8, 190841 B, 3.9 s -> files/10_index.do
-  HTML, title '관세청 수출입무역통계':  관세청 수출입무역통계 --> --> --> 본문바로가기 웹 브라우저 '인터넷 익스플로러(Internet Explorer, 이하 'IE')에 대한 ' 마이크로소프트사(이하 'MS')'의 기술지원이 2022년 6월 15일에 종료됨에 따라 크롬, 엣지 등 빠르고 안전한 최신 웹 브라우저를 통해 수출입 무역통계홈페이지를 이용하여 주시기 바랍니다. 엣지 브라우저로 열기 닫기 이 누리집은 대한민국 공식 전자정부 누리집입니다. 다양한 수출·수주정보 제공 및 온라인 해소를 위한 「수출 플러스 지원단」 출범 무역통계 A~Z 까지 (무역통계의 모든 것을 알려드립니다) 왼쪽 오른쪽 닫기 수출입무역통계 홈으로 이동 수출입무역통계 홈으로 이동 수출입통계 메뉴 게시물 --> 검색어 입력 닫기 한눈에 보는 무역통계 ENG 전체메뉴 모바일메뉴 닫기 한눈에 보는 무역통계 ENG 수출입 통계 수출입 총괄 수출입 실적 지역별 총괄 지역별 실적 테마별 무역통계 10대 수출입통계 10대 수출입 품목/국가 10대 수출입 무역수지 FTA무역통계 FTA무역통계 총괄 FTA 무역통계 활용률 기업특성별무역통계 총괄 종사자규모별 실적 기업규모별 실적 산업별 실적 기업무역활동통계 총괄 생존/존속률 고성장/가젤기업 수출지표 무역경기확산지수 남북교역통계 총괄 실적 수출입물류통계 총괄 입항 물동량 실적 출항 물동량 실적 수출입운임통계 해상컨테이너운임 항공수입운임 관세행정통계 세수통계 총괄 세수실적 세목별 세수통계 관세교실 AEO MRA체결국 수출입현황 수입가격공개 농축수산물가격 원유평균수입가격 사용자지원 보도자료 일반 수입가격현황 공지사항 자료실 수출입동향책자 
-- https://www.customs.go.kr/english/main.do: HTTP 200, text/html; charset=UTF-8, 39942 B, 1.3 s -> files/11_main.do
-  HTML, title 'Korea Customs Service':  Korea Customs Service 메인메뉴 바로가기 본문으로 바로가기 Korea Customs Service HOME SITEMAP KOREAN MOBILE MENU About us Vision Welcome message from the commissioner History 2000 - Present 1970 - 2000 Organization Chart Location Links News News Video Gallery Individuals Travelers Customs Clearance Guide for Passengers On-arrival Duty Free Shops Traveler Declaration Form Tax Refund Passenger Name Record(PNR) Internet purchases Customs Clearance Procedures for Overseas Purchases Customs Duty Refund for Overseas Purchases Parcel Tracking Issuance of personal customs clearance code Clearance procedures for express cargo Clearance procedures for postal items Declaration of Foreign Currency Moving to Korea Businesses Export-Import Clearance Import Declaration Guideline Export Declaration Guideline Price Report
-- https://unipass.customs.go.kr/ets/: HTTP 200, text/html; charset=utf-8, 190841 B, 3.5 s -> files/12_index
-  HTML, title '관세청 수출입무역통계':  관세청 수출입무역통계 --> --> --> 본문바로가기 웹 브라우저 '인터넷 익스플로러(Internet Explorer, 이하 'IE')에 대한 ' 마이크로소프트사(이하 'MS')'의 기술지원이 2022년 6월 15일에 종료됨에 따라 크롬, 엣지 등 빠르고 안전한 최신 웹 브라우저를 통해 수출입 무역통계홈페이지를 이용하여 주시기 바랍니다. 엣지 브라우저로 열기 닫기 이 누리집은 대한민국 공식 전자정부 누리집입니다. 다양한 수출·수주정보 제공 및 온라인 해소를 위한 「수출 플러스 지원단」 출범 무역통계 A~Z 까지 (무역통계의 모든 것을 알려드립니다) 왼쪽 오른쪽 닫기 수출입무역통계 홈으로 이동 수출입무역통계 홈으로 이동 수출입통계 메뉴 게시물 --> 검색어 입력 닫기 한눈에 보는 무역통계 ENG 전체메뉴 모바일메뉴 닫기 한눈에 보는 무역통계 ENG 수출입 통계 수출입 총괄 수출입 실적 지역별 총괄 지역별 실적 테마별 무역통계 10대 수출입통계 10대 수출입 품목/국가 10대 수출입 무역수지 FTA무역통계 FTA무역통계 총괄 FTA 무역통계 활용률 기업특성별무역통계 총괄 종사자규모별 실적 기업규모별 실적 산업별 실적 기업무역활동통계 총괄 생존/존속률 고성장/가젤기업 수출지표 무역경기확산지수 남북교역통계 총괄 실적 수출입물류통계 총괄 입항 물동량 실적 출항 물동량 실적 수출입운임통계 해상컨테이너운임 항공수입운임 관세행정통계 세수통계 총괄 세수실적 세목별 세수통계 관세교실 AEO MRA체결국 수출입현황 수입가격공개 농축수산물가격 원유평균수입가격 사용자지원 보도자료 일반 수입가격현황 공지사항 자료실 수출입동향책자 
-- https://www.data.go.kr/data/15100475/openapi.do: HTTP 200, text/html;charset=UTF-8, 207847 B, 3.3 s -> files/13_openapi.do
-  HTML, title '관세청_품목별 국가별 수출입실적(GW) | 공공데이터포털':  관세청_품목별 국가별 수출입실적(GW) | 공공데이터포털 콘텐츠 바로가기 푸터 바로가기 이 누리집은 대한민국 공식 전자정부 누리집입니다. --> 이 누리집은 대한민국 공식 전자정부 누리집입니다. DATA.GO.KR 공공데이터포털 English 로그인 회원가입 전체메뉴 전체메뉴 열기 공공데이터 공공데이터 AI 검색 데이터목록 데이터 큐레이션 국가중점데이터 공공데이터 제공신청 분쟁조정 신청 데이터활용 데이터활용 공공데이터맵 공공데이터 시각화 국민참여지도 위치정보 시각화 공공데이터 활용사례 공공데이터 우수사례 기업공공데이터 문제해결지원센터 정보공유 정보공유 공공 Git저장소 데이터 공유하기 공지사항 자료실 포털뉴스 이용안내 이용안내 문의하기 소개 이용가이드 정책 품질관리 홈 회원가입 English 로그인을 해주세요 공공데이터 데이터활용 기업공공데이터 문제해결지원센터 정보공유 이용안내 공공데이터 AI 검색 데이터목록 데이터 큐레이션 국가중점데이터 공공데이터 제공신청 분쟁조정 신청 데이터활용 공공데이터맵 공공데이터 시각화 국민참여지도 위치정보 시각화 공공데이터 활용사례 공공데이터 우수사례 기업공공데이터 문제해결지원센터 정보공유 공공 Git저장소 데이터 공유하기 공지사항 자료실 포털뉴스 이용안내 문의하기 소개 이용가이드 정책 품질관리 전체메뉴 닫기 DATA.GO.KR 공공데이터포털 공공데이터 AI 검색 데이터목록 데이터 큐레이션 국가중점데이터 공공데이터 제공신청 분쟁조정 신청 데이터활용 공공데이터맵 공공데이터 시각화 국민참여지도 위치정보 시각화 공공데이터 활용사례 공공데이터 우수사례 기업공공데이터 문제해결지원센터 정보
+# APAC source check 2026-12-17 21:17 UTC
+$ python scripts/checks/lng_sources.py
+```
+GACC monthly bulletin links:
+   • Coverage of Major Imports &amp;
+                                    Exports | /Statistics/Statistics?ColumnId=6
+   • Interactive Tables | http://stats.customs.gov.cn/indexEn
+   Coverage of Major Imports & Exports | /statistics/Statistics?ColumnId=6
+   Interactive Tables | http://stats.customs.gov.cn/indexEn
+
+== • Coverage of Major Imports &amp;
+                                    Exports http://english.customs.gov.cn/Statistics/Statistics?ColumnId=6
+  natural gas: none
+  liquefied: none
+
+== Coverage of Major Imports & Exports http://english.customs.gov.cn/statistics/Statistics?ColumnId=6
+  natural gas: none
+  liquefied: none
+
+Japan Nov 2026 provisional, LNG lines:
+   LNG                         TMT         4,951        4.7             675,089   5.6      69.8       2.9
+   LNG                         TMT             442       14.7            48,247   3.2      46.1       1.4
+   LNG                         TMT               ‑                          ‑     ‑                   ‑
+   LNG                         TMT         1,429        41.8          190,259   3.2     132.0       2.2
+   LNG                         TMT              65     ZENZO              6,969   0.3      ZENZO       0.3
+   LNG                         TMT               ‑                            ‑     ‑                    ‑
+   LNG                         TMT         1,364         35.4           183,290   9.6      123.5       7.0
+   LNG                         TMT            363     ‑11.2           61,025   4.5   79.0           3.1
+   LNG                         TMT            365     ‑18.2           50,732 61.3      32.4      19.6
+
+Japan release links (first 25):
+   Nov.2026 ./trade-st_e/2026/2026114e.html
+   PDF;103kb ./trade-st_e/2026/2026114e.pdf
+   XML ./trade-st_e/2026/2026114e.xml
+   Nov.2026(First 20 days) ./trade-st_e/2026/2026112e.html
+   XML ./trade-st_e/2026/2026112e.xml
+   Nov.2026(First 10 days) ./trade-st_e/2026/2026111e.html
+   XML ./trade-st_e/2026/2026111e.xml
+
+```
+exit code 0
