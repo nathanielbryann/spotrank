@@ -25,7 +25,7 @@ import tempfile
 from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
-from build_daily_issue import MONS, MONTHS, WDAYS, colour_scale, dates_between, eur, ink_for, join_and, nice_day
+from build_daily_issue import COPY_JS, MONS, MONTHS, WDAYS, colour_scale, dates_between, eur, ink_for, join_and, nice_day
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SITE = os.path.join(HERE, "..", "site")
@@ -38,21 +38,21 @@ JP_AREAS = ["JP-HKD", "JP-THK", "JP-TKY", "JP-CHB", "JP-HKR", "JP-KNS", "JP-CGK"
 COUNTRY = {"JP": "Japan", "AU": "Australia", "NZ": "New Zealand", "SG": "Singapore", "IN": "India", "CN": "China", "KR": "South Korea", "MY": "Malaysia", "PH": "Philippines"}
 IEX_CAP = 10000   # INR/MWh, the day-ahead price ceiling
 
-# composite map: where each panel goes on the canvas (x, y, scale), and label positions in panel units
-# Singapore sits above Australia and New Zealand, as on a globe; Japan is on the left
-CANVAS = (1270, 640)
-PLACE = {"JP": (0, 20, 0.955), "AU": (600, 192, 0.86), "NZ": (1120, 420, 0.44), "SG": (640, 28, 0.72)}
-INSETS = {"NZ": "NEW ZEALAND", "SG": "SINGAPORE"}   # drawn at their own scale, in a dashed frame
-LABEL_AT = {   # panel units; a label away from its zone gets a thin leader line to the zone's centre
-    "JP-HKR": (232, 352), "JP-KNS": (250, 535), "JP-SKK": (175, 590), "JP-CGK": (165, 412),
-    "JP-KYS": (62, 572), "JP-CHB": (330, 486), "JP-TKY": (450, 425),
-    "AU-TAS": (506, 455), "AU-VIC": (395, 425), "AU-SA": (325, 260), "AU-NSW": (478, 330),
-    "NZ-NI": (252, 140), "NZ-SI": (60, 300),
-}
-# market boxes, canvas units: (x, y, horizontal anchor, vertical anchor). Boxes are sized in em (the page scales
-# their font to the screen), so a box at the canvas edge is anchored by that edge and can never be cut off.
-BOX_AT = {"JP": (167, 244, "center", "center"), "AU": (1262, 8, "right", "top"),
-          "NZ": (1262, 236, "right", "top"), "SG": (872, 99, "left", "center")}
+# the maps: six in a grid (site/data/apac-map.json, scripts/build_apac_map.py), each at its own scale, one colour scale;
+# Singapore is a zoomed inset on Malaysia's map. Same layout as the Market data page (site/apac-md.js).
+MAPS = [("IN", "India", "IEX day-ahead, one all-India price", None, []),
+        ("CN", "China (south)", "Only Guangdong is priced", None, []),
+        ("JPKR", "Japan + South Korea", "JEPX nine areas · KPX SMP, mainland and Jeju", None, [("Japan system", "JP-SYS")]),
+        ("MY", "Malaysia + Singapore", "Peninsular SMP · Singapore USEP (inset)", "SG", []),
+        ("PH", "Philippines", "WESM, three regions", None, [("System", "PH-SYS")]),
+        ("AUNZ", "Australia + New Zealand", "NEM regions and WA · NZ North and South Island", None, [("NEM average", "NEM"), ("NZ average", "NZ")])]
+MAPNAME = {"KR": "South Korea", "KR-JJ": "Jeju", "MY": "Peninsular Malaysia", "NZ-NI": "NZ North", "NZ-SI": "NZ South", "CN-GD": "Guangdong"}
+# one figure per country for the APAC and regional averages: its system price where it has one, else the mean of its zones
+COUNTRY_FIG = [("Japan", ["JP-SYS"]), ("South Korea", ["KR"]), ("China", ["CN-GD"]), ("India", ["IN"]), ("Singapore", ["SG"]),
+               ("Malaysia", ["MY"]), ("Philippines", ["PH-SYS"]), ("Australia", ["AU-QLD", "AU-NSW", "AU-VIC", "AU-SA", "AU-TAS", "AU-WA"]),
+               ("New Zealand", ["NZ-NI", "NZ-SI"])]
+REGIONS = [("South Asia", ["India"]), ("East Asia", ["China", "Japan", "South Korea"]),
+           ("Southeast Asia", ["Malaysia", "Singapore", "Philippines"]), ("Oceania", ["Australia", "New Zealand"])]
 
 
 # ---------------------------------------------------------------- data
@@ -367,9 +367,35 @@ def streak(D, pick):
 
 
 # ---------------------------------------------------------------- map
-def panel_svg(key, panel, values, partial, tip, ramp, bucket):
-    x0, y0, sc = PLACE[key]
-    s = [f'<g transform="translate({x0} {y0}) scale({sc})">']
+def country_figs(vals):
+    """{country: €} from {zone: €}; a country counts only when all its zones have a value."""
+    return {c: sum(vals[z] for z in zs) / len(zs) for c, zs in COUNTRY_FIG if all(z in vals for z in zs)}
+
+
+def avg_boxes(vals, then, then_word):
+    """The APAC average and the four regional averages, each with its change against the comparison period."""
+    cf, ct = country_figs(vals), country_figs(then or {})
+    if not cf:
+        return ""
+
+    def box(title, cs, sub, cls=""):
+        have = [c for c in cs if c in cf]
+        if not have:
+            return ""
+        v = sum(cf[c] for c in have) / len(have)
+        ch = ""
+        if then and all(c in ct for c in have):
+            ch = f'<em>{signed(v - sum(ct[c] for c in have) / len(have))} vs {html.escape(then_word)}</em>'
+        return (f'<div class="{cls}"><b>{html.escape(title)}</b><strong>{eur(v)}</strong>{ch}'
+                f'<span>{html.escape(sub if sub else ", ".join(have))}</span></div>')
+    out = [box("APAC AVERAGE", list(cf), f"simple mean of {len(cf)} countries", "all")]
+    out += [box(r.upper(), cs, None) for r, cs in REGIONS]
+    return '<div class="avgs">' + "".join(out) + "</div>"
+
+
+def one_map(key, panel, values, partial, tip, ramp, bucket, cls=""):
+    vb = panel["viewBox"]
+    s = [f'<svg class="apm{(" " + cls) if cls else ""}" viewBox="0 0 {vb[2]} {vb[3]}" preserveAspectRatio="xMidYMid meet" role="img">']
     for c in panel["context"]:
         s.append(f'<path d="{c["d"]}" fill="#e3e8ed" stroke="#b9c2cc" stroke-width="0.6" vector-effect="non-scaling-stroke"/>')
     for z, g in panel["zones"].items():
@@ -378,84 +404,55 @@ def panel_svg(key, panel, values, partial, tip, ramp, bucket):
         t = f"{name(z)}: " + ("no price" if v is None else tip(z, v) + (" *" if z in partial else ""))
         s.append(f'<path d="{g["d"]}" fill="{fill}" stroke="#ffffff" stroke-width="1" vector-effect="non-scaling-stroke">'
                  f'<title>{html.escape(t)}</title></path>')
-    s.append("</g>")
-    return "".join(s)
-
-
-def labels_svg(key, panel, values, partial, ramp, bucket):
-    x0, y0, sc = PLACE[key]
-    s = []
     for z, g in panel["zones"].items():
         v = values.get(z)
         if v is None:
             continue
         fill = ramp[bucket(v)]
-        lx, ly = LABEL_AT.get(z, (g["x"], g["y"]))
-        X, Y = x0 + lx * sc, y0 + ly * sc
-        if z in LABEL_AT:   # away from the zone: a leader line from the label to the zone's centre, and a white halo
-            cx, cy = x0 + g["x"] * sc, y0 + g["y"] * sc
-            if (cx - X) ** 2 + (cy - Y) ** 2 > 30 ** 2:
-                s.append(f'<line x1="{X:.1f}" y1="{Y:.1f}" x2="{cx:.1f}" y2="{cy:.1f}" stroke="#3b4653" stroke-width="1" '
-                         f'stroke-opacity=".6" vector-effect="non-scaling-stroke"/><circle cx="{cx:.1f}" cy="{cy:.1f}" r="2.2" fill="#3b4653"/>')
-                fill = "#ffffff"
-        ink = ink_for(fill)
-        s.append(f'<g class="lab" font-size="15" fill="{ink}" stroke="{fill}" stroke-width=".27em" stroke-linejoin="round" '
+        X, Y = g["x"], g["y"]
+        if "lx" in g:   # crowded: the label sits away from the zone, with a leader line, on a white halo
+            X, Y = g["lx"], g["ly"]
+            s.append(f'<line class="lead" x1="{X}" y1="{Y}" x2="{g["x"]}" y2="{g["y"]}" stroke="#3b4653" stroke-opacity=".6"/>'
+                     f'<circle class="dot" cx="{g["x"]}" cy="{g["y"]}" r="2.2" fill="#3b4653"/>')
+            fill = "#ffffff"
+        s.append(f'<g class="lab" font-size="12" fill="{ink_for(fill)}" stroke="{fill}" stroke-width=".27em" stroke-linejoin="round" '
                  f'paint-order="stroke" text-anchor="middle" pointer-events="none">'
-                 f'<text class="nm" x="{X:.1f}" y="{Y:.1f}" dy="-.21em" font-size=".86em" opacity=".85">{html.escape(short(z))}</text>'
-                 f'<text class="pr" x="{X:.1f}" y="{Y:.1f}" dy=".86em" font-weight="700">{eur(v)}{"*" if z in partial else ""}</text></g>')
+                 f'<text class="nm" x="{X}" y="{Y}" dy="-.21em" font-size=".9em" opacity=".9">{html.escape(MAPNAME.get(z, short(z)))}</text>'
+                 f'<text class="pr" x="{X}" y="{Y}" dy=".86em" font-weight="700">{eur(v)}{"*" if z in partial else ""}</text></g>')
+    s.append("</svg>")
     return "".join(s)
 
 
-def box_svg(x, y, title, value, ch, sub, dark=False, ax="center", ay="center"):
-    w = max(6.0, max(len(title) * 0.42, len(value) * 0.86, len(ch or "") * 0.46, len(sub) * 0.38) + 1.4)
-    h = 4.95 if ch else 4.1
-    rx = {"center": -w / 2, "right": -w, "left": 0}[ax]
-    ry = {"center": -h / 2, "top": 0, "bottom": -h}[ay]
-    bg, fg, fg2 = ("#0f1722", "#ffffff", "#c9d2dc") if dark else ("#ffffff", "#0f1722", "#3b4653")
-    rows = [(".72", "1.25", "700", fg2, title, ' letter-spacing=".1em"'), ("1.45", "2.7", "700", fg, value, "")]
-    if ch:
-        rows.append((".8", "3.65", "600", fg2, ch, ""))
-    rows.append((".66", f"{h - 0.55:.2f}", "500", "#7b8694" if not dark else "#9aa6b2", sub, ""))
-    txt = "".join(f'<text x="{(rx + w / 2) / float(f):.2f}em" y="{(ry + float(yy)) / float(f):.2f}em" font-size="{f}em" '
-                  f'font-weight="{wt}" fill="{c}"{ex}>{html.escape(t)}</text>' for f, yy, wt, c, t, ex in rows)
-    return (f'<g class="box" transform="translate({x:.1f} {y:.1f})" font-size="20" text-anchor="middle" pointer-events="none">'
-            f'<rect x="{rx:.2f}em" y="{ry:.2f}em" width="{w:.2f}em" height="{h:.2f}em" rx=".45em" fill="{bg}" '
-            f'fill-opacity="{1 if dark else .95}" stroke="#0f1722" stroke-width="1.6" vector-effect="non-scaling-stroke"/>{txt}</g>')
-
-
-def map_svg(mapdata, values, partial, title, tip, boxes):
-    """One canvas: Japan on the left; Singapore (inset) above Australia, New Zealand (inset) to Australia's south-east."""
-    on_map = {z for p in mapdata["panels"].values() for z in p["zones"]}
-    ramp, bucket, b0, step, nb = colour_scale([v for z, v in values.items() if z in on_map])   # India isn't on the map yet
-    W, H = CANVAS
-    s = [f'<svg class="map" viewBox="0 0 {W} {H}" role="img" aria-label="{html.escape(title)}">']
+def map_grid(mapdata, values, partial, tip, then, then_word):
+    """Average boxes (APAC and its four regions), six maps in a grid with market chips, and the colour scale."""
     P = mapdata["panels"]
-    for key in ("JP", "AU", "NZ", "SG"):
-        if key in INSETS:   # a dashed frame: this panel is drawn at its own scale
-            x0, y0, sc = PLACE[key]
-            vb = P[key]["viewBox"]
-            s.append(f'<rect x="{x0 - 6}" y="{y0 - 6}" width="{vb[2] * sc + 12:.1f}" height="{vb[3] * sc + 12:.1f}" rx="8" fill="#ffffff" '
-                     f'stroke="#b9c2cc" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"/>'
-                     f'<text x="{x0 + vb[2] * sc / 2:.1f}" y="{y0 - 12}" font-size="13" text-anchor="middle" fill="#7b8694" '
-                     f'font-weight="600" letter-spacing=".06em">{INSETS[key]}</text>')
-        s.append(panel_svg(key, P[key], values, partial, tip, ramp, bucket))
-    for key in ("JP", "AU", "NZ", "SG"):
-        s.append(labels_svg(key, P[key], values, partial, ramp, bucket))
-    for key, (title_, val, ch, sub, dark) in boxes.items():
-        if val is None:
-            continue
-        bx, by, ax, ay = BOX_AT[key]
-        s.append(box_svg(bx, by, title_, eur(val), ch, sub, dark, ax, ay))
-    s.append("</svg>")
+    on_map = {z for p in P.values() for z in p["zones"]}
+    ramp, bucket, b0, step, nb = colour_scale([v for z, v in values.items() if z in on_map])
+    nv, _ = nem_avg(values)
+    nt, _ = nem_avg(then or {})
+    nz = lambda d: (d["NZ-NI"] + d["NZ-SI"]) / 2 if "NZ-NI" in d and "NZ-SI" in d else None   # noqa: E731
+    extra_now, extra_then = {"NEM": nv, "NZ": nz(values)}, {"NEM": nt, "NZ": nz(then or {})}
+    s = [avg_boxes(values, then, then_word), '<div class="apg">']
+    for key, title, note, inset, chips in MAPS:
+        ch = []
+        for t, z in chips:
+            v = extra_now[z] if z in extra_now else values.get(z)
+            w = extra_then[z] if z in extra_then else (then or {}).get(z)
+            if v is None:
+                continue
+            ch.append(f'<span><b>{html.escape(t)}</b> {eur(v)}' + (f' <i>{signed(v - w)}</i>' if w is not None else "") + "</span>")
+        s.append(f'<div class="apc"><h4>{html.escape(title)}</h4><p>{html.escape(note)}</p><div class="apm-box">'
+                 + one_map(key, P[key], values, partial, tip, ramp, bucket)
+                 + (f'<div class="apm-inset">{one_map(inset, P[inset], values, partial, tip, ramp, bucket)}</div>' if inset else "")
+                 + "</div>" + (f'<div class="apc-chips">{"".join(ch)}</div>' if ch else "") + "</div>")
+    s.append("</div>")
     legend = ['<div class="legend">']
     for k in range(nb):
         lo = b0 + k * step
         lab = f"{lo:g}" if k < nb - 1 else f"{lo:g}–{lo + step:g}"
         legend.append(f'<div><span style="background:{ramp[k]}"></span><em>{"€" if k == 0 else ""}{lab}</em></div>')
     legend.append("</div>")
-    chips = "".join(f'<div class="{"dk" if dark else ""}"><b>{html.escape(t)}</b><strong>{eur(val)}</strong><span>{html.escape(ch or "")}</span></div>'
-                    for t, val, ch, sub, dark in boxes.values() if val is not None)
-    return "".join(s) + "".join(legend) + (f'<div class="chips">{chips}</div>' if chips else "")
+    return "".join(s) + "".join(legend)
 
 
 # ---------------------------------------------------------------- tables
@@ -503,6 +500,32 @@ def all_zones_table(D, E, prev, R):
 
 
 # ---------------------------------------------------------------- issue
+SHOT_CSS = ("<style>body { background: #fff; } main { padding: 0; margin: 0; max-width: 900px; } "
+            "section { box-shadow: none; margin: 0; border-radius: 0; padding: 22px 24px 18px; } .copy { display: none !important; }</style>")
+
+
+def render_shots(doc, target, chrome):
+    """Save each map area (title, comparison line, averages, maps, colour scale) as a PNG for "Copy image": the desktop
+    layout, 2x, white background."""
+    from PIL import Image, ImageChops
+    head = doc[:doc.index("<body>")].replace("</head>", SHOT_CSS + "\n</head>", 1)
+    script = doc[doc.index("<script>"):doc.index("</script>") + len("</script>")]
+    for key, part in re.findall(r"<!--shot:(\w+)-->(.*?)<!--/shot-->", doc, re.S):
+        with tempfile.TemporaryDirectory() as tmp:
+            page, png = os.path.join(tmp, "shot.html"), os.path.join(tmp, "shot.png")
+            with open(page, "w", encoding="utf-8") as f:
+                f.write(f"{head}<body><main><section>{part}</section></main>\n{script}\n</body></html>")
+            subprocess.run([chrome, "--headless=new", "--no-sandbox", "--disable-gpu", f"--user-data-dir={tmp}/profile", "--hide-scrollbars",
+                            "--force-device-scale-factor=2", "--window-size=900,2000", "--virtual-time-budget=8000",
+                            f"--screenshot={png}", "file://" + page], check=True, capture_output=True, timeout=180)
+            im = Image.open(png).convert("RGB")
+        box = ImageChops.difference(im, Image.new("RGB", im.size, (255, 255, 255))).getbbox()
+        im = im.crop((0, 0, im.width, min(im.height, box[3] + 36)))   # trim the empty space under the colour scale
+        name_ = f"map-{key}.png"
+        im.quantize(colors=256, method=Image.Quantize.FASTOCTREE).save(os.path.join(target, name_), optimize=True)
+        print(f"wrote {name_} ({im.width}x{im.height}, {os.path.getsize(os.path.join(target, name_)) // 1024} KB)")
+
+
 def build(D, out_dir, pdf, skip_done=False):
     global D_
     D_ = Data()
@@ -635,37 +658,13 @@ def build(D, out_dir, pdf, skip_done=False):
     yf = period_findings(yrv, yr_part, vs_y, f"the whole of {Dd.year - 1}", ly, _nzy[0] if _nzy else None)
 
     # ---- maps
-    def boxes(vals, then, then_word, nz_now, nz_then, sg_sub):
-        """The market boxes on a map: price and change for Japan's system price, the NEM average, New Zealand's
-        all-node average and Singapore's USEP."""
-        def ch(a, b):
-            return (signed(a - b) + " vs " + then_word) if a is not None and b is not None else None
-        nv, n = nem_avg(vals)
-        nt, _ = nem_avg(then)
-        return {"JP": ("JAPAN · SYSTEM PRICE", vals.get("JP-SYS"), ch(vals.get("JP-SYS"), then.get("JP-SYS")), "JEPX day-ahead", True),
-                "AU": ("NEM AVERAGE", nv, ch(nv, nt), f"mean of {n} regions", False),
-                "NZ": ("NZ AVERAGE", nz_now, ch(nz_now, nz_then), "all nodes", False),
-                "SG": ("SINGAPORE · USEP", vals.get("SG"), ch(vals.get("SG"), then.get("SG")), sg_sub, False)}
-
-    rNZ = D_.rate("NZD", D)[1]
-    nz_d = D_.nz_all.get(D)
-    nz_d = nz_d / rNZ if nz_d is not None else None
-    nz_p = D_.nz_all.get(prev) if prev else None
-    nz_p = nz_p / rNZ if nz_p is not None else None
-    nz_lm = D_.nz_avg(lm_end.replace(day=1).isoformat(), lm_end.isoformat(), D)
-    nz_ly = D_.nz_avg(f"{Dd.year - 1}-01-01", f"{Dd.year - 1}-12-31", D)
-    ok = lambda x: x[0] if x and not x[2] else None   # noqa: E731
-
-    tip_day = lambda z, v: f"{eur(v, 2)}/MWh · {loc(z, L[z], 2 if D_.meta[z]['unit'] != 'JPY/kWh' else 2)}"   # noqa: E731
+    tip_day = lambda z, v: f"{eur(v, 2)}/MWh · {loc(z, L[z], 2)}"   # noqa: E731
     prevE = {z: D_.to_eur(z, D_.L[prev][z], D) for z in D_.L[prev]} if prev else {}
-    day_map = map_svg(mapdata, E, set(), f"Spot prices on {nice_day(D, True)}", tip_day,
-                      boxes(E, prevE, "day before", nz_d, nz_p, "provisional (EMC)" if "NEMS" in status else "EMC"))
+    day_map = map_grid(mapdata, E, set(), tip_day, prevE, "day before")
     lmv = {z: v[0] for z, v in lmon.items() if not v[3]}
     lyv = {z: v[0] for z, v in ly.items() if not v[3]}
-    mon_map = map_svg(mapdata, monv, mon_part, f"Average prices, 1–{Dd.day} {MONTHS[Dd.month - 1]}",
-                      lambda z, v: f"{eur(v, 2)}/MWh average · {loc(z, mon[z][1], 2)}", boxes(monv, lmv, MONS[lm_end.month - 1], _nzm[0] if _nzm else None, ok(nz_lm), "EMC"))
-    yr_map = map_svg(mapdata, yrv, yr_part, f"Average prices, 1 Jan–{nice_day(D)}",
-                     lambda z, v: f"{eur(v, 2)}/MWh average · {loc(z, yr[z][1], 2)}", boxes(yrv, lyv, str(Dd.year - 1), _nzy[0] if _nzy else None, ok(nz_ly), "EMC"))
+    mon_map = map_grid(mapdata, monv, mon_part, lambda z, v: f"{eur(v, 2)}/MWh average · {loc(z, mon[z][1], 2)}", lmv, MONS[lm_end.month - 1])
+    yr_map = map_grid(mapdata, yrv, yr_part, lambda z, v: f"{eur(v, 2)}/MWh average · {loc(z, yr[z][1], 2)}", lyv, str(Dd.year - 1))
 
     # ---- status line
     stat = []
@@ -684,6 +683,8 @@ def build(D, out_dir, pdf, skip_done=False):
     li = lambda xs: "".join(f"<li>{html.escape(x)}</li>" for x in xs)   # noqa: E731
     n_ctry = len({D_.meta[z]["country"] for z in L})
     pdf_name = f"asia-pacific-spot-price-daily-{D}.pdf"
+    copy = lambda k: (f'<button type="button" class="copy" data-img="map-{k}.png" data-name="asia-pacific-spot-price-{D}-{k}.png" '
+                      f'onclick="copyImg(this)">Copy image</button>' if pdf else "")   # noqa: E731  (the PNGs are made with the PDF)
     stamp = datetime.now(ZoneInfo("Europe/Helsinki")).strftime("%Y%m%d%H%M")   # a rebuilt PDF gets a fresh link, past any cache
     title = f"Asia-Pacific Spot Price Daily · {WDAYS[Dd.weekday()]} {Dd.day} {MONTHS[Dd.month - 1]} {Dd.year}"
     pub = Dd + timedelta(days=1)
@@ -731,7 +732,25 @@ h3 {{ font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: 
 .cmp {{ margin: -4px 0 8px; font-size: 12.5px; color: var(--ink-2); border-left: 3px solid var(--accent); padding: 1px 0 1px 8px; }}
 ul.find {{ margin: 0; padding-left: 18px; }} ul.find li {{ margin: 4px 0; }}
 .key ul.find li {{ font-size: 15.5px; }}
-.map {{ width: 100%; height: auto; display: block; }}
+.avgs {{ display: flex; gap: 8px; margin: 2px 0 10px; }}
+.avgs div {{ flex: 1 1 0; min-width: 0; border: 1px solid #b9c2cc; border-radius: 8px; padding: 5px 10px; line-height: 1.25; }}
+.avgs div.all {{ border: 1.5px solid var(--ink); }}
+.avgs b {{ display: block; font-size: 10px; letter-spacing: .08em; color: var(--muted); }}
+.avgs strong {{ display: block; font-family: var(--f-mono); font-size: 19px; }}
+.avgs em {{ display: block; font-style: normal; font-family: var(--f-mono); font-size: 11.5px; color: var(--ink-2); }}
+.avgs span {{ display: block; font-size: 11px; color: var(--ink-2); }}
+.apg {{ display: grid; grid-template-columns: .9fr 1fr 1.5fr; gap: 10px; align-items: start; }}
+.apc {{ border: 1px solid var(--line); border-radius: 10px; padding: 7px 9px 9px; min-width: 0; }}
+.apc h4 {{ margin: 0; font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); }}
+.apc p {{ margin: 0 0 3px; font-size: 11px; color: var(--muted); line-height: 1.3; }}
+.apm-box {{ position: relative; }}
+.apm {{ display: block; width: 100%; height: 270px; }}
+.apm-inset {{ position: absolute; right: 0; bottom: 4%; width: 52%; border: 1px dashed #b9c2cc; border-radius: 6px; background: #fff; }}
+.apm-inset .apm {{ height: auto; }}
+.apc-chips {{ display: flex; flex-wrap: wrap; gap: 5px; margin-top: 5px; }}
+.apc-chips span {{ font-size: 11px; border: 1px solid #b9c2cc; border-radius: 6px; padding: 1px 6px; background: #f5f7f9; font-family: var(--f-mono); }}
+.apc-chips b {{ font-family: var(--f-body); }} .apc-chips i {{ font-style: normal; color: var(--ink-2); }}
+.copy {{ float: right; font: 600 12px var(--f-body); color: var(--accent); background: none; border: 1px solid #b9c2cc; border-radius: 6px; padding: 3px 9px; cursor: pointer; text-transform: none; letter-spacing: 0; }}
 .legend {{ display: flex; gap: 2px; margin: 6px 0 2px; }}
 .legend div {{ flex: 1; }} .legend span {{ display: block; height: 10px; border-radius: 3px; }}
 .legend em {{ font-style: normal; font-family: var(--f-mono); font-size: 11px; color: var(--muted); }}
@@ -759,12 +778,8 @@ th .sm {{ display: none; }}
 .note {{ font-size: 12px; color: var(--muted); margin-top: 8px; }}
 footer {{ font-size: 12px; color: var(--muted); line-height: 1.55; }}
 footer a {{ color: var(--muted); }}
-.map.small .nm {{ display: none; }}
-.chips {{ display: none; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }}
-.chips div {{ border: 1.5px solid var(--ink); border-radius: 8px; padding: 4px 2px; text-align: center; line-height: 1.2; }}
-.chips div.dk {{ background: var(--ink); color: #fff; }} .chips b {{ display: block; font-size: 10px; letter-spacing: .08em; }}
-.chips strong {{ display: block; font-size: 17px; }} .chips span {{ display: block; font-size: 11px; opacity: .8; }}
-@media (max-width: 640px) {{ svg.map g.box {{ display: none; }} .chips {{ display: grid; }} .grid {{ grid-template-columns: 1fr; }} .wordmark {{ font-size: 30px; }} section {{ padding: 14px; }}
+@media (max-width: 640px) {{ .apg {{ grid-template-columns: 1fr; }} .apm {{ height: auto; max-height: 320px; }} .apm-inset .apm {{ max-height: none; }}
+  .avgs {{ display: grid; grid-template-columns: 1fr 1fr; }} .avgs div.all {{ grid-column: 1 / span 2; }} .grid {{ grid-template-columns: 1fr; }} .wordmark {{ font-size: 30px; }} section {{ padding: 14px; }}
   table.all {{ font-size: 11px; }} table.all td.num, table.all th.num {{ padding-left: 7px; }} table.all .u {{ display: none; }}
   table.all th .lg {{ display: none; }} table.all th .sm {{ display: inline; }} table.all td:first-child {{ word-break: break-word; }} }}
 @page {{ size: A4; margin: 11mm; }}
@@ -772,7 +787,10 @@ footer a {{ color: var(--muted); }}
   header {{ margin-bottom: 8px; }} .wordmark {{ font-size: 32px; }} .status {{ padding: 4px 10px; font-size: 11px; margin-bottom: 8px; }}
   section {{ box-shadow: none; border: 1px solid var(--line); break-inside: avoid; page-break-inside: avoid; padding: 10px 14px; margin-bottom: 8px; }}
   h2 {{ font-size: 18px; margin-bottom: 6px; }} .key ul.find li {{ font-size: 12.5px; }} ul.find li {{ margin: 2px 0; }}
-  .map {{ max-height: 92mm; width: auto; margin: 0 auto; }} svg.map g.lab {{ font-size: 19px; }}
+  .apm {{ height: 50mm; }} .apm-inset .apm {{ height: auto; }} .copy {{ display: none; }}
+  .avgs {{ gap: 5px; margin-bottom: 5px; }} .avgs div {{ padding: 2px 7px; }} .avgs strong {{ font-size: 13px; }} .avgs b, .avgs em, .avgs span {{ font-size: 8.5px; }}
+  .apg {{ gap: 5px; }} .apc {{ padding: 3px 6px 4px; }} .apc p {{ font-size: 8px; margin-bottom: 1px; }} .apc h4 {{ font-size: 8.5px; }}
+  .apc-chips {{ margin-top: 2px; }} .apc-chips span {{ font-size: 8.5px; padding: 0 4px; }}
   .legend {{ max-width: 120mm; margin: 4px auto 0; }}
   .grid {{ margin-top: 6px; gap: 10px; }} table {{ font-size: 10.5px; }} td {{ padding: 1.5px 0; }} .tnote {{ font-size: 9.5px; margin-top: 3px; }}
   table.all {{ font-size: 10px; }} table.all tr.grp td {{ padding-top: 5px; }} .ahead {{ padding: 5px 10px; }}
@@ -790,9 +808,9 @@ footer a {{ color: var(--muted); }}
 
 <section class="key"><h2>Key findings</h2><ul class="find">{li(key)}</ul></section>
 
-<section class="day"><h2>The day <small>{nice_day(D, True)}, €/MWh</small></h2>
-<p class="cmp">Japan: JEPX day-ahead auction. Australia, New Zealand and Singapore: real-time prices. Each market's own local day; changes are against the day before, in euro at this day's exchange rate.</p>
-{day_map}
+<section class="day"><!--shot:today--><h2>{copy("today")}The day <small>{nice_day(D, True)}, €/MWh</small></h2>
+<p class="cmp">Day-ahead or real-time, as each market publishes it (see Method). Each market's own local day; changes are against the day before, in euro at this day's exchange rate.</p>
+{day_map}<!--/shot-->
 <div class="grid">
 {table(cheap, "Cheapest")}
 {table(dear, "Most expensive")}
@@ -807,9 +825,9 @@ footer a {{ color: var(--muted); }}
 {('<p class="note">No price for ' + ', '.join(name(z) for z in missing) + ' on this day.</p>') if missing else ''}
 </section>
 
-<section class="month"><h2>{MONTHS[Dd.month - 1]} so far <small>1–{Dd.day} {MONTHS[Dd.month - 1]}, average €/MWh</small></h2>
+<section class="month"><!--shot:month--><h2>{copy("month")}{MONTHS[Dd.month - 1]} so far <small>1–{Dd.day} {MONTHS[Dd.month - 1]}, average €/MWh</small></h2>
 <p class="cmp">Changes are against the whole of {MONTHS[lm_end.month - 1]} (1–{lm_end.day} {MONS[lm_end.month - 1]} {lm_end.year}). Both periods in euro at the {nice_day(D, True)} exchange rate, so changes show prices, not currencies.</p>
-{mon_map}
+{mon_map}<!--/shot-->
 <div class="grid">
 {table(sorted(monv.items(), key=lambda kv: kv[1])[:8], "Cheapest", extra=star(mon_part))}
 {table(sorted(monv.items(), key=lambda kv: -kv[1])[:8], "Most expensive", extra=star(mon_part))}
@@ -818,9 +836,9 @@ footer a {{ color: var(--muted); }}
 <ul class="find" style="margin-top:12px">{li(mf)}</ul>
 </section>
 
-<section><h2>{Dd.year} so far <small>1 Jan–{nice_day(D)}, average €/MWh</small></h2>
+<section class="year"><!--shot:year--><h2>{copy("year")}{Dd.year} so far <small>1 Jan–{nice_day(D)}, average €/MWh</small></h2>
 <p class="cmp">Changes are against the whole of {Dd.year - 1}, the previous full year. Both periods in euro at the {nice_day(D, True)} exchange rate.</p>
-{yr_map}
+{yr_map}<!--/shot-->
 <div class="grid">
 {table(sorted(yrv.items(), key=lambda kv: kv[1])[:8], "Cheapest", extra=star(yr_part))}
 {table(sorted(yrv.items(), key=lambda kv: -kv[1])[:8], "Most expensive", extra=star(yr_part))}
@@ -832,10 +850,10 @@ footer a {{ color: var(--muted); }}
 <footer>
 <p><b>Method.</b> A day's price is the simple average of all its market intervals over the market's local calendar day: JEPX 48 half-hours (Japan time);
 NEM regional reference price, 288 five-minute intervals (market time, AEST, UTC+10; an interval belongs to the day it starts in); WEM Reference Trading Price, 48 half-hours (Perth time);
-New Zealand final or interim energy prices at Otahuhu (OTA2201) and Benmore (BEN2201), every trading period of the New Zealand day; Singapore's USEP, 48 half-hours; India's IEX day-ahead market clearing price, 96 fifteen-minute blocks (India time); Guangdong (China): the exchange's generator-side day-ahead weighted average for the day, with its hourly high and low; South Korea: KPX's system marginal price (SMP), 24 hours (Korea time), mainland and Jeju, simple average of the hours; Malaysia: Single Buyer's system marginal price (SMP) for Peninsular Malaysia, 48 half-hours (forecast SMP until the actual is published); Philippines: IEMOP's load-weighted average price (LWAP) for Luzon, Visayas, Mindanao and the whole system, 288 five-minute intervals (Philippine time), original until the final is published. India, Guangdong, South Korea, Malaysia and the Philippines are not on the map yet.
+New Zealand final or interim energy prices at Otahuhu (OTA2201) and Benmore (BEN2201), every trading period of the New Zealand day; Singapore's USEP, 48 half-hours; India's IEX day-ahead market clearing price, 96 fifteen-minute blocks (India time); Guangdong (China): the exchange's generator-side day-ahead weighted average for the day, with its hourly high and low; South Korea: KPX's system marginal price (SMP), 24 hours (Korea time), mainland and Jeju, simple average of the hours; Malaysia: Single Buyer's system marginal price (SMP) for Peninsular Malaysia, 48 half-hours (forecast SMP until the actual is published); Philippines: IEMOP's load-weighted average price (LWAP) for Luzon, Visayas, Mindanao and the whole system, 288 five-minute intervals (Philippine time), original until the final is published.
 Otherwise a day counts only when every interval has a price. Euro values use the ECB euro reference rate, the latest on or before the day. Month and year figures average the daily prices
 in local currency and convert both periods at the issue day's rate; an asterisk marks an average on fewer than 90% of the period's days. NEM average: simple mean of its five regions. New Zealand average: the mean of every node's trading-period prices for the day, the national figure the Electricity Authority quotes in its monitoring reports.
-Japan's map areas are groups of prefectures (approximate: Shizuoka is drawn as Chubu, Fukui as Hokuriku); Western Australia is coloured as a whole though the WEM serves its south-west.
+Maps: each drawn at its own scale, one colour scale per map; Japan's areas and the Philippines' regions are groups of prefectures and provinces (approximate: Shizuoka is drawn as Chubu, Fukui as Hokuriku, MIMAROPA with Luzon); Western Australia is coloured as a whole though the WEM serves its south-west; only Guangdong is priced in China. APAC and regional averages: a simple mean of one figure per country, its system price where it has one (Japan, the Philippines), South Korea's mainland SMP, Guangdong for China, and for Australia and New Zealand the mean of their zones (on the maps' NZ chip too).
 Findings are generated by fixed rules from the same data.</p>
 <p><b>Sources.</b> Japan: Japan Electric Power Exchange (JEPX), spot market data. Australia: AEMO, aggregated price and demand data (NEM) and Reference Trading Price (WEM), used under AEMO's copyright permissions.
 New Zealand: www.emi.ea.govt.nz provided by the Electricity Authority (New Zealand), CC BY 4.0. Singapore: Energy Market Company (EMC), NEMS prices. India: data courtesy of Indian Energy Exchange (IEX), day-ahead market. China: Guangdong Power Exchange (广东电力交易中心) daily figures, compiled by the MEVR x Benmo Energy dashboard (mevr.com.cn/gd). South Korea: Korea Power Exchange (KPX), SMP from EPSIS (epsis.kpx.or.kr) and kpx.or.kr. Malaysia: Single Buyer, system marginal price (singlebuyer.com.my), for information. Philippines: Independent Electricity Market Operator of the Philippines (IEMOP), load-weighted average prices (iemop.ph).
@@ -844,16 +862,16 @@ Exchange rates: European Central Bank. Maps: Natural Earth; Singapore's outline 
 </main>
 <script>
 function fitLabels() {{
-  document.querySelectorAll('svg.map').forEach(svg => {{
-    const w = svg.getBoundingClientRect().width || 860, u = svg.viewBox.baseVal.width / w, small = w < 560;
-    svg.classList.toggle('small', small);
-    svg.querySelectorAll('g.lab').forEach(g => {{ g.setAttribute('font-size', ((small ? 9 : 11) * u).toFixed(2)); g.querySelector('.pr').setAttribute('dy', small ? '.33em' : '.86em'); }});
-    // boxes keep their size relative to the map below ~860 px, so they never crowd each other on mid-size screens
-    const bu = Math.min(u, svg.viewBox.baseVal.width / 860);
-    svg.querySelectorAll('g.box').forEach(g => g.setAttribute('font-size', (13 * bu).toFixed(2)));
+  document.querySelectorAll('svg.apm').forEach(svg => {{
+    const r = svg.getBoundingClientRect(), vb = svg.viewBox.baseVal; if (!r.width || !r.height) return;
+    const u = Math.max(vb.width / r.width, vb.height / r.height);
+    svg.querySelectorAll('g.lab').forEach(g => g.setAttribute('font-size', ((innerWidth < 640 ? 10.5 : 11) * u).toFixed(2)));
+    svg.querySelectorAll('.lead').forEach(l => l.setAttribute('stroke-width', u.toFixed(2)));
+    svg.querySelectorAll('.dot').forEach(c => c.setAttribute('r', (2.2 * u).toFixed(2)));
   }});
 }}
-fitLabels(); addEventListener('resize', fitLabels); addEventListener('beforeprint', fitLabels);
+fitLabels(); addEventListener('resize', fitLabels); addEventListener('beforeprint', fitLabels); addEventListener('load', fitLabels);
+{COPY_JS}
 </script>
 </body>
 </html>
@@ -869,19 +887,20 @@ fitLabels(); addEventListener('resize', fitLabels); addEventListener('beforeprin
         if not chrome:
             raise SystemExit("No Chrome found for the PDF.")
         out = os.path.join(target, pdf_name)
-        for mh in (92, 86, 80, 74):
+        for mh in (50, 46, 42, 38):
             with tempfile.TemporaryDirectory() as tmp:
                 copy = os.path.join(tmp, "issue.html")
                 with open(copy, "w", encoding="utf-8") as f:
-                    f.write(doc.replace("</head>", f"<style>@media print {{ .map {{ max-height: {mh}mm !important; }} }}</style>\n</head>", 1))
+                    f.write(doc.replace("</head>", f"<style>@media print {{ .apm {{ height: {mh}mm !important; }} .apm-inset .apm {{ height: auto !important; }} }}</style>\n</head>", 1))
                 subprocess.run([chrome, "--headless=new", "--no-sandbox", "--disable-gpu", f"--user-data-dir={tmp}/profile", "--no-pdf-header-footer",
                                 "--virtual-time-budget=8000", "--window-size=900,1200", f"--print-to-pdf={out}", "file://" + copy],
                                check=True, capture_output=True, timeout=180)
             with open(out, "rb") as f:
                 pages = len(re.findall(rb"/Type\s*/Page(?![s\w])", f.read()))
-            if pages <= 4:
+            if pages <= 6:
                 break
         print(f"wrote {out} ({os.path.getsize(out) // 1024} KB, {pages} pages, map {mh} mm)")
+        render_shots(doc, target, chrome)
     meta = dict(date=D, zones=len(L), countries=n_ctry, status=status, pdf=pdf_name if pdf else None,
                 headline=key[0] if key else "", built=datetime.now(ZoneInfo("Europe/Helsinki")).isoformat(timespec="minutes"))
     with open(meta_path, "w", encoding="utf-8") as f:

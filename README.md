@@ -264,28 +264,39 @@ built the next morning: https://nathanielbryann.github.io/spotrank/apac/ (archiv
     from its public dataset storage, CC BY 4.0.
   - Singapore: EMC's NEMS prices. Final USEP comes six business days after the day; until then the day uses EMC's
     real-time (provisional) prices, and the issue says so.
-- Built by `scripts/build_apac_issue.py --pdf --skip-if-done` in every run of **Update prices and deploy**. Maps:
-  `site/data/apac-map.json` from `scripts/build_apac_map.py` (Natural Earth; Japan's areas drawn as groups of prefectures).
+- Built by `scripts/build_apac_issue.py --pdf --skip-if-done` in every run of **Update prices and deploy**.
+- Maps (issue and Market data page): six maps in a grid, each at its own scale with one colour scale: India; southern
+  China (only Guangdong priced); Japan + South Korea; Peninsular Malaysia with a zoomed Singapore inset; the
+  Philippines; Australia + New Zealand. Desktop shows two rows of three, phones one map per row. Geometry:
+  `site/data/apac-map.json` from `scripts/build_apac_map.py` (Natural Earth; Japan's areas and the Philippines'
+  regions drawn as groups of prefectures and provinces; crowded labels get a leader line, positions in `LABEL_OFF`).
+- Averages above the maps: APAC and four regions (South Asia: India; East Asia: China, Japan, South Korea; Southeast
+  Asia: Malaysia, Singapore, Philippines; Oceania: Australia, New Zealand), each a simple mean of one figure per
+  country: its system price where it has one (Japan, Philippines), South Korea's mainland SMP, Guangdong for China,
+  and for Australia and New Zealand the mean of their zones. In the issue each shows its change against the
+  comparison period (day before, last month, last year).
+- Copy image: each issue map (title, averages, maps, scale) is saved as `map-today.png`, `map-month.png` and
+  `map-year.png` with the PDF; the "Copy image" button puts it on the clipboard (or downloads it), as in the
+  European issue.
 - Euro values use the ECB rate of the day; month and year comparisons convert both periods at the issue day's rate,
   so changes show prices, not currencies.
 - History: push a change to `.github/apac-backfill.txt` (`from=YYYY-MM-DD`, optional `markets=`) to run
   **APAC price history**. Stored from 2022 (WA from Oct 2023). It waits for a running daily update to finish and
   then overlays its markets onto the latest data file, so the two never conflict.
-- Market boxes on the maps: Japan's system price, the NEM average (mean of its five regions), New Zealand's
-  average over all nodes (the national figure the Electricity Authority quotes in its monitoring reports; extra
-  `NZ_all` in the data file) and Singapore's USEP, each with its change. Singapore's outline comes from
-  geoBoundaries (URA Master Plan 2014, ODbL); `build_apac_map.py` documents the download.
+- Chips under the maps: Japan's system price, the Philippines' system price, the NEM average (mean of its five
+  regions) and the NZ average (mean of the two islands), each with its change in the issue. Singapore's outline
+  comes from geoBoundaries (URA Master Plan 2014, ODbL); `build_apac_map.py` documents the download.
 - To build an issue by hand: `python scripts/build_apac_issue.py --date 2026-12-02 --pdf`.
 
 
 ### South Korea · SMP (KR, KR-JJ)
 
-Korea Power Exchange (KPX) system marginal price, mainland (KR) and Jeju (KR-JJ), hourly (hour ending, Korea time), published in KRW/kWh and stored in KRW/MWh. History from 2022 comes from EPSIS (epsis.kpx.or.kr), using the same table call as the page's own SMP table, one year per call. The daily run reads the last week, plus tomorrow's prices, from the 7-day tables on kpx.or.kr; for days in both, kpx.or.kr wins. The daily value is the simple mean of the 24 hours. KPX's own daily figure is weighted, so it differs slightly. Jeju has had negative hours since its renewable pilot market began in 2024. Korea is not on the map yet. Source: `fetch_kr` in scripts/fetch_apac.py.
+Korea Power Exchange (KPX) system marginal price, mainland (KR) and Jeju (KR-JJ), hourly (hour ending, Korea time), published in KRW/kWh and stored in KRW/MWh. History from 2022 comes from EPSIS (epsis.kpx.or.kr), using the same table call as the page's own SMP table, one year per call. The daily run reads the last week, plus tomorrow's prices, from the 7-day tables on kpx.or.kr; for days in both, kpx.or.kr wins. The daily value is the simple mean of the 24 hours. KPX's own daily figure is weighted, so it differs slightly. Jeju has had negative hours since its renewable pilot market began in 2024. Source: `fetch_kr` in scripts/fetch_apac.py.
 
 
 ### Malaysia · SMP (MY)
 
-Single Buyer's system marginal price (SMP) for Peninsular Malaysia, half-hourly, published in RM/kWh and stored in RM/MWh, from 1 January 2019. It comes from the JSON feed behind Single Buyer's SMP chart (`/api/v1/smp/actual-forecast`). The actual SMP is published late, around a month at a time. Until then a day carries Single Buyer's forecast SMP and is flagged `forecast` (status `SBMY`); the actual replaces it when it is published. The page's Prices table and the daily issue note forecast days. Sabah and Sarawak are not covered. Source: `fetch_my` in scripts/fetch_apac.py.
+Single Buyer's system marginal price (SMP) for Peninsular Malaysia, half-hourly, published in RM/kWh and stored in RM/MWh, from 1 January 2019. It comes from the JSON feed behind Single Buyer's SMP chart (`/api/v1/smp/actual-forecast`). The actual SMP is published late, around a month at a time. Until then a day carries Single Buyer's forecast SMP and is flagged `forecast` (status `SBMY`); the actual replaces it when it is published. The page's Prices table and the daily issue note forecast days. Sabah and Sarawak are not covered (grey on the map). Source: `fetch_my` in scripts/fetch_apac.py.
 
 ### Philippines · WESM (PH-LUZ, PH-VIS, PH-MIN, PH-SYS)
 

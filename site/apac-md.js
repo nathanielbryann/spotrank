@@ -24,13 +24,20 @@
   const SPLIT = {JP: 0.005, AU: 10, NZ: 10, KR: 100, PH: 100};   // Korea: Jeju's SMP equals the mainland's whenever the HVDC links aren't binding
   const SPIKE = {JPY: 50, AUD: 1000, NZD: 1000, SGD: 1000, INR: 10000, CNY: 1000, KRW: 300000, MYR: 1000, PHP: 20000};   // India: a block at the ₹10,000/MWh ceiling   // local units (JPY per kWh, others per MWh)
   const RAMP9 = ['#1a9850', '#66bd63', '#a6d96a', '#d9ef8b', '#ffffbf', '#fee08b', '#fdae61', '#f46d43', '#d73027'];
-  // the newsletter's map layout: canvas units, panels placed at their own scale
-  const CANVAS = [1270, 640];   // Singapore above Australia and New Zealand
-  const PLACE = {JP: [0, 20, 0.955], AU: [600, 192, 0.86], NZ: [1120, 420, 0.44], SG: [640, 28, 0.72]};
-  const INSETS = {NZ: 'NEW ZEALAND', SG: 'SINGAPORE'};
-  const LABEL_AT = {'JP-HKR': [232, 352], 'JP-KNS': [250, 535], 'JP-SKK': [175, 590], 'JP-CGK': [165, 412], 'JP-KYS': [62, 572],
-    'JP-CHB': [330, 486], 'JP-TKY': [450, 425], 'AU-TAS': [506, 455], 'AU-VIC': [395, 425], 'AU-SA': [325, 260], 'AU-NSW': [478, 330],
-    'NZ-NI': [252, 140], 'NZ-SI': [60, 300]};
+  // the period-average map: six maps in a grid (data/apac-map.json, scripts/build_apac_map.py), each at its own scale, one
+  // colour scale; rows line up on desktop, one map per row on phones. Singapore is a zoomed inset on Malaysia's map.
+  const MAPS = [
+    {key: 'IN', title: 'India', note: 'IEX day-ahead, one all-India price'},
+    {key: 'CN', title: 'China (south)', note: 'Only Guangdong is priced'},
+    {key: 'JPKR', title: 'Japan + South Korea', note: 'JEPX nine areas · KPX SMP, mainland and Jeju', chips: [['Japan system', 'JP-SYS']]},
+    {key: 'MY', title: 'Malaysia + Singapore', note: 'Peninsular SMP · Singapore USEP (inset)', inset: 'SG'},
+    {key: 'PH', title: 'Philippines', note: 'WESM, three regions', chips: [['System', 'PH-SYS']]},
+    {key: 'AUNZ', title: 'Australia + New Zealand', note: 'NEM regions and WA · NZ North and South Island', chips: [['NEM average', 'NEM'], ['NZ average', 'NZ']]}];
+  // one figure per country for the APAC and regional averages: its system price where it has one, else the mean of its zones
+  const COUNTRY_FIG = [['Japan', ['JP-SYS']], ['South Korea', ['KR']], ['China', ['CN-GD']], ['India', ['IN']], ['Singapore', ['SG']], ['Malaysia', ['MY']],
+    ['Philippines', ['PH-SYS']], ['Australia', ['AU-QLD', 'AU-NSW', 'AU-VIC', 'AU-SA', 'AU-TAS', 'AU-WA']], ['New Zealand', ['NZ-NI', 'NZ-SI']]];
+  const REGIONS = [['South Asia', ['India']], ['East Asia', ['China', 'Japan', 'South Korea']], ['Southeast Asia', ['Malaysia', 'Singapore', 'Philippines']],
+    ['Oceania', ['Australia', 'New Zealand']]];
 
   const S = Object.assign({tab: 'prices', unit: 'eur', preset: '90d', from: null, to: null, sel: null, pair: null, negSel: null,
     rcZone: 'ALL', rcMetric: 'avg', rcYear: 'all', rcMonth: 'all', rcMore: false, gArea: 'NEM', genUnit: 'share', fcCountry: 'JP'}, lsGet('ap', {}));
@@ -257,8 +264,7 @@
     // map (always €, so the markets compare)
     const pe = {}; d.real.forEach(z => { const a = avgZ(z, S.from, S.to, 'eur'); if (a) pe[z] = a; });
     $('#ap-map-sub').textContent = fmtShortDay(S.from) + ' – ' + fmtShortDay(S.to) + ', average €/MWh (each day at its own ECB rate). Hover a zone for its local price.';
-    $('#ap-map').innerHTML = mapSvg(Object.fromEntries(Object.entries(pe).map(([z, a]) => [z, a.avg])), z => { const a = avgZ(z, S.from, S.to, 'loc'); return a ? fmtV(z, a.avg, 'loc') + ' average' : ''; }) +
-      chips([['JAPAN · SYSTEM PRICE', pe['JP-SYS']], ['NEM AVERAGE', nemAvg(pe)], ['NZ AVERAGE', avgZ('NZ-AVG', S.from, S.to, 'eur')], ['SINGAPORE · USEP', pe['SG']], ['INDIA · IEX', pe['IN']], ['KOREA · SMP', pe['KR']], ['MALAYSIA · SMP', pe['MY']], ['PHILIPPINES · WESM', pe['PH-SYS']]]);
+    $('#ap-map').innerHTML = mapGrid(Object.fromEntries(Object.entries(pe).map(([z, a]) => [z, a.avg])), z => { const a = avgZ(z, S.from, S.to, 'loc'); return a ? fmtV(z, a.avg, 'loc') + ' average' : ''; });
     fitMap();
     // table
     const rows = d.zones.map(z => ({z, a: avgZ(z, S.from, S.to)})).filter(o => o.a);
@@ -283,15 +289,33 @@
     if (ph) bits.push(`Philippines: ${ph} day${ph > 1 ? 's' : ''} up to ${fmtShortDay(phLast)} use IEMOP's original (interim) prices until the final ones, about three weeks later`);
     return bits.length ? ' ' + bits.join('. ') + '.' : '';
   }
-  // label sizes in screen pixels whatever the map's width; names hide on narrow screens
+  // label sizes in screen pixels, whatever each map's drawn size
   function fitMap() {
-    const svg = document.querySelector('#ap-map svg.ap-map'); if (!svg) return;
-    const w = svg.getBoundingClientRect().width || 900, u = CANVAS[0] / w, small = w < 560;
-    svg.querySelectorAll('g.ap-lab').forEach(g => { g.setAttribute('font-size', ((small ? 9 : 11.5) * u).toFixed(2)); g.firstChild.style.display = small ? 'none' : ''; g.lastChild.setAttribute('dy', small ? '.33em' : '.86em'); });
+    document.querySelectorAll('#ap-map svg.apm').forEach(svg => {
+      const r = svg.getBoundingClientRect(), vb = svg.viewBox.baseVal; if (!r.width || !r.height) return;
+      const u = Math.max(vb.width / r.width, vb.height / r.height);
+      svg.querySelectorAll('g.ap-lab').forEach(g => { g.setAttribute('font-size', ((innerWidth < 760 ? 10.5 : 11.5) * u).toFixed(2)); });
+      svg.querySelectorAll('.ap-lead').forEach(l => l.setAttribute('stroke-width', u.toFixed(2)));
+      svg.querySelectorAll('.ap-dot').forEach(c => c.setAttribute('r', (2.2 * u).toFixed(2)));
+    });
   }
-  function nemAvg(pe) { const v = NEM.filter(z => pe[z]).map(z => pe[z].avg); return v.length ? {avg: v.reduce((a, b) => a + b, 0) / v.length} : null; }
-  function chips(items) {
-    return '<div class="ap-chips">' + items.filter(([, a]) => a).map(([t, a]) => `<div><b>${esc(t)}</b><strong>${(a.avg < 0 ? '−' : '') + '€' + Math.abs(a.avg).toFixed(0)}</strong></div>`).join('') + '</div>';
+  function nemAvg(pe) { const v = NEM.filter(z => pe[z] !== undefined).map(z => pe[z]); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; }
+  const mean = v => v.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
+  // {country: €} from {zone: €}: a country counts only when all its zones have a price
+  function countryFigs(values) {
+    const out = {};
+    for (const [c, zs] of COUNTRY_FIG) if (zs.every(z => values[z] !== undefined)) out[c] = mean(zs.map(z => values[z]));
+    return out;
+  }
+  const eur0 = v => (v < 0 ? '−' : '') + '€' + Math.abs(v).toFixed(0);
+  function avgBoxes(values) {
+    const cf = countryFigs(values), n = Object.keys(cf).length; if (!n) return '';
+    let s = `<div class="ap-avg"><div class="ap-all"><b>APAC AVERAGE</b><strong>${eur0(mean(Object.values(cf)))}</strong><span>simple mean of ${n} countries</span></div>`;
+    for (const [r, cs] of REGIONS) {
+      const have = cs.filter(c => cf[c] !== undefined); if (!have.length) continue;
+      s += `<div><b>${r.toUpperCase()}</b><strong>${eur0(mean(have.map(c => cf[c])))}</strong><span>${esc(have.join(', '))}</span></div>`;
+    }
+    return s + '</div>';
   }
   function scale(vals) {
     const lo = Math.min(...vals), hi = Math.max(...vals);
@@ -302,35 +326,39 @@
     return {ramp, b0, step, nb, bucket: v => Math.max(0, Math.min(nb - 1, Math.floor((v - b0) / step)))};
   }
   function ink(hex) { const n = parseInt(hex.slice(1), 16), c = [n >> 16, (n >> 8) & 255, n & 255].map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2] > 0.3 ? '#0f1722' : '#ffffff'; }
-  function mapSvg(values, tip) {
-    const M = AP.MAP; if (!M || !Object.keys(values).length) return '<p class="map-msg">No prices for this period.</p>';
-    const P = M.panels, onMap = new Set(Object.values(P).flatMap(p => Object.keys(p.zones))), sc = scale(Object.entries(values).filter(([z]) => onMap.has(z)).map(([, v]) => v));
-    let s = `<svg class="ap-map" viewBox="0 0 ${CANVAS[0]} ${CANVAS[1]}" role="img" aria-label="Average prices by zone">`;
-    for (const key of ['JP', 'AU', 'NZ', 'SG']) {
-      const [x0, y0, k] = PLACE[key], vb = P[key].viewBox;
-      if (INSETS[key]) s += `<rect x="${x0 - 6}" y="${y0 - 6}" width="${(vb[2] * k + 12).toFixed(1)}" height="${(vb[3] * k + 12).toFixed(1)}" rx="8" fill="var(--surface)" stroke="var(--line-strong)" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"/><text x="${(x0 + vb[2] * k / 2).toFixed(1)}" y="${y0 - 12}" font-size="13" text-anchor="middle" fill="var(--muted)" font-weight="600">${INSETS[key]}</text>`;
-      s += `<g transform="translate(${x0} ${y0}) scale(${k})">`;
-      for (const c of P[key].context) s += `<path d="${c.d}" fill="var(--surface-2)" stroke="var(--line-strong)" stroke-width=".6" vector-effect="non-scaling-stroke"/>`;
-      for (const [z, g] of Object.entries(P[key].zones)) {
-        const v = values[z], fill = v === undefined ? 'var(--surface-2)' : sc.ramp[sc.bucket(v)];
-        s += `<path d="${g.d}" fill="${fill}" stroke="#fff" stroke-width="1" vector-effect="non-scaling-stroke"><title>${esc(nameOf(z) + ': ' + (v === undefined ? 'no price' : '€' + v.toFixed(2) + '/MWh · ' + tip(z)))}</title></path>`;
-      }
-      s += '</g>';
+  // one map: grey context, coloured zones, then labels (name over price); crowded zones get their label away from the zone with a leader line
+  function oneMap(key, values, tip, sc, cls) {
+    const p = AP.MAP.panels[key], vb = p.viewBox;
+    let s = `<svg class="apm${cls ? ' ' + cls : ''}" viewBox="0 0 ${vb[2]} ${vb[3]}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Average prices by zone">`;
+    for (const c of p.context) s += `<path d="${c.d}" fill="var(--surface-2)" stroke="var(--line-strong)" stroke-width=".6" vector-effect="non-scaling-stroke"/>`;
+    for (const [z, g] of Object.entries(p.zones)) {
+      const v = values[z], fill = v === undefined ? 'var(--surface-2)' : sc.ramp[sc.bucket(v)];
+      s += `<path d="${g.d}" fill="${fill}" stroke="#fff" stroke-width="1" vector-effect="non-scaling-stroke"><title>${esc(nameOf(z) + ': ' + (v === undefined ? 'no price' : '€' + v.toFixed(2) + '/MWh · ' + tip(z)))}</title></path>`;
     }
-    for (const key of ['JP', 'AU', 'NZ', 'SG']) {
-      const [x0, y0, k] = PLACE[key];
-      for (const [z, g] of Object.entries(P[key].zones)) {
-        const v = values[z]; if (v === undefined) continue;
-        let fill = sc.ramp[sc.bucket(v)];
-        const [lx, ly] = LABEL_AT[z] || [g.x, g.y], X = x0 + lx * k, Y = y0 + ly * k;
-        if (LABEL_AT[z]) { const cx = x0 + g.x * k, cy = y0 + g.y * k; if ((cx - X) ** 2 + (cy - Y) ** 2 > 900) { s += `<line x1="${X.toFixed(1)}" y1="${Y.toFixed(1)}" x2="${cx.toFixed(1)}" y2="${cy.toFixed(1)}" stroke="#3b4653" stroke-opacity=".6"/><circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="2.2" fill="#3b4653"/>`; fill = '#ffffff'; } }
-        s += `<g class="ap-lab" font-size="16" fill="${ink(fill)}" stroke="${fill}" stroke-width=".27em" stroke-linejoin="round" paint-order="stroke" text-anchor="middle" pointer-events="none">` +
-          `<text x="${X.toFixed(1)}" y="${Y.toFixed(1)}" dy="-.21em" font-size=".86em" opacity=".85">${esc(shortOf(z))}</text><text x="${X.toFixed(1)}" y="${Y.toFixed(1)}" dy=".86em" font-weight="700">${(v < 0 ? '−' : '') + '€' + Math.abs(v).toFixed(0)}</text></g>`;
-      }
+    for (const [z, g] of Object.entries(p.zones)) {
+      const v = values[z]; if (v === undefined) continue;
+      let fill = sc.ramp[sc.bucket(v)], X = g.x, Y = g.y;
+      if (g.lx !== undefined) { X = g.lx; Y = g.ly; s += `<line class="ap-lead" x1="${X}" y1="${Y}" x2="${g.x}" y2="${g.y}" stroke="#3b4653" stroke-opacity=".6"/><circle class="ap-dot" cx="${g.x}" cy="${g.y}" r="2.2" fill="#3b4653"/>`; fill = '#ffffff'; }
+      s += `<g class="ap-lab" font-size="12" fill="${ink(fill)}" stroke="${fill}" stroke-width=".27em" stroke-linejoin="round" paint-order="stroke" text-anchor="middle" pointer-events="none">` +
+        `<text x="${X}" y="${Y}" dy="-.21em" font-size=".9em" opacity=".9">${esc(MAPNAME[z] || shortOf(z))}</text><text x="${X}" y="${Y}" dy=".86em" font-weight="700">${eur0(v)}</text></g>`;
     }
-    s += '</svg><div class="legend-scale">';
+    return s + '</svg>';
+  }
+  const MAPNAME = {KR: 'South Korea', 'KR-JJ': 'Jeju', MY: 'Peninsular Malaysia', 'NZ-NI': 'NZ North', 'NZ-SI': 'NZ South', 'CN-GD': 'Guangdong'};
+  function mapGrid(values, tip) {
+    const M = AP.MAP; if (!M || !M.panels.JPKR || !Object.keys(values).length) return '<p class="map-msg">No prices for this period.</p>';
+    const onMap = new Set(Object.values(M.panels).flatMap(p => Object.keys(p.zones))), sc = scale(Object.entries(values).filter(([z]) => onMap.has(z)).map(([, v]) => v));
+    const extra = {NEM: nemAvg(values), NZ: values['NZ-NI'] !== undefined && values['NZ-SI'] !== undefined ? (values['NZ-NI'] + values['NZ-SI']) / 2 : null};
+    let s = avgBoxes(values) + '<div class="apg">';
+    for (const m of MAPS) {
+      const ch = (m.chips || []).map(([t, z]) => [t, extra[z] !== undefined ? extra[z] : values[z]]).filter(([, v]) => v !== null && v !== undefined);
+      s += `<div class="apc"><h4>${esc(m.title)}</h4><p>${esc(m.note)}</p><div class="apm-box">${oneMap(m.key, values, tip, sc)}` +
+        (m.inset ? `<div class="apm-inset">${oneMap(m.inset, values, tip, sc)}</div>` : '') + '</div>' +
+        (ch.length ? '<div class="apc-chips">' + ch.map(([t, v]) => `<span><b>${esc(t)}</b> ${eur0(v)}</span>`).join('') + '</div>' : '') + '</div>';
+    }
+    s += '</div><div class="legend-scale">';
     for (let k = 0; k < sc.nb; k++) { const lo = sc.b0 + k * sc.step; s += `<div class="sw"><i style="background:${sc.ramp[k]}"></i><span>${k === 0 ? '€' : ''}${k < sc.nb - 1 ? lo : lo + '–' + (lo + sc.step)}</span></div>`; }
-    return s + '</div>';
+    return s + '</div><p class="map-note" style="max-width:none;margin-left:0">Each map is drawn at its own scale; one colour scale for all. APAC and regional averages: a simple mean of one figure per country, its system price where it has one (Japan, the Philippines), South Korea’s mainland SMP, Guangdong for China, and for Australia and New Zealand the mean of their zones. Grey: no price.</p>';
   }
 
   /* ---------- Spreads ---------- */
