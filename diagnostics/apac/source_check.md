@@ -1,41 +1,7 @@
-# APAC source check 2026-12-17 18:57 UTC
-- lwapf 20261216: 404
-- lwapo 20261216: HTTP 200 77302 B | b'RUN_TIME,MKT_TYPE,TIME_INTERVAL,REGION_NAME,LWAP,\r\n12/16/2026,DIPC,12/16/2026 12:05:00 AM,CLUZ,3981.5150,\r\n12/16/2026,DIPC,12/16/2026 12:05:00 AM,CMIN,4525.4401'
-- rtdreg 20261216: HTTP 200 346895 B | b'RUN_TIME,MKT_TYPE,TIME_INTERVAL,REGION_NAME,COMMODITY_TYPE,MKT_REQT,LOAD_BID,LOAD_CURTAILED,LOSSES,GENERATION,MKT_IMPORT,MKT_EXPORT,\r\n12/16/2026,RTD,12/16/2026 '
-- mp 20261216: HTTP 200 68249 B | b'RUN_TIME,MKT_TYPE,TIME_INTERVAL,REGION_NAME,RESOURCE_NAME,RESOURCE_TYPE,COMMODITY_TYPE,MARGINAL_PRICE,\r\n12/16/2026,RTD,12/16/2026 12:05:00 AM,CLUZ,03PAGBIL_G02,'
-- stl 20261216: 404
-- lwapf 20260216: 404
-- lwapo 20260216: 404
-- rtdreg 20260216: 404
-- mp 20260216: 404
-- stl 20260216: 404
-- lwapf 20260115: 404
-- lwapo 20260115: 404
-- rtdreg 20260115: 404
-- mp 20260115: 404
-- stl 20260115: 404
-- lwapf 20251015: 404
-- lwapo 20251015: 404
-- rtdreg 20251015: 404
-- mp 20251015: 404
-- stl 20251015: 404
-- lwapf 20250615: 404
-- lwapo 20250615: 404
-- rtdreg 20250615: 404
-- mp 20250615: 404
-- stl 20250615: 404
-- lwapf 20240615: 404
-- lwapo 20240615: 404
-- rtdreg 20240615: 404
-- mp 20240615: 404
-- stl 20240615: 404
-- lwapf 20230615: 404
-- lwapo 20230615: 404
-- rtdreg 20230615: 404
-- mp 20230615: 404
-- stl 20230615: 404
-- lwapf 20210615: 404
-- lwapo 20210615: 404
-- rtdreg 20210615: 404
-- mp 20210615: 404
-- stl 20210615: 404
+# APAC source check 2026-12-17 18:59 UTC
+- exec summaries: 250 (2006-01 to 2026-10)
+- 2020-04: 2525435 B, 290024 chars; lines with Coal: ['14   All India Coal consumption for Power Generation (MT)', '3    All India Yearly Coal consumption for Power Generation (Utilities)', '14   All India Coal consumption for Power Generation (MT)', 'Thermal                                     94.66                       103.10                   67.64             -28.5', 'Thermal                                     94.66                       67.644                              -28.54', 'Thermal                    0                               0                             0                      NA']
+- 2020-05: 2547207 B, 290881 chars; lines with Coal: ['14   All India Coal consumption for Power Generation (MT)', '3    All India Yearly Coal consumption for Power Generation (Utilities)', '14   All India Coal consumption for Power Generation (MT)', 'Thermal                                   98.84                        107.44                   77.68            -21.4', 'Thermal                                  193.50                      144.486                              -25.33', 'Thermal                   0                           0                             36.15                     NA']
+- 2020-03: 2576384 B, 291436 chars; lines with Coal: ['14   All India Coal consumption for Power Generation (MT)', '3    All India Yearly Coal consumption for Power Generation (Utilities)', '14   All India Coal consumption for Power Generation (MT)', 'Thermal                                    95.039                       99.416                   84.53            -11.05', 'Thermal                                  1072.223                    1044.445                               -2.59', 'Thermal                  3402                           0                                 1320                    39']
+- 2020-06: 2567237 B, 292947 chars; lines with Coal: ['14   All India Coal consumption for Power Generation (MT)', '3    All India Yearly Coal consumption for Power Generation (Utilities)', '14   All India Coal consumption for Power Generation (MT)', 'Thermal                                  94.218                       100.612                77.509             -17.7', 'Thermal                                 287.720                       222.209                              -22.77', 'Thermal                    45                       306.15                              270                     600']
+- 2018-11: 6877264 B, 270528 chars; lines with Coal: ['14   All India Coal consumption for Power Generation (MT)', '3    All India Yearly Coal consumption for Power Generation (Utilities)', '14   All India Coal consumption for Power Generation (MT)', 'Thermal                                    84.31                          90.03                  88.22              4.64', 'Thermal                                   681.28                         715.42                                 5.01', 'Thermal                   0                         800                             660                  NA']
