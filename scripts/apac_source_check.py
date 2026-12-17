@@ -3329,10 +3329,48 @@ def cecone():
         except Exception as e:  # noqa
             log(f"- js {u}: {type(e).__name__}")
 
+
+def gapsone():
+    """IEMOP Daily Pricing Conditions Report zips (direct and md_file links); India's daily fuel report around the gaps."""
+    import base64
+    os.makedirs("diagnostics/apac/gaps", exist_ok=True)
+    def g(url, ref):
+        req = urllib.request.Request(url, headers={"User-Agent": UA, "Referer": ref})
+        with urllib.request.urlopen(req, timeout=90) as r:
+            return r.status, r.headers.get("content-type", ""), r.read()
+    ref = "https://www.iemop.ph/market-reports/daily-pricing-conditions-report/"
+    for d in ("20261215", "20260301", "20251001", "20250602", "20250601", "20250101"):
+        path = f"/var/www/html/wp-content/uploads/downloads/reports/daily-pricing-conditions-report/DPCR_{d}.zip"
+        for name, u in (("direct", "https://www.iemop.ph" + path.replace("/var/www/html", "")),
+                        ("md_file", ref + "?md_file=" + base64.b64encode(path.encode()).decode())):
+            try:
+                st_, ct, b = g(u, ref)
+                log(f"- DPCR {d} {name}: HTTP {st_} {ct[:40]} {len(b)} B {b[:4]!r}")
+                if b[:2] == b"PK":
+                    open(f"diagnostics/apac/gaps/DPCR_{d}.zip", "wb").write(b)
+                    break
+            except Exception as e:  # noqa
+                log(f"- DPCR {d} {name}: {type(e).__name__} {str(e)[:80]}")
+    # India: which daily fuel reports exist from 20 Mar to 3 Jun 2020, and Nov/Dec 2018 month ends
+    have = []
+    import datetime as _dt
+    days = [_dt.date(2020, 3, 20) + _dt.timedelta(days=i) for i in range(76)] + [_dt.date(2018, 11, 28) + _dt.timedelta(days=i) for i in range(5)]
+    for d in days:
+        u = f"https://npp.gov.in/public-reports/cea/daily/dgr/{d:%d-%m-%Y}/dgr17-{d:%Y-%m-%d}.pdf"
+        try:
+            st_, ct, b = g(u, "https://npp.gov.in/publishedReports")
+            ok = b[:4] == b"%PDF"
+            have.append(f"{d}:{'pdf' if ok else ct[:15]}")
+            if ok and d.day in (1, 2, 28, 29, 30, 31):
+                open(f"diagnostics/apac/gaps/dgr17_{d:%Y%m%d}.pdf", "wb").write(b)
+        except Exception as e:  # noqa
+            have.append(f"{d}:{getattr(e, 'code', type(e).__name__)}")
+    log("- DGR17: " + " ".join(have))
+
 def main():
     log(f"# APAC source check {datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC")
     which = sys.argv[1] if len(sys.argv) > 1 else "gen"
-    fns = {"gen": (jkm, gen_nem, gen_wem, gen_nz, gen_sg), "prices": (jepx, nem, wem, nz, sg, ecb), "nemscada": (nem_scada,), "wafac": (wa_fac,), "wadpv": (wa_dpv,), "china": (cn_discover, cn_sites), "chinatwo": (cn_explore,), "chinathree": (cn_stategrid,), "jkmmodes": (jkm_modes,), "jpgen": (jp_gen,), "jpgentwo": (jp_gen2,), "jpgenthree": (jp_gen3,), "jpgenfour": (jp_gen4,), "jpgenfive": (jp_gen5,), "jpdebug": (jp_debug,), "jpkansai": (jp_kansai,), "newc": (newc,), "longhist": (longhist,), "longhisttwo": (longhist2,), "fixmonthly": (fixmonthly,), "metidebug": (metidebug,), "india": (india,), "indiatwo": (indiatwo,), "iex": (iex,), "iextest": (iextest,), "iexdebug": (iexdebug,), "gzpec": (gzpec,), "dcc": (dcc,), "mevr": (mevr,), "mevrhtml": (mevrhtml,), "nengapp": (nengapp,), "nengsearch": (nengapp2,), "mysteel": (mysteel,), "mysteelday": (mysteel2,), "krsmp": (krsmp,), "krsmptwo": (krsmp2,), "krhist": (krhist,), "krhisttwo": (krhist2,), "krhistthree": (krhist3,), "krjeju": (krhist4,), "smpmyph": (smpmyph,), "phmydepth": (smpmyphtwo,), "phreports": (phmore,), "phrepbrowser": (phrep,), "dpcrdepth": (dpcr,), "dpcrlist": (dpcr2,), "dpcrfile": (dpcr3,), "genprobe": (genprobe,), "gensecond": (genprobe2,), "genthird": (genprobe3,), "genfour": (genfour,), "ceaapi": (ceaapi,), "gensix": (gensix,), "genseven": (genseven,), "geneight": (geneight,), "genning": (genning,), "genten": (genten,), "genelev": (genelev,), "gentwelve": (gentwelve,), "genthirteen": (genthirteen,), "cecone": (cecone,), "energydc": (energydc,), "toutwo": (tou2,), "edcmap": (edcmap,), "edcusage": (edcusage,), "edcmore": (edcmore,)}[which]
+    fns = {"gen": (jkm, gen_nem, gen_wem, gen_nz, gen_sg), "prices": (jepx, nem, wem, nz, sg, ecb), "nemscada": (nem_scada,), "wafac": (wa_fac,), "wadpv": (wa_dpv,), "china": (cn_discover, cn_sites), "chinatwo": (cn_explore,), "chinathree": (cn_stategrid,), "jkmmodes": (jkm_modes,), "jpgen": (jp_gen,), "jpgentwo": (jp_gen2,), "jpgenthree": (jp_gen3,), "jpgenfour": (jp_gen4,), "jpgenfive": (jp_gen5,), "jpdebug": (jp_debug,), "jpkansai": (jp_kansai,), "newc": (newc,), "longhist": (longhist,), "longhisttwo": (longhist2,), "fixmonthly": (fixmonthly,), "metidebug": (metidebug,), "india": (india,), "indiatwo": (indiatwo,), "iex": (iex,), "iextest": (iextest,), "iexdebug": (iexdebug,), "gzpec": (gzpec,), "dcc": (dcc,), "mevr": (mevr,), "mevrhtml": (mevrhtml,), "nengapp": (nengapp,), "nengsearch": (nengapp2,), "mysteel": (mysteel,), "mysteelday": (mysteel2,), "krsmp": (krsmp,), "krsmptwo": (krsmp2,), "krhist": (krhist,), "krhisttwo": (krhist2,), "krhistthree": (krhist3,), "krjeju": (krhist4,), "smpmyph": (smpmyph,), "phmydepth": (smpmyphtwo,), "phreports": (phmore,), "phrepbrowser": (phrep,), "dpcrdepth": (dpcr,), "dpcrlist": (dpcr2,), "dpcrfile": (dpcr3,), "genprobe": (genprobe,), "gensecond": (genprobe2,), "genthird": (genprobe3,), "genfour": (genfour,), "ceaapi": (ceaapi,), "gensix": (gensix,), "genseven": (genseven,), "geneight": (geneight,), "genning": (genning,), "genten": (genten,), "genelev": (genelev,), "gentwelve": (gentwelve,), "genthirteen": (genthirteen,), "cecone": (cecone,), "gapsone": (gapsone,), "energydc": (energydc,), "toutwo": (tou2,), "edcmap": (edcmap,), "edcusage": (edcusage,), "edcmore": (edcmore,)}[which]
     for fn in fns:
         try:
             fn()
