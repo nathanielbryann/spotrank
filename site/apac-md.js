@@ -716,7 +716,7 @@
     const nr = months.filter(o => o.noroof);
     if (nr.length) note += `${esc(ymLabel(nr[0].k))} to ${esc(ymLabel(nr[nr.length - 1].k))}: no rooftop solar estimate in the archive, so all generation leaves it out and the shares read higher than later. `;
     if (side.genm === 'loading') note += 'Loading the monthly history… ';
-    note += ((S.gArea === 'NEM' || S.gArea.indexOf('NEM') === 0) && note.indexOf('black and brown') < 0 ? 'Coal: black and brown coal together. ' : '') + 'The latest month can be part of a month.';
+    note += ((S.gArea === 'NEM' || S.gArea.indexOf('NEM') === 0) && note.indexOf('black and brown') < 0 ? 'Coal: black and brown coal together. ' : '') + (S.gArea === 'IN' ? 'Coal includes lignite. ' : '') + 'The latest month can be part of a month.';
     $('#ap-gc-note').innerHTML = note;
   }
   function stacked(box, rows, series, from, to, mode) {
