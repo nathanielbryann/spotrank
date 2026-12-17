@@ -2835,10 +2835,60 @@ def genprobe():
     show("nbs release list", "https://www.stats.gov.cn/sj/zxfb/", save="nbs.html")
     show("nbs data api", "https://data.stats.gov.cn/easyquery.htm?m=QueryData&dbcode=hgyd&rowcode=zb&colcode=sj&wds=%5B%5D&dfwds=%5B%7B%22wdcode%22%3A%22zb%22%2C%22valuecode%22%3A%22A03010G%22%7D%5D", save="nbs_api.json")
 
+
+def genprobe2():
+    """Second pass: CEA/NPP daily reports, Malaysia dockets by year, EPSIS generation-by-source page, DOE statistics page."""
+    os.makedirs("diagnostics/apac/gen", exist_ok=True)
+    def g(url, data=None, ref=None, timeout=60):
+        req = urllib.request.Request(url, data=data, headers={"User-Agent": UA, "Referer": ref or url})
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            return r.status, r.headers.get("content-type", ""), r.read()
+    def show(name, url, data=None, ref=None, save=None):
+        try:
+            st_, ct, b = g(url, data, ref)
+            log(f"- {name}: HTTP {st_} {ct[:40]} {len(b)} B")
+            if save:
+                open("diagnostics/apac/gen/" + save, "wb").write(b[:3000000])
+            return b
+        except Exception as e:  # noqa
+            log(f"- {name}: {type(e).__name__} {str(e)[:150]}")
+    section("India: npp.gov.in")
+    show("dgr17 2026-12-15", "https://npp.gov.in/public-reports/cea/daily/dgr/15-12-2026/dgr17-2026-12-15.pdf", save="dgr17_20261215.pdf")
+    show("dgr17 2023-01-10", "https://npp.gov.in/public-reports/cea/daily/dgr/10-01-2023/dgr17-2023-01-10.pdf", save="dgr17_20230110.pdf")
+    for n in (1, 2, 3, 4, 5, 6, 16, 18):
+        show(f"dgr{n} 2026-12-15", f"https://npp.gov.in/public-reports/cea/daily/dgr/15-12-2026/dgr{n}-2026-12-15.pdf", save=f"dgr{n}_20261215.pdf")
+    b = show("npp daily reports page", "https://npp.gov.in/publishedReports", save="npp_pub.html")
+    if b:
+        t = b.decode("utf-8", "replace")
+        log("  report names: " + str(sorted(set(re.findall(r"(?:Renewable|RES|renewable)[^<]{0,80}", t)))[:15]))
+    section("Malaysia: st.gov.my dockets")
+    for y, m, d in ((2023, 12, 4), (2024, 6, 5), (2024, 12, 4), (2025, 6, 4), (2025, 12, 3), (2026, 6, 3), (2026, 11, 4)):
+        show(f"docket {y}-{m:02d}-{d:02d}", f"https://www.st.gov.my/contents/{y}/GSO/{m:02d}/Docket%20{d:02d}{m:02d}{y}.pdf", save=f"docket_{y}{m:02d}{d:02d}.pdf")
+    b = show("st.gov.my search GSO", "https://www.st.gov.my/search?keys=GSO%20Docket", save="st_search.html")
+    if b:
+        t = b.decode("utf-8", "replace")
+        log("  pdf links: " + str(sorted(set(re.findall(r'href="([^"]*(?:[Dd]ocket|GSO)[^"]*)"', t)))[:15]))
+    b = show("st.gov.my grid system operation", "https://www.st.gov.my/grid-system-operation", save="st_gso.html")
+    if b:
+        t = b.decode("utf-8", "replace")
+        log("  links: " + str(sorted(set(re.findall(r'href="([^"]*(?:[Dd]ocket|GSO|gso|daily|Daily)[^"]*)"', t)))[:20]))
+    section("South Korea: EPSIS")
+    b = show("sitemap", "https://epsis.kpx.or.kr/epsisnew/selectEkccSiteMap.do?menuId=090202", save="epsis_sitemap.html")
+    if b:
+        t = b.decode("utf-8", "replace")
+        for m in re.finditer(r'href="([^"]+)"[^>]*>\s*([^<]{1,20})<', t):
+            if any(k in m.group(2) for k in ("전원별", "에너지원별", "연료원별", "발전량")):
+                log(f"  {m.group(2).strip()}: {m.group(1)}")
+    section("Philippines: DOE")
+    b = show("doe power statistics", "https://doe.gov.ph/energy-information-resources?q=energy-resources/power-statistics", save="doe_stats.html")
+    if b:
+        t = b.decode("utf-8", "replace")
+        log("  links: " + str(sorted(set(re.findall(r'href="([^"]*(?:[Gg]eneration)[^"]*)"', t)))[:20]))
+
 def main():
     log(f"# APAC source check {datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC")
     which = sys.argv[1] if len(sys.argv) > 1 else "gen"
-    fns = {"gen": (jkm, gen_nem, gen_wem, gen_nz, gen_sg), "prices": (jepx, nem, wem, nz, sg, ecb), "nemscada": (nem_scada,), "wafac": (wa_fac,), "wadpv": (wa_dpv,), "china": (cn_discover, cn_sites), "chinatwo": (cn_explore,), "chinathree": (cn_stategrid,), "jkmmodes": (jkm_modes,), "jpgen": (jp_gen,), "jpgentwo": (jp_gen2,), "jpgenthree": (jp_gen3,), "jpgenfour": (jp_gen4,), "jpgenfive": (jp_gen5,), "jpdebug": (jp_debug,), "jpkansai": (jp_kansai,), "newc": (newc,), "longhist": (longhist,), "longhisttwo": (longhist2,), "fixmonthly": (fixmonthly,), "metidebug": (metidebug,), "india": (india,), "indiatwo": (indiatwo,), "iex": (iex,), "iextest": (iextest,), "iexdebug": (iexdebug,), "gzpec": (gzpec,), "dcc": (dcc,), "mevr": (mevr,), "mevrhtml": (mevrhtml,), "nengapp": (nengapp,), "nengsearch": (nengapp2,), "mysteel": (mysteel,), "mysteelday": (mysteel2,), "krsmp": (krsmp,), "krsmptwo": (krsmp2,), "krhist": (krhist,), "krhisttwo": (krhist2,), "krhistthree": (krhist3,), "krjeju": (krhist4,), "smpmyph": (smpmyph,), "phmydepth": (smpmyphtwo,), "phreports": (phmore,), "phrepbrowser": (phrep,), "dpcrdepth": (dpcr,), "dpcrlist": (dpcr2,), "dpcrfile": (dpcr3,), "genprobe": (genprobe,), "energydc": (energydc,), "toutwo": (tou2,), "edcmap": (edcmap,), "edcusage": (edcusage,), "edcmore": (edcmore,)}[which]
+    fns = {"gen": (jkm, gen_nem, gen_wem, gen_nz, gen_sg), "prices": (jepx, nem, wem, nz, sg, ecb), "nemscada": (nem_scada,), "wafac": (wa_fac,), "wadpv": (wa_dpv,), "china": (cn_discover, cn_sites), "chinatwo": (cn_explore,), "chinathree": (cn_stategrid,), "jkmmodes": (jkm_modes,), "jpgen": (jp_gen,), "jpgentwo": (jp_gen2,), "jpgenthree": (jp_gen3,), "jpgenfour": (jp_gen4,), "jpgenfive": (jp_gen5,), "jpdebug": (jp_debug,), "jpkansai": (jp_kansai,), "newc": (newc,), "longhist": (longhist,), "longhisttwo": (longhist2,), "fixmonthly": (fixmonthly,), "metidebug": (metidebug,), "india": (india,), "indiatwo": (indiatwo,), "iex": (iex,), "iextest": (iextest,), "iexdebug": (iexdebug,), "gzpec": (gzpec,), "dcc": (dcc,), "mevr": (mevr,), "mevrhtml": (mevrhtml,), "nengapp": (nengapp,), "nengsearch": (nengapp2,), "mysteel": (mysteel,), "mysteelday": (mysteel2,), "krsmp": (krsmp,), "krsmptwo": (krsmp2,), "krhist": (krhist,), "krhisttwo": (krhist2,), "krhistthree": (krhist3,), "krjeju": (krhist4,), "smpmyph": (smpmyph,), "phmydepth": (smpmyphtwo,), "phreports": (phmore,), "phrepbrowser": (phrep,), "dpcrdepth": (dpcr,), "dpcrlist": (dpcr2,), "dpcrfile": (dpcr3,), "genprobe": (genprobe,), "gensecond": (genprobe2,), "energydc": (energydc,), "toutwo": (tou2,), "edcmap": (edcmap,), "edcusage": (edcusage,), "edcmore": (edcmore,)}[which]
     for fn in fns:
         try:
             fn()
