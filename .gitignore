@@ -3,3 +3,7 @@ api_key.txt
 __pycache__/
 *.pyc
 .DS_Store
+
+# fetched files of the APAC source check: a run artifact, not committed
+diagnostics/apac/*
+!diagnostics/apac/source_check.md

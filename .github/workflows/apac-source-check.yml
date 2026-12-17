@@ -1,7 +1,8 @@
 name: APAC source check
 
-# Diagnostic for the Asia-Pacific Spot Price Daily: can a GitHub runner reach JEPX, AEMO, the Electricity
-# Authority (NZ), EMC (Singapore) and the ECB? Changes nothing on the site; writes diagnostics/apac/.
+# Source check for the Asia-Pacific pages: fetches the URLs listed in .github/apac-check.txt (see
+# scripts/apac_source_check.py). Changes nothing on the site. Commits only the report
+# (diagnostics/apac/source_check.md); the fetched files are a run artifact, kept 14 days.
 on:
   push:
     branches: [main, apac]
@@ -28,12 +29,20 @@ jobs:
       - name: Check the sources
         env:
           PYTHONUNBUFFERED: "1"
-        run: python scripts/apac_source_check.py "$(head -1 .github/apac-check.txt | tr -dc 'a-z')"
+        run: python scripts/apac_source_check.py .github/apac-check.txt
+      - name: Keep the fetched files as an artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: apac-source-check
+          path: diagnostics/apac/files/
+          retention-days: 14
+          if-no-files-found: ignore
       - name: Save
         if: always()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add diagnostics/apac || true
+          git add diagnostics/apac/source_check.md || true
           git commit -m "APAC source check $(date -u +%FT%H%MZ)" || exit 0
           for i in 1 2 3 4; do git pull --rebase && git push && break; sleep 10; done

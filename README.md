@@ -300,7 +300,7 @@ Single Buyer's system marginal price (SMP) for Peninsular Malaysia, half-hourly,
 
 ### Philippines · WESM (PH-LUZ, PH-VIS, PH-MIN, PH-SYS)
 
-IEMOP's load-weighted average price (LWAP) for Luzon, Visayas, Mindanao and the whole system, at 5-minute intervals (288 a day, Philippine time), in PHP/MWh. Each day comes from IEMOP's daily CSV: the original LWAP, posted the same day, is flagged `interim` (status `WESM`) until the final LWAP, posted about three weeks later, replaces it. IEMOP only lists the last few months, but the files go back to 17 February 2026, so that is where the history starts. Before that, IEMOP's Daily Pricing Conditions Reports (zip files from June 2025) are the only daily source; they are not used yet. Source: `fetch_ph` in scripts/fetch_apac.py.
+IEMOP's load-weighted average price (LWAP) for Luzon, Visayas, Mindanao and the whole system, at 5-minute intervals (288 a day, Philippine time), in PHP/MWh. Each day comes from IEMOP's daily CSV: the original LWAP, posted the same day, is flagged `interim` (status `WESM`) until the final LWAP, posted about three weeks later, replaces it. IEMOP only lists the last few months, but the files go back to 17 February 2026, so that is where the history starts. Nothing earlier is online: checked in December 2026, every IEMOP data file (LWAP final and original, RTD regional summaries, market clearing prices, settlement prices) answers 404 before mid-February 2026, as IEMOP deletes them after about ten months; the Daily Pricing Conditions Reports (zips back to at least January 2025) hold only each interval's pricing-condition flags, no prices. Source: `fetch_ph` in scripts/fetch_apac.py.
 
 ### Asia-Pacific market data
 
@@ -477,6 +477,14 @@ weren't set up yet. That's expected; step 5 is the one that counts.
 On the repository page, click **Add file, then Create new file**. Type the name
 `.github/workflows/update-and-deploy.yml` (the slashes create the folders), paste the contents of
 that file from the zip, and click **Commit changes**.
+
+## Checking a new source
+
+To see whether a GitHub runner can reach a source, put `urls` on the first line of `.github/apac-check.txt`, a
+`# something` line (change it to run again), then one URL per line (optionally followed by a Referer), and push.
+Workflow "APAC source check" fetches each and commits `diagnostics/apac/source_check.md` with the status, size and a
+look at the content (HTML text, CSV lines, a PDF's first page, a zip's file list); the files themselves are a run
+artifact for 14 days (`gh run download <run id> -n apac-source-check`), not committed.
 
 ## Day to day
 
