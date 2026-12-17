@@ -2933,10 +2933,66 @@ def genprobe3():
     except Exception as e:  # noqa
         log(f"- nbs: {e}")
 
+
+def genfour():
+    """Korea monthly trading by fuel (grid call); India CEA monthly reports; NBS monthly energy release text."""
+    import http.cookiejar
+    os.makedirs("diagnostics/apac/gen", exist_ok=True)
+    op = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+    def g(url, data=None, ref=None, timeout=90):
+        req = urllib.request.Request(url, data=data, headers={"User-Agent": UA, "Referer": ref or url, "X-Requested-With": "XMLHttpRequest"})
+        with op.open(req, timeout=timeout) as r:
+            return r.read()
+    section("Korea")
+    page = "https://epsis.kpx.or.kr/epsisnew/selectEkmaPtdBftChart.do?menuId=040501"
+    g(page)
+    for reg in ("1", "0"):
+        b = g("https://epsis.kpx.or.kr/epsisnew/selectEkmaPtdBft.ajax", urllib.parse.urlencode({"selYear": "N", "selRegion": reg}).encode(), ref=page)
+        open(f"diagnostics/apac/gen/kr_trade_{reg}.txt", "wb").write(b)
+        log(f"- region {reg}: {len(b)} B, rows {b.count(b'gridData.push')}")
+    i = page.find("x")
+    section("India: CEA monthly RE report candidates")
+    for u in ("https://cea.nic.in/re-generation-report/?lang=en", "https://cea.nic.in/renewable-generation-report/?lang=en",
+              "https://cea.nic.in/monthly-renewable-generation-report/?lang=en", "https://cea.nic.in/executive-summary-report/?lang=en"):
+        try:
+            t = g(u).decode("utf-8", "replace")
+            pdfs = sorted(set(re.findall(r'https?://[^"\' ]+\.pdf', t)))
+            log(f"- {u}: {len(t)} chars, {len(pdfs)} pdfs: {pdfs[:6]}")
+        except Exception as e:  # noqa
+            log(f"- {u}: {type(e).__name__} {str(e)[:100]}")
+    for u in ("https://cea.nic.in/wp-content/uploads/resd/2026/08/Monthly_RE_Generation_report_August_2026.pdf",
+              "https://cea.nic.in/wp-content/uploads/resd/2026/12/Monthly_RE_Generation_report_November_2026.pdf",
+              "https://cea.nic.in/wp-content/uploads/resd/2026/11/Monthly_RE_Generation_report_October_2026.pdf"):
+        try:
+            b = g(u)
+            open("diagnostics/apac/gen/" + u.rsplit("/", 1)[1], "wb").write(b)
+            log(f"- {u}: {len(b)} B")
+        except Exception as e:  # noqa
+            log(f"- {u}: {type(e).__name__} {str(e)[:100]}")
+    for d in ("30-11-2026", "31-10-2026", "31-03-2023"):
+        dd, mm, yy = d.split("-")
+        u = f"https://npp.gov.in/public-reports/cea/daily/dgr/{d}/dgr17-{yy}-{mm}-{dd}.pdf"
+        try:
+            b = g(u)
+            open(f"diagnostics/apac/gen/dgr17_{yy}{mm}{dd}.pdf", "wb").write(b)
+            log(f"- {u}: {len(b)} B")
+        except Exception as e:  # noqa
+            log(f"- {u}: {type(e).__name__} {str(e)[:100]}")
+    section("NBS")
+    try:
+        t = g("https://www.stats.gov.cn/sj/zxfb/202612/t20261215_1966079.html").decode("utf-8", "replace")
+        open("diagnostics/apac/gen/nbs_nov.html", "w").write(t)
+        txt = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", t))
+        i = txt.find("发电")
+        log("- text: " + txt[i - 200:i + 1500])
+        log("- images/tables: " + str(re.findall(r'<img[^>]+src="([^"]+)"', t)[:5]) + f" tables {t.count('<table')}")
+    except Exception as e:  # noqa
+        log(f"- nbs: {e}")
+
 def main():
     log(f"# APAC source check {datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC")
     which = sys.argv[1] if len(sys.argv) > 1 else "gen"
-    fns = {"gen": (jkm, gen_nem, gen_wem, gen_nz, gen_sg), "prices": (jepx, nem, wem, nz, sg, ecb), "nemscada": (nem_scada,), "wafac": (wa_fac,), "wadpv": (wa_dpv,), "china": (cn_discover, cn_sites), "chinatwo": (cn_explore,), "chinathree": (cn_stategrid,), "jkmmodes": (jkm_modes,), "jpgen": (jp_gen,), "jpgentwo": (jp_gen2,), "jpgenthree": (jp_gen3,), "jpgenfour": (jp_gen4,), "jpgenfive": (jp_gen5,), "jpdebug": (jp_debug,), "jpkansai": (jp_kansai,), "newc": (newc,), "longhist": (longhist,), "longhisttwo": (longhist2,), "fixmonthly": (fixmonthly,), "metidebug": (metidebug,), "india": (india,), "indiatwo": (indiatwo,), "iex": (iex,), "iextest": (iextest,), "iexdebug": (iexdebug,), "gzpec": (gzpec,), "dcc": (dcc,), "mevr": (mevr,), "mevrhtml": (mevrhtml,), "nengapp": (nengapp,), "nengsearch": (nengapp2,), "mysteel": (mysteel,), "mysteelday": (mysteel2,), "krsmp": (krsmp,), "krsmptwo": (krsmp2,), "krhist": (krhist,), "krhisttwo": (krhist2,), "krhistthree": (krhist3,), "krjeju": (krhist4,), "smpmyph": (smpmyph,), "phmydepth": (smpmyphtwo,), "phreports": (phmore,), "phrepbrowser": (phrep,), "dpcrdepth": (dpcr,), "dpcrlist": (dpcr2,), "dpcrfile": (dpcr3,), "genprobe": (genprobe,), "gensecond": (genprobe2,), "genthird": (genprobe3,), "energydc": (energydc,), "toutwo": (tou2,), "edcmap": (edcmap,), "edcusage": (edcusage,), "edcmore": (edcmore,)}[which]
+    fns = {"gen": (jkm, gen_nem, gen_wem, gen_nz, gen_sg), "prices": (jepx, nem, wem, nz, sg, ecb), "nemscada": (nem_scada,), "wafac": (wa_fac,), "wadpv": (wa_dpv,), "china": (cn_discover, cn_sites), "chinatwo": (cn_explore,), "chinathree": (cn_stategrid,), "jkmmodes": (jkm_modes,), "jpgen": (jp_gen,), "jpgentwo": (jp_gen2,), "jpgenthree": (jp_gen3,), "jpgenfour": (jp_gen4,), "jpgenfive": (jp_gen5,), "jpdebug": (jp_debug,), "jpkansai": (jp_kansai,), "newc": (newc,), "longhist": (longhist,), "longhisttwo": (longhist2,), "fixmonthly": (fixmonthly,), "metidebug": (metidebug,), "india": (india,), "indiatwo": (indiatwo,), "iex": (iex,), "iextest": (iextest,), "iexdebug": (iexdebug,), "gzpec": (gzpec,), "dcc": (dcc,), "mevr": (mevr,), "mevrhtml": (mevrhtml,), "nengapp": (nengapp,), "nengsearch": (nengapp2,), "mysteel": (mysteel,), "mysteelday": (mysteel2,), "krsmp": (krsmp,), "krsmptwo": (krsmp2,), "krhist": (krhist,), "krhisttwo": (krhist2,), "krhistthree": (krhist3,), "krjeju": (krhist4,), "smpmyph": (smpmyph,), "phmydepth": (smpmyphtwo,), "phreports": (phmore,), "phrepbrowser": (phrep,), "dpcrdepth": (dpcr,), "dpcrlist": (dpcr2,), "dpcrfile": (dpcr3,), "genprobe": (genprobe,), "gensecond": (genprobe2,), "genthird": (genprobe3,), "genfour": (genfour,), "energydc": (energydc,), "toutwo": (tou2,), "edcmap": (edcmap,), "edcusage": (edcusage,), "edcmore": (edcmore,)}[which]
     for fn in fns:
         try:
             fn()
