@@ -1,11 +1,16 @@
-# APAC source check 2026-12-17 21:55 UTC
-$ python scripts/checks/nbs_gas.py
+# APAC source check 2026-12-17 21:57 UTC
+$ python scripts/fetch_lng_imports.py --full --out /tmp/apac_lng.json
 ```
-0 []
-1 [' Releases</a></div> <!-- m_no ---> <!-- <h2 class="title title-statisticaldata pc_no">Latest Releases</h2> --> <ul class="list"> <li> <a target="_blank" title="Energy Production in October 2026" href="./202611/t20261117_1965877.html">16.Ene', 'a pc_no">Latest Releases</h2> --> <ul class="list"> <li> <a target="_blank" title="Energy Production in October 2026" href="./202611/t20261117_1965877.html">16.Energy Production in October 2026</a> <span>2026-11-17</span> </li> <li> <a targ']
-2 ['t20261020_1965662.html">32.Total Retail Sales of Consumer Goods from January to September 2026</a> <span>2026-10-20</span> </li> <li> <a target="_blank" title="Energy Production in September 2026" href="./202610/t20261020_1965661.html">33.E', ' September 2026</a> <span>2026-10-20</span> </li> <li> <a target="_blank" title="Energy Production in September 2026" href="./202610/t20261020_1965661.html">33.Energy Production in September 2026</a> <span>2026-10-20</span> </li> <li> <a ta']
-10 []
-20 ['59950.html">306.Market Prices of Important Means of Production in Circulation, May 11-20, 2025</a> <span>2025-05-24</span> </li> <li> <a target="_blank" title="Energy Production in April 2025" href="./202505/t20250523_1959934.html">307.Ener', 'n, May 11-20, 2025</a> <span>2025-05-24</span> </li> <li> <a target="_blank" title="Energy Production in April 2025" href="./202505/t20250523_1959934.html">307.Energy Production in April 2025</a> <span>2025-05-20</span> </li> <li> <a target']
+JP: 130 of 131 months read
+KR: 131 months (2016-01 to 2026-11)
+CN (JODI): 128 months (2016-01 to 2026-08)
+CN (NBS, all gas): 0 months (- to -)
+CN (customs, all gas): [('2026-11', [10983.0])]
+stocks: 10 weeks to 2026-12-13 (page of 2026-12-16)
+JP: 130 months, 2016-01 to 2026-11; last 2026-11 [4951.0, 675089.0, 'provisional']
+KR: 131 months, 2016-01 to 2026-11; last 2026-11 [3215.4, 2949245.0]
+CN: 128 months, 2016-01 to 2026-08; last 2026-08 [5160.0]
+CN_gas: 1 months, 2026-11 to 2026-11; last 2026-11 [10983.0]
 
 ```
 exit code 0
