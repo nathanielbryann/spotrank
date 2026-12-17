@@ -1,4 +1,4 @@
-# APAC source check 2026-12-17 19:46 UTC
+# APAC source check 2026-12-17 19:49 UTC
 $ python scripts/check_india_gaps.py
 ```
 2018-11 listed
@@ -138,12 +138,12 @@ $ python scripts/check_india_gaps.py
   parse: None
   fy: {}
 2019-11 NOT LISTED
-2020-03 exec: None
-2020-03 gap: (None, None)
-2020-04 exec: None
-2020-04 gap: (None, None)
-2020-05 exec: None
-2020-05 gap: (None, None)
+2020-03 exec: {'Thermal': 84530.0, 'Nuclear': 3960.0, 'Hydro': 9100.0}
+2020-03 gap: ({'COAL': 77772.95463417069, 'LIGNITE': 2780.2467974000842, 'NATURAL GAS': 3966.2031032325626, 'NAPTHA': 0.0, 'DIESEL': 10.595465196666892, 'HIGH SPEED DIESEL': 0.0, 'MULTI FUEL': 0.0, 'NUCLEAR': 3960.0, 'HYDRO': 9100.0}, "the fuel shares in CEA's daily report of 18 Mar 2020 (month to date)")
+2020-04 exec: {'Thermal': 67640.0, 'Nuclear': 4140.0, 'Hydro': 9660.0}
+2020-04 gap: ({'COAL': 60243.517349055684, 'LIGNITE': 2689.913215077823, 'NATURAL GAS': 4696.283695227436, 'NAPTHA': 0.0, 'DIESEL': 10.285740639063375, 'HIGH SPEED DIESEL': 0.0, 'MULTI FUEL': 0.0, 'NUCLEAR': 4140.0, 'HYDRO': 9660.0}, "the fuel shares in CEA's daily report of 01 Jun 2020 (fiscal year to date, less the months known)")
+2020-05 exec: {'Thermal': 77680.0, 'Nuclear': 3770.0, 'Hydro': 14020.0}
+2020-05 gap: ({'COAL': 69185.6361276559, 'LIGNITE': 3089.1847804146264, 'NATURAL GAS': 5393.366609184908, 'NAPTHA': 0.0, 'DIESEL': 11.81248274456598, 'HIGH SPEED DIESEL': 0.0, 'MULTI FUEL': 0.0, 'NUCLEAR': 3770.0, 'HYDRO': 14020.0}, "the fuel shares in CEA's daily report of 01 Jun 2020 (fiscal year to date, less the months known)")
 2020-06-01 {'COAL': (2222.19, 130841.77), 'LIGNITE': (90.88, 5833.83), 'NATURAL GAS': (168.5, 10195.04), 'DIESEL': (0.36, 22.32), 'HIGH SPEED DIESEL': (0.0, 0.0), 'NAPTHA': (0.0, 0.0), 'NUCLEAR': (123.24, 7753.59), 'HYDRO': (487.97, 24633.15), 'BHUTAN IMP.': (34.51, 1094.14)}
 2020-03-19 None
 2020-03-15 {'COAL': (39482.19, 925267.35), 'LIGNITE': (1404.96, 31471.68), 'NATURAL GAS': (1962.09, 46074.64), 'DIESEL': (5.4, 102.47), 'HIGH SPEED DIESEL': (0.0, 0.0), 'NAPTHA': (0.0, 0.0), 'NUCLEAR': (1771.38, 44115.04), 'HYDRO': (4374.33, 151042.63), 'BHUTAN IMP.': (52.26, 5764.25)}
