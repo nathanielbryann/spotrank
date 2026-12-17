@@ -1,0 +1,1690 @@
+
+
+
+
+
+
+
+
+
+
+
+<!doctype html>
+<html lang="ko">
+<head>
+    
+
+
+
+
+
+
+
+
+
+	<meta http-equiv="Content-Type" content="text/html; charset=utf-8"/>
+
+
+	<meta http-equiv="X-UA-Compatible" content="IE=edge"/>
+	<meta name="viewport" content="width=device-width, user-scalable=yes">
+	<link rel="apple-touch-icon" type="image/x-icon" href="/favicon.png">
+	<link rel="shortcut icon" type="image/x-icon" href="/favicon-2.ico">
+	<link rel="icon" href="/favicon-2.ico">
+    <link rel="stylesheet" href="/epsisnew/resources/css/common.css" type="text/css">
+    
+    <link rel="stylesheet" href="/epsisnew/resources/css/jquery-ui.css" type="text/css">
+    <link rel="stylesheet" href="/epsisnew/resources/css/datapicker.css" type="text/css">
+    
+    <script src="/epsisnew/resources/js/jquery-2.1.3.min.js"></script>
+    <script src="/epsisnew/resources/js/jquery-ui.min.js"></script>
+    <script>
+	    $(function(){
+	        /*headerMenu*/
+	        var mPos = false;
+	        var mPos2 = false;
+
+            $("#"+"060101".substring(0,2)+"0000").addClass("nowOn");
+            $("#"+"060101".substring(0,4)+"00").addClass("on");
+            $("#"+"060101").addClass("on");
+            $("#"+"060101".substring(0,4)+"00").parent().parent().parent().addClass("nowOn");
+            $("#L"+"060101".substring(0,4)+"00").addClass("on");
+            $("#L"+"060101").addClass("on");
+
+
+            if( $("#L"+"060101").parent().parent().parent().attr("class") == "hasSub" ){
+                $("#L"+"060101").parent().parent().parent().addClass("nowOn");
+            }
+
+            //제공중단통계
+            if("060101".substring(0,4) == "0807"){
+                $("#L"+"060101".substring(0,4)+"00").parent().addClass("nowOn on");
+                $("#L"+"060101".substring(0,6)+"0000").parent().addClass("nowOn on");
+                $("#L"+"060101".substring(0,8)+"00").parent().addClass("nowOn on");
+                $("#L"+"060101").addClass("on");
+            }
+            /*headerMenu*/
+            var mPos = false;
+            $(".headerWrap").on("mouseover focusin",function(){mPos=true;})
+            $(".headerWrap").on("mouseout focusout",function(){mPos=false;})
+            $(".headerMenu li").not(".energyBtn").one("mouseover",function(){/*최초마우스 오버시 반응*/
+				var num = jQuery(this).index();
+				jQuery(".headerGnbMenu > li").removeClass("on")
+				jQuery(".headerMenu li").find("a").removeClass("on")
+				jQuery(".headerGnbWrap").show("blind",200)
+				jQuery(this).find("a").addClass("on")
+				jQuery(".headerGnbMenu > li").eq(num).addClass("on")
+			});
+            $(".headerMenu li").one("mouseover",function(){/*최초마우스 오버시 반응*/
+                var num = $(this).index();
+                $(".headerGnbMenu > li").removeClass("on")
+        		$(".headerMenu li").find("a").removeClass("on")
+        		$(".headerGnbWrap").show("blind",200)
+        		$(this).find("a").addClass("on")
+        		$(".headerGnbMenu > li").eq(num).addClass("on")
+            });
+            $(".headerWrap").on("mouseover focusin",function(){
+                if(mPos){
+                	$(".headerMenu li").not(".energyBtn").on({"mouseover focusin":function(){
+    					var num = jQuery(this).index();
+    					jQuery(".headerGnbMenu > li").removeClass("on")
+    					jQuery(".headerMenu li").find("a").removeClass("on")
+    					jQuery(".headerGnbWrap").show("blind",200)
+    					jQuery(this).find("a").addClass("on")
+    					jQuery(".headerGnbMenu > li").eq(num).addClass("on")
+    					}
+    				});
+                    $(".headerMenu li").on("mouseover focusin",function(){
+                        var num = $(this).index();
+
+                        $(".headerGnbMenu > li").removeClass("on")
+    					$(".headerMenu li").find("a").removeClass("on")
+    					$(".headerGnbWrap").show("blind",200)
+    					$(this).find("a").addClass("on")
+    					$(".headerGnbMenu > li").eq(num).addClass("on")
+                    });
+                    $(".headerGnbMenu > li").on("mouseover focusin",function(){
+                        var num = $(this).index()
+
+                        $(".headerGnbMenu > li").removeClass("on")
+						$(this).addClass("on")
+						$(".headerMenu a").removeClass("on")
+						$(".headerMenu a").eq(num).addClass("on")
+                    });
+                }else{
+                    $(".headerGnbWrap").hide("blind",200)
+                    $(".headerMenu a").removeClass("on");
+                }
+            });
+            $(".headerWrap").on("mouseleave",function(){
+                $(".headerGnbWrap").hide("blind",200)
+                $(".headerMenu a").removeClass("on");
+            });
+
+ 	        /*left Menu action*/
+	        $(".hasSub").each(function(){
+	            if($(this).find("ul > li > a").hasClass("on")){
+	                $(this).addClass("on")
+	                $(this).find("ul").css("display","block");
+	            }
+	        });
+
+            $(".hasDep4").each(function(){
+                $(".nowOn > ul").css("display","block");
+            });
+
+	        /*datepicker*/
+	        $(".datepicker").datepicker({
+	            showOn: "button",
+	            buttonImage: "/epsisnew/resources/images/calendar.gif",
+	            //buttonImageOnly: true,
+	            buttonText: "Select date",
+	            dayNamesMin: [ "일","월","화","수","목","금","토" ],
+	            monthNames: [ "1월","2월","3월","4월","5월","6월","7월","8월","9월","10월","11월","12월" ],
+	            dateFormat: "yy-mm-dd",
+	            changeYear: true,
+	            yearRange: "-20:+0"
+	          });
+	        $.datepicker._generateMonthYearHeader_original = $.datepicker._generateMonthYearHeader;
+
+	        $.datepicker._generateMonthYearHeader = function(inst, dm, dy, mnd, mxd, s, mn, mns) {
+	          var header = $($.datepicker._generateMonthYearHeader_original(inst, dm, dy, mnd, mxd, s, mn, mns)),
+	              years = header.find('.ui-datepicker-year');
+	          // reverse the years
+	          years.html(Array.prototype.reverse.apply(years.children()));
+	          // return our new html
+	          return $('<div />').append(header).html();
+	        }
+
+	        /*layout*/
+            if($(document).find(".laybox").size()){
+                $(".laybox > div").not(".flow").each(function(){
+                    if($(this).outerHeight() != "100"){
+                        if( $(this).find(".unit").size()){
+                            var head = $(this).find(".opBox").outerHeight();
+                            var hei = $(this).outerHeight();
+                            var val = hei - head - 30 //상수값 head 의 margin값 + 단위 표시 높이값
+                            $(this).find(".dataBox").css("height",val);
+                        }else{
+                            var head = $(this).find(".opBox").outerHeight();
+                            var hei = $(this).outerHeight();
+                            var val = hei - head - 10 //상수값 head 의 margin값
+                            $(this).find(".dataBox").css("height",val);
+                        }
+                    }
+
+                });
+                $(".laybox > div").not(".flow").each(function(){
+                    if($(this).outerWidth() != "69" &&  $(this).outerWidth() != "29" && $(this).outerWidth() != "100" && $(this).outerWidth() != "0"){
+	                    var wthis = $(this).outerWidth();
+	                    $(this).find(".dataBox").css("width",wthis);
+                    }
+                });
+            }
+	        //Title 변경
+	        var getNavi = $(".localNavi").text().split(">");
+	        var setNaviTmp=[];
+	        var finalTitle ="";
+
+	        for(var ii =0; ii < getNavi.length; ii++){
+	        	//
+	        	setNaviTmp[ii] = getNavi[getNavi.length-1-ii];
+	        	var arrStr = setNaviTmp[ii].trim();
+	        	//
+	        	if(ii == getNavi.length-1){
+	        		finalTitle = finalTitle+ arrStr;
+	        	}else{
+	        		finalTitle = finalTitle+ arrStr + " > ";
+	        	}
+	        }
+
+	        if(getNavi.length > 1){
+	        	document.title = finalTitle;
+	        }else{
+	        	document.title = "전력통계정보시스템 (EPSIS)";
+	        }
+
+	    });
+
+	    // 메뉴검색
+		function searchMenuTop() {
+			$("#searchKeywordTop").val($("#searchKeywordTop").val().trim());
+			if( $("#searchKeywordTop").val() == "") {
+				alert("검색어를 입력해주세요.");
+			}
+			else {
+				$("#menuFormTop").submit();
+			}
+		}
+
+	    function siteOpen(obj) {
+	    	if($("#"+obj+" option:selected").val() !=""){
+	        	window.open($("#"+obj+" option:selected").val(),"_blank");
+	    	}
+	    }
+
+		// 개인정보처리방침 Popup
+		function personalRulePopup(){
+			window.open("/epsisnew/personalRulePopup.do","personalRulePopup","width=662,height=865,top=50,left=100, scrollbars=yes, resizable=no, location=no, menubar=no, toolbar=no, status=no");
+		}
+
+		// 이메일무단수집거부 Popup
+		function emailRulePopup(){
+			window.open("/epsisnew/emailRulePopup.do","emailRulePopup","width=638,height=680,top=50,left=100, scrollbars=yes, resizable=no, location=no, menubar=no, toolbar=no, status=no");
+		}
+
+        function postObj(obj){
+            try {
+
+                // 타겟 document 객체
+                var targetDocument = document;
+                // 타겟 검사
+                if(targetDocument == null) {
+                    alert("Wrong target allocation. Please allocate the target again.");
+                    return false;
+                }
+
+                // 폼생성
+                var fm = targetDocument.createElement("form");
+
+                // 폼설정
+                fm.method="post";
+                fm.action=obj["URL"];
+
+                if(obj["ITARGET"] != undefined) {
+                    fm.target=obj["ITARGET"];
+                }
+                if(obj["TOTARGET"] != undefined){
+                    fm.target=obj["TOTARGET"];
+                }
+
+                // 오브젝트변수를 form 에 적용
+                for(i in obj){
+                    if(i != "TARGET" && i != "URL" && i != "TOTARGET" && i != "ITARGET"){
+
+                        if(typeof obj[i] == "object"){
+                            var obj2 = obj[i];
+                            if(obj2 == null){
+                                var input=targetDocument.createElement("input");
+                                input.setAttribute ("name", i);
+                                input.setAttribute ("type", "hidden");
+                                input.setAttribute ("value", obj[i]);
+                                fm.appendChild(input);;
+                            }else{
+                                for(j in obj2){
+                                    if(typeof obj2[j] != "function"){
+                                        var input=targetDocument.createElement("input");
+                                        input.setAttribute ("name", i);
+
+                                        input.setAttribute ("type", "hidden");
+                                        input.setAttribute ("value", obj2[j]);
+                                        fm.appendChild(input);
+                                    }
+                                }
+                            }
+                        }else{
+                            var input=targetDocument.createElement("input");
+                            input.setAttribute ("name", i);
+                            input.setAttribute ("type", "hidden");
+                            input.setAttribute ("value", obj[i]);
+                            fm.appendChild(input);
+                        }
+                    }
+                }
+
+                // 폼추가(타겟 문서에 폼을 추가한다.)
+                targetDocument.body.appendChild(fm);
+
+                // 타겟 문서 캐릭터셋 저장 (복구용)
+                var documentCharset = targetDocument.charset;
+
+                // 전송전 캐릭터셋 변경
+                if(obj["CHARSET"] != undefined) {
+                    document.charset=obj["CHARSET"];
+                }
+                // 전송
+                fm.submit();
+
+                // 전송후 폼 삭제
+                //removeElement(fm);
+
+                // 캐릭터셋 복구
+                if(obj["CHARSET"] != undefined) {
+                    targetDocument.charset=documentCharset;
+                }
+
+            } catch(e) {
+
+                alert("postObj() - "+e.name+"("+e.number+") : "+ e.description);
+            }
+        }
+
+        //팝업창 하루만 열기
+        function getCookie( name ) {
+            var nameOfCookie = name + "=";
+            var x = 0;
+            while ( x <= document.cookie.length )
+            {
+                var y = (x+nameOfCookie.length);
+                if ( document.cookie.substring( x, y ) == nameOfCookie ) {
+                    if ( (endOfCookie=document.cookie.indexOf( ";", y )) == -1 )
+                        endOfCookie = document.cookie.length;
+                    return unescape( document.cookie.substring( y, endOfCookie ) );
+                }
+                x = document.cookie.indexOf( " ", x ) + 1;
+                if ( x == 0 )
+                    break;
+            }
+            return "";
+         }
+
+     // 전력시장
+        function noAction(){
+        }
+
+        /*
+         * strTemp  : [필수] 크로스사이트 스크립팅을 검사할 문자열
+         * level    : [옵션] 검사레벨
+         *            0 (기본) -> XSS취약한 문자 제거
+         *            1 (선택) -> 단순한 <, > 치환
+         */
+        function XSS_Check(strTemp, level) {
+          if ( level == undefined || level == 0 ) {
+
+            strTemp = strTemp.replace(/\<|\>|\"|\'|\%|\;|\(|\)|\&|\+|\-/g,"");
+          }
+          else if (level != undefined && level == 1 ) {
+            strTemp = strTemp.replace(/\</g, "&lt;");
+            strTemp = strTemp.replace(/\>/g, "&gt;");
+            strTemp = strTemp.replace(/\(/g, "&#40;");
+            strTemp = strTemp.replace(/\)/g, "&#41;");
+          }
+          return strTemp;
+        }
+
+         function numbersonly(e, decimal) {
+             var key;
+             var keychar;
+
+             if (window.event) {
+              key = window.event.keyCode;
+             } else if (e) {
+              key = e.which;
+             } else {
+              return true;
+             }
+             keychar = String.fromCharCode(key);
+
+            if ((key == null) || (key == 0) || (key == 8) || (key == 9) || (key == 13) || (key == 27)) {
+                return true;
+            } else if ((("0123456789").indexOf(keychar) > -1)) {
+                return true;
+            } else if (decimal && (keychar == ".")) {
+                return true;
+            } else return false;
+         }
+
+         function bringToday(){
+           //팝업날짜제한(이벤트 끝나고 삭제하기)
+             var today = new Date();
+             var dd = today.getDate();
+             var mm = today.getMonth()+1;
+             var yyyy = today.getFullYear();
+
+             if(dd<10) {
+                 dd='0'+dd
+             }
+
+             if(mm<10) {
+                 mm='0'+mm
+             }
+
+             today = yyyy+''+mm+''+dd;
+
+             return today;
+         }
+
+         function bringTodayHour(){
+             //팝업날짜제한(이벤트 끝나고 삭제하기)
+             var today = new Date();
+             var h = today.getHours();
+             var dd = today.getDate();
+             var mm = today.getMonth()+1;
+             var yyyy = today.getFullYear();
+
+             if(h<10) {
+                 h='0'+h
+             }
+
+             if(dd<10) {
+                 dd='0'+dd
+             }
+
+             if(mm<10) {
+                 mm='0'+mm
+             }
+
+             today = yyyy+''+mm+''+dd+''+h;
+
+             return today;
+        }
+
+		function fn_goHome(depth){
+
+			if(depth == "H"){
+				location.href="/epsisnew/selectMain.do?locale=";
+			}else if(depth == "1"){
+				if("060101".substring(0,2) == "99" || "060101".substring(0,2) == "10" || "060101".substring(0,2) == "11"){
+					$("#L"+"060101".substring(0,2)+"0100")[0].click();
+				}else{
+					$("#"+"060101".substring(0,2)+"0000")[0].click();
+				}
+			}else if(depth == "2"){
+				$("#"+"060101".substring(0,4)+"00")[0].click();
+			}else if(depth == "3"){
+				$("#L"+"060101".substring(0,6)+"0000")[0].click();
+			}else if(depth == "4"){
+				$("#L"+"060101".substring(0,8)+"00")[0].click();
+			}
+
+		}
+
+    </script>
+    <title>전력통계정보시스템 (EPSIS)</title>
+
+    
+
+
+
+
+
+
+
+
+
+
+	<!-- rMateChartH5 에서 사용하는 스타일 -->
+	<link rel="stylesheet" type="text/css" href="/epsisnew/resources/js/rMateChartH5/Assets/Css/rMateChartH5.css"/>
+	<!-- IE7, 8 에서 차트 생성하고자 하는 경우 -->
+	<!--[if IE]><script  src="./resources/js/rMateChartH5/JS/excanvas.js"></script><![endif]-->
+	<!-- rMateChartH5 라이센스 -->
+	<script  src="/epsisnew/resources/js/LicenseKey/rMateChartH5License.js"></script>
+	<!-- 실제적인 rMateChartH5 라이브러리 -->
+	<script  src="/epsisnew/resources/js/rMateChartH5/JS/rMateChartH5.js"></script>
+	<!-- rMateChartH5 테마 js -->
+    <script src="/epsisnew/resources/js/rMateChartH5/Assets/Theme/theme.js"></script>
+    <script src="/epsisnew/resources/js/rMateChartH5/JS/jspdf.js"></script>
+    <script src="/epsisnew/resources/js/rMateChartH5/JS/jspdf.plugin.addimage.js"></script>
+	<script>
+		// 팝업창 열기
+		function helpPopup() {
+
+		}
+
+        function addCommas(nStr) {
+            // 천단위 콤마를 추가
+            nStr += '';
+            x = nStr.split('.');
+            x1 = x[0];
+            x2 = x.length > 1 ? '.' + x[1] : '';
+            var rgx = /(\d+)(\d{3})/;
+            while (rgx.test(x1)) {
+                x1 = x1.replace(rgx, '$1' + ',' + '$2');
+            }
+            return x1 + x2;
+        }
+
+		// 이미지 저장
+        function saveAsImage(id){
+            // IE 판별
+            var tmp = $(".localNavi").text();
+			var name = tmp.replace(/ /g,"");
+
+            if(compIE()){
+                rMateChartH5.downloadToLocal(name, "png", "", function(){
+                    return document.getElementById(id).saveAsImage();
+                });
+            }
+        }
+
+        function compIE(){
+            var agent = navigator.userAgent;
+            if(agent.indexOf("MSIE 7.0") > -1 || agent.indexOf("MSIE 8.0") > - 1  ||agent.indexOf("MSIE 9.0") > - 1|| agent.indexOf("Trident 4.0") > -1){
+                alert("IE7,8,9 에서는 이미지 변환기능이 지원되지 않습니다.");
+                return false;
+            }
+            if(document.documentMode && document.documentMode <= 5){
+                alert("쿼크모드에서는 이미지 변환기능이 지원되지 않습니다.");
+                return false;
+            }
+            return true;
+        }
+        
+
+        function chartOverHandler(eventName, id) {
+        	
+        	$("#infoDataTip").remove();
+        	var divTag = "<div id='infoDataTip' class='rMateH5__DataTip pen show' style='left:20px; top:40px; font-size=14px; color:black; font-weight: 600; position:absolute; border-color: black;'>"
+        				+"데이터 기간을 확장하려면&nbsp;<img src='/epsisnew/resources/js/rMateChartH5/Assets/Css/selector.png' style='width:8px; height:12px; display:inline;' alt='바'>을 좌/우측으로 끌어당기십시오.<br>"
+        				+"데이터 기간을 이동하려면&nbsp;<img src='/epsisnew/resources/js/rMateChartH5/Assets/Css/selector.png' style='width:8px; height:12px; display:inline;' alt='바'> 사이의 공간을 클릭 후 좌/우측으로 이동하십시오."
+        				+"</div>";
+        	$(".rMateH5__Area2DChart").append(divTag);
+        	
+       	}
+        
+        function chartOutHandler(eventName, id) {
+        	$("#infoDataTip").remove();
+       	}
+        
+	</script>
+    
+
+
+
+
+
+
+
+
+
+	<link rel="stylesheet" type="text/css" href="/epsisnew/resources/js/rMateGridH5/Assets/rMateH5.css"/>
+	<!-- rMateGridH5 라이센스 -->
+	<script src="/epsisnew/resources/js/LicenseKey/rMateGridH5License.js"></script>
+	<!-- rMateGridH5 라이브러리 -->
+    <script src="/epsisnew/resources/js/rMateGridH5/JS/rMateGridH5.js"></script>
+    <script src="/epsisnew/resources/js/rMateGridH5/JS/jszip.min.js"></script>
+    <script src="/epsisnew/resources/js/rMateGridH5/JS/xlsx.min.js"></script>
+    <script src="/epsisnew/resources/js/cpexcel.js"></script>
+	<script>
+		// 왼쪽에서부터 채움
+		function LPAD(s, c, n) {
+		    if (! s || ! c || s.length >= n) {
+		        return s;
+		    }
+
+		    var max = (n - s.length)/c.length;
+		    for (var i = 0; i < max; i++) {
+		        s = c + s;
+		    }
+
+		    return s;
+		}
+
+		// 오른쪽에서부터 채움
+		function RPAD(s, c, n) {
+		    if (! s || ! c || s.length >= n) {
+		        return s;
+		    }
+
+		    var max = (n - s.length)/c.length;
+		    for (var i = 0; i < max; i++) {
+		        s += c;
+		    }
+
+		    return s;
+		}
+		// 오른쪽에서부터 채움
+        function textFormmat(str,count) {
+            var rstr = "", sign = "";
+
+            //소수점몇자리 RPAD여부
+            //0자리면
+            if(str == "-" || str == "..."){
+                return str;
+            }else {
+                //
+            }
+            //
+            return str;
+        }
+
+		// 오른쪽에서부터 채움
+        function moneyFormmat(str) {
+            var rstr = "", sign = "";
+
+            if(str.substr(0, 1) == "-" ){
+              sign = "-";
+              str = str.substr(1);
+            }
+            var arr = str.split(".");
+            for(var ii = 0 ; ii < arr[0].length ; ii++){
+              if( ii % 3 == 0 && ii > 0){
+                rstr = arr[0].substring(arr[0].length-ii,arr[0].length-ii-1) + "," + rstr;
+              }else{
+                rstr = arr[0].substring(arr[0].length-ii,arr[0].length-ii-1) + rstr;
+              }
+            }
+            rstr = sign + rstr;
+            return arr.length > 1 ? rstr + "." + arr[1] : rstr;
+        }
+
+		//엑셀출력
+		function excelExport() {
+			// excel 파일 종류 지정
+			var tmp = $(".localNavi").text();
+			var name = tmp.replace(/ /g,"");
+			
+			dataGrid.exportType = "xlsx";
+			dataGrid.exportFileName = name+".xlsx";
+		//	dataGrid.exportSheetName = "Sheet1";
+
+			gridRoot.excelExportSave("", false);
+			//엑셀 다운로드 횟수 입력
+			$.ajax({
+                url  : "/epsisnew/insertCommExcount.ajax",
+                type : "POST",
+                data  : {
+                    menuId : "060101"
+                    ,locale : ""
+                    ,downKind : "E"
+                },
+                dataType :"text",
+                async: false,
+                    success:function(data) {
+                    },
+                    error: function(hxr, data, error) {
+                        console.log(error);
+                        return;
+                    }
+            });
+		}
+		
+		//신재생 엑셀출력
+		function knreExcelExport() {
+			// excel 파일 종류 지정
+			var tmp = $(".breadcrumb").text();
+			var name = tmp.replace(/ /g,"");
+			
+			dataGrid.exportType = "xlsx";
+			dataGrid.exportFileName = name+".xlsx";
+		//	dataGrid.exportSheetName = "Sheet1";
+
+			gridRoot.excelExportSave("", false);
+		}
+
+		//csv출력
+        function csvExport() {
+            // excel 파일 종류 지정
+            var tmp = $(".localNavi").text();
+			var name = tmp.replace(/ /g,"");
+            
+            dataGrid.exportType = "csv";
+            dataGrid.exportFileName = name+".csv";
+        //  dataGrid.exportSheetName = "Sheet1";
+
+            gridRoot.excelExportSave("", false);
+
+            $.ajax({
+                url  : "/epsisnew/insertCommExcount.ajax",
+                type : "POST",
+                data  : {
+                    menuId : "060101"
+                    ,locale : ""
+                    ,downKind : "C"
+                },
+                dataType :"text",
+                async: false,
+                    success:function(data) {
+                    },
+                    error: function(hxr, data, error) {
+                        console.log(error);
+                        return;
+                    }
+            });
+        }
+		
+      	//신재생 csv출력
+        function knreCsvExport() {
+            // excel 파일 종류 지정
+            var tmp = $(".breadcrumb").text();
+			var name = tmp.replace(/ /g,"");
+            
+            dataGrid.exportType = "csv";
+            dataGrid.exportFileName = name+".csv";
+        //  dataGrid.exportSheetName = "Sheet1";
+
+            gridRoot.excelExportSave("", false);
+
+        }
+
+		// 그리드의 속성인 rMateOnLoadCallFunction 으로 설정된 함수.
+		// rMate 그리드의 준비가 완료된 경우 이 함수가 호출됩니다.
+		// 이 함수를 통해 그리드에 레이아웃과 데이터를 삽입합니다.
+		// 파라메터 : id - rMateGridH5.create() 사용 시 사용자가 지정한 id 입니다.
+		function gridReadyHandler(id) {
+			// rMateGrid 관련 객체
+			gridApp = document.getElementById(id);	// 그리드를 포함하는 div 객체
+			gridRoot = gridApp.getRoot();	// 데이터와 그리드를 포함하는 객체
+
+			gridApp.setLayout(layoutStr);
+ 			gridApp.setData(gridData);
+
+ 			rMateGridH5.setAssetsPath("/epsisnew/resources/js/rMateGridH5/Assets/");
+
+ 		    // 사용자가 import를 완료하면 불려집니다.
+ 	        var importCompleteHandler = function() {
+ 	        }
+
+			var layoutCompleteHandler = function(event) {
+				dataGrid = gridRoot.getDataGrid();	// 그리드 객체
+				if("" == "001010" && "" != "eng"){
+				    dataGrid.addEventListener("change", selectionChangeHandler);
+				    gridRoot.addEventListener("importComplete", importCompleteHandler);
+				}
+			}
+			gridRoot.addEventListener("layoutComplete", layoutCompleteHandler);
+		}
+
+		function showLoadingBar() {
+		    dataGrid.setEnabled(false);
+		    gridRoot.addLoadingBar();
+		}
+
+		function hideLoadingBar() {
+		    dataGrid.setEnabled(true);
+		    gridRoot.removeLoadingBar();
+		}
+
+
+		function postObj(obj){
+		    try {
+
+		        // 타겟 document 객체
+		        var targetDocument = null;
+
+		        // 현제페이지기준 프레임 타겟       ITARGET
+		        if(obj["ITARGET"] != undefined){
+
+		            targetDocument = window.frames[obj["ITARGET"]].document;
+		        }
+
+		        // 탑페이지기준 프레임 타겟        TARGET
+		        else if(obj["TARGET"] != undefined){
+
+		            var target = obj["TARGET"].split(".");
+
+		            targetDocument = top;
+
+		            if(target.length>0){
+		                if(target[0] != ""){
+		                    for(var idx=0; idx<target.length; idx++){
+
+		                        // top 문자 처리
+		                        if(target[idx] == "top"){
+		                            targetDocument = targetDocument.top;
+		                        }
+
+		                        // opener 문자 처리
+		                        else if(target[idx] == "opener"){
+		                            targetDocument = targetDocument.opener;
+		                        }
+
+		                        // 프레임명 문자 처리
+		                        else{
+		                            targetDocument = targetDocument.frames[target[idx]];
+		                        }
+		                    }
+		                }
+		            }
+
+		        }else{
+		            targetDocument = document;
+		        }
+
+		        // 타겟 검사
+		        if(targetDocument == null) {
+		            alert("타겟지정이 잘못되었습니다. 다시지정하여주세요.");
+		            return false;
+		        }
+
+		        // 폼생성
+		        var fm = targetDocument.createElement("form");
+
+		        // 폼설정
+		        fm.method="post";
+		        fm.action=obj["URL"];
+
+		        if(obj["ITARGET"] != undefined) {
+		            fm.target=obj["ITARGET"];
+		        }
+		        if(obj["TOTARGET"] != undefined){
+		            fm.target=obj["TOTARGET"];
+		        }
+
+		        // 오브젝트변수를 form 에 적용
+		        for(i in obj){
+		            if(i != "TARGET" && i != "URL" && i != "TOTARGET" && i != "ITARGET"){
+
+		                if(typeof obj[i] == "object"){
+		                    var obj2 = obj[i];
+		                    if(obj2 == null){
+		                        var input=targetDocument.createElement("input");
+		                        input.setAttribute ("name", i);
+		                        input.setAttribute ("type", "hidden");
+		                        input.setAttribute ("value", obj[i]);
+		                        fm.appendChild(input);;
+		                    }else{
+		                        for(j in obj2){
+		                            if(typeof obj2[j] != "function"){
+		                                var input=targetDocument.createElement("input");
+		                                input.setAttribute ("name", i);
+
+		                                input.setAttribute ("type", "hidden");
+		                                input.setAttribute ("value", obj2[j]);
+		                                fm.appendChild(input);
+		                            }
+		                        }
+		                    }
+		                }else{
+		                    var input=targetDocument.createElement("input");
+		                    input.setAttribute ("name", i);
+		                    input.setAttribute ("type", "hidden");
+		                    input.setAttribute ("value", obj[i]);
+		                    fm.appendChild(input);
+		                }
+		            }
+		        }
+
+		        // 폼추가(타겟 문서에 폼을 추가한다.)
+		        targetDocument.body.appendChild(fm);
+
+		        // 타겟 문서 캐릭터셋 저장 (복구용)
+		        var documentCharset = targetDocument.charset;
+
+		        // 전송전 캐릭터셋 변경
+		        if(obj["CHARSET"] != undefined) {
+		            document.charset=obj["CHARSET"];
+		        }
+		        // 전송
+		        fm.submit();
+
+		        // 전송후 폼 삭제
+		        //removeElement(fm);
+
+		        // 캐릭터셋 복구
+		        if(obj["CHARSET"] != undefined) {
+		            targetDocument.charset=documentCharset;
+		        }
+
+		    } catch(e) {
+
+		        alert("postObj() - "+e.name+"("+e.number+") : "+ e.description);
+		    }
+		}
+
+	      // 그리드의 selctedIndex를 전달된 행으로 이동
+        function girdMoveSelctedIndex(idx) {
+            // addItemAt나 removeItemAt후에 바로 selctedIndex를 변경하면 무시되는 경우가 발생하여 setTimeout로 지연후 실행토록 함
+            setTimeout("gridSetSelectedIndex("+idx+")", 100);
+        }
+
+        function gridSetSelectedIndex(idx) {
+            // 현재 그리드의 verticalScrollPosition을 조사하여 스크롤을 일으킬지 조사하여 필요시 세팅
+            var verticalScrollPosition = dataGrid.getVerticalScrollPosition();
+            // 그리드의 행수를 가져옵니다 (이 값은 화면에 제대로 표시되지 않는 행을 포함하기 때문에 실제와 다른 값으로 보일 수 있으며, DataGrid의 variableRowHeight가 true일 경우에는 추정치를 의미합니다.
+            var rowCount = dataGrid.getRowCount();
+            if (rowCount > 0)
+                rowCount = rowCount - 1;
+            var halfRowCount = (rowCount / 2).toFixed();
+
+            // idx가 값이 없는 경우 collection에서 현재 데이터의 레코드수를 가져와 맨 마지막 행값을 계산.
+            if (idx == null || idx == undefined) {
+                if (!collection)
+                    collection = gridRoot.getCollection();
+                idx = collection.getLength() - 1;
+            }
+            dataGrid.setSelectedIndex(idx);
+            if (idx < verticalScrollPosition || idx > verticalScrollPosition + rowCount) {
+                if (idx - halfRowCount >= 0)    // 화면 중간에 위치하도록 계산
+                    dataGrid.setVerticalScrollPosition(idx - halfRowCount);
+                else
+                    dataGrid.setVerticalScrollPosition(0);
+            }
+        }
+
+        // 수정 작업 결과 가져오기 (그리드에서 작업된 입력,수정,삭제 내용을 가져옵니다)
+        // 데이터는 배열 형태로
+        //  idx: 행번호
+        //  job: 수행 작업 (I:입력, U:수정, D:삭제)
+        //  data: 행의 자료
+        // 를 가지고 있으며 삭제가 먼저 오도록 정렬되어 있습니다.
+        function getChangedData() {
+            var changedData = gridRoot.getChangedData();
+            if (changedData.length == 0)
+                if ( gridRoot.getRemoveAllData() ) {
+                    alert("전체 삭제");
+                } else
+                    alert("변경된 자료가 없습니다");
+            else {
+                for (var i = 0; i < changedData.length; i++)
+                    alert("index:"+changedData[i].idx+"\n"+"job:"+changedData[i].job+"\n"+"data:"+changedData[i].data);
+            }
+        }
+
+        // 수정 작업 결과 XML로 가져오기 (그리드에서 작업된 입력,수정,삭제 내용을 XML로 가져옵니다)
+        // 데이터는 XML 형태로
+        //  idx: 행번호
+        //  job: 수행 작업 (I:입력, U:수정, D:삭제)
+        //  data: 행의 자료
+        // node를 가지고 있으며 삭제가 먼저 오도록 정렬되어 있습니다.
+        function getChangedDataXML() {
+            var changedDataXML = gridRoot.getChangedDataXML();
+            if (changedDataXML == null)
+                if ( gridRoot.getRemoveAllData() ) {
+                    alert("전체 삭제");
+                } else
+                    alert("변경된 자료가 없습니다");
+            else
+                alert(changedDataXML);
+        }
+
+        // 전체 삭제
+        function removeAll() {
+            gridRoot.removeAll();
+        //  inputForm.itemXMLData.value = "";
+            inputForm.rowIndex.value = "0";
+        }
+
+        // 행 삭제
+        function removeItemAt() {
+            var selectedIndex = dataGrid.getSelectedIndex();
+            gridRoot.removeItemAt(selectedIndex);
+        }
+	</script>
+
+    <script>
+
+        // -----------------------차트 설정 시작-----------------------
+
+        // rMate 차트 생성 준비가 완료된 상태 시 호출할 함수를 지정합니다.
+        var chartVars = "rMateOnLoadCallFunction=chartReadyHandler";
+        // 차트 데이터
+        var chartData = [];
+        // 스트링 형식으로 레이아웃 정의.
+        var layoutStr = "";
+        var prevVal = "";
+
+        // rMateChart 를 생성합니다.
+        // 파라메터 (순서대로)
+        //  1. 차트의 id ( 임의로 지정하십시오. )
+        //  2. 차트가 위치할 div 의 id (즉, 차트의 부모 div 의 id 입니다.)
+        //  3. 차트 생성 시 필요한 환경 변수들의 묶음인 chartVars
+        //  4. 차트의 가로 사이즈 (생략 가능, 생략 시 100%)
+        //  5. 차트의 세로 사이즈 (생략 가능, 생략 시 100%)
+
+        // 차트의 속성인 rMateOnLoadCallFunction 으로 설정된 함수.
+        // rMate 차트 준비가 완료된 경우 이 함수가 호출됩니다.
+        // 이 함수를 통해 차트에 레이아웃과 데이터를 삽입합니다.
+        // 파라메터 : id - rMateChartH5.create() 사용 시 사용자가 지정한 id 입니다.
+        function chartReadyHandler(id) {
+            document.getElementById(id).setLayout(layoutStr);
+            document.getElementById(id).setData(chartData);
+        }
+        //
+        function lineChartLayoutMake(title,unit,value){
+        	layoutStr =
+                '<rMateChart  backgroundColor="#ffffff" borderStyle="none">'
+                        +'<Options>'
+                        +'<Caption text="'+title+'"/>'
+                        +'<SubCaption text="('+unit+')" textAlign="left" />'
+                        +'<SubCaption text="( ℃ )" fontFamily="맑은 고딕" textAlign="right"/>'
+                    +'</Options>'
+                    +'<NumberFormatter id="numFmt" precision="1"/>'
+                    +'<Line2DChart showDataTips="true" dataTipDisplayMode="axis" paddingTop="0" styleName="chartStyle" dataTipFormatter="{numFmt}">'
+                        +'<horizontalAxis>'
+                            +'<CategoryAxis categoryField="Date" labelJsFunction="labelFunc"/>'
+                        +'</horizontalAxis>'
+                        +'<verticalAxis>'
+                            +'<LinearAxis id="vAxis1" formatter="{numFmt}" minimum="45000"/>'
+                        +'</verticalAxis>'
+                        +'<series>'
+                            /*
+                            itemRenderer는 Tip이 보여지는 영역차트 부분에 ItemRenderer에서 제공하는 모양을 그려줍니다
+                            이 예제에서는 Diamond입니다
+                            사용할 수 있는 도형을 모두 표현한 예제는 Chart Samples 의 범례 예제를 참고하십시오.
+                            */
+                            +'<Line2DSeries id="series1" yField="Value" radius="0" displayName="부하('+value.split("/")[0]+')" itemRenderer="CircleItemRenderer">'
+                            +'<lineStroke>'
+                            +'<Stroke color="#D5D5D5" weight="3"/>'
+                            +'</lineStroke>'
+                            +'</Line2DSeries>'
+                            +'<Line2DSeries id="series2" yField="Value2" radius="0" displayName="부하('+value.split("/")[1]+')" itemRenderer="CircleItemRenderer">'
+                            +'<lineStroke>'
+                            +'<Stroke color="#0054FF" weight="3"/>'
+                            +'</lineStroke>'
+                            +'</Line2DSeries>'
+                            +'<Line2DSeries id="series3" yField="Value3" radius="0" form="segment" displayName="온도('+value.split("/")[2]+')" itemRenderer="CircleItemRenderer">'
+                            /* 디스플레이어(Displayer)차트로 Line2DSeries를 정의 하였습니다 */
+                                +'<verticalAxis>'
+                                    +'<LinearAxis id="vAxis2" maximum="45"/>'
+	                            +'</verticalAxis>'
+	                            +'<lineStroke>'
+	                            +'<Stroke color="#FF0000" weight="3"/>'
+	                            +'</lineStroke>'
+                            +'</Line2DSeries>'
+                        +'</series>'
+                        +'<verticalAxisRenderers>'
+                        +'    <Axis2DRenderer axis="{vAxis1}" showLine="false"/>'
+                        +'    <Axis2DRenderer axis="{vAxis2}" showLine="false"/>'
+                        +'</verticalAxisRenderers>'
+                        +'<annotationElements>'
+	                        +'<CrossRangeZoomer zoomType="vertical" fontSize="11" color="#FFFFFF" enableZooming="false" enableCrossHair="true" horizontalStrokeEnable="false">'
+	                        +'</CrossRangeZoomer>'
+	                    +'</annotationElements>'
+                    +'</Line2DChart>'
+                    +'<Box horizontalAlign="center" width="100%">'
+						+'<SubLegend useVisibleCheck="true">'
+							+'<CheckableLegendItem targetSeries="{series1}" fill="#D5D5D5" label="부하('+value.split("/")[0]+')"/>'
+							+'<CheckableLegendItem targetSeries="{series2}" fill="#0054FF" label="부하('+value.split("/")[1]+')"/>'
+							+'<CheckableLegendItem targetSeries="{series3}" fill="#FF0000" label="온도('+value.split("/")[2]+')"/>'
+						+'</SubLegend>'
+					+'</Box>'
+					+'<Style>'
+	                    +'.chartStyle{fontWeight:bold;color:#000000;}'
+	                +'</Style>'
+			 +'</rMateChart>';
+
+        }
+
+		function reChart1Make(){
+            setInterval(function(){chartMake()}, 300000);
+        }
+
+        // -----------------------차트 설정 끝 -----------------------
+        // ----------------------- 그리드 설정 시작 -------------------------------------
+
+	// rMate 그리드 생성 준비가 완료된 상태 시 호출할 함수를 지정합니다.
+		var jsVars = "rMateOnLoadCallFunction=gridReadyHandler";
+		var gridlayoutStr = "";
+		var count = 1000000;
+		var gridData = [];
+	    var gridApp, gridRoot, dataGrid,collection;
+
+        var selectionChangeHandler = function(event) {
+        }
+		// rMateDataGrid 를 생성합니다.
+		// 파라메터 (순서대로)
+		//  1. 그리드의 id ( 임의로 지정하십시오. )
+		//  2. 그리드가 위치할 div 의 id (즉, 그리드의 부모 div 의 id 입니다.)
+		//  3. 그리드 생성 시 필요한 환경 변수들의 묶음인 jsVars
+		//  4. 그리드의 가로 사이즈 (생략 가능, 생략 시 100%)
+		//  5. 그리드의 세로 사이즈 (생략 가능, 생략 시 100%)
+		//----------------------- 그리드 설정 끝 -----------------------
+		function gridLayoutMake(edit){
+			gridlayoutStr = '<rMateGrid>';
+            if($("#pageGrid").find(".section").css("display")!="none"){
+            	gridlayoutStr +='<NumberFormatter id="numfmt" useThousandsSeparator="true" rounding="nearest" precision="'+$("#selCount").val()+'"/>';
+            }else{
+            	gridlayoutStr +='<NumberFormatter id="numfmt" useThousandsSeparator="true"/>';
+            }
+            if(edit =="Y"){
+            	gridlayoutStr +='<DataGrid id="dg1"  horizontalScrollPolicy="auto" headerColors="[#eeeeee,#cccccc]" headerSeparatorColor="#999999" headerBorderBottomColor="#999999" headerBorderTopColor="#999999" headerHorizontalSeparatorColor="#999999" editable="true" textAlign="right" lockedColumnCount="1" >\
+	            		<groupedColumns>\
+							<DataGridColumn dataField="year"  headerText="연" width="70" textAlign="center"/>\
+							<DataGridColumn dataField="month"  headerText="월" width="40" textAlign="center"/>\
+							<DataGridColumn dataField="day"  headerText="일" width="40" textAlign="center"/>\
+							<DataGridColumn dataField="hour"  headerText="시" width="40" textAlign="center"/>\
+							<DataGridColumn dataField="min"  headerText="분" width="40" textAlign="center"/>\
+	                        <DataGridColumn dataField="c1" headerText="공급능력(MW)" width="170" formatter="{numfmt}"/>\
+	                        <DataGridColumn dataField="c2" headerText="현재부하(MW)" width="170" formatter="{numfmt}"/>\
+	                        <DataGridColumn dataField="c5" headerText="공급예비력(MW)" width="170" formatter="{numfmt}"/>\
+	                        <DataGridColumn dataField="c6" headerText="공급예비율(%)" width="170" formatter="{numfmt}"/>\
+	                        <DataGridColumn dataField="temperature" headerText="기온(°C)" width="170"/>\
+						</groupedColumns>\
+					</DataGrid>\
+				</rMateGrid>';
+            }else{
+            	gridlayoutStr +='<DataGrid id="dg1"  horizontalScrollPolicy="auto" headerColors="[#eeeeee,#cccccc]" headerSeparatorColor="#999999" headerBorderBottomColor="#999999" headerBorderTopColor="#999999" headerHorizontalSeparatorColor="#999999" editable="false" textAlign="right" lockedColumnCount="1" >\
+	            		<groupedColumns>\
+							<DataGridColumn dataField="year"  headerText="일시" width="170" textAlign="center"/>\
+	                        <DataGridColumn dataField="c1" headerText="공급능력(MW)" width="170" formatter="{numfmt}"/>\
+	                        <DataGridColumn dataField="c2" headerText="현재부하(MW)" width="170" formatter="{numfmt}"/>\
+	                        <DataGridColumn dataField="c5" headerText="공급예비력(MW)" width="170" formatter="{numfmt}"/>\
+	                        <DataGridColumn dataField="c6" headerText="공급예비율(%)" width="170" formatter="{numfmt}"/>\
+	                        <DataGridColumn dataField="temperature" headerText="기온(°C)" width="170"/>\
+						</groupedColumns>\
+					</DataGrid>\
+				</rMateGrid>';
+            }
+            //
+		}
+
+
+
+		function gridReadyHandler(id) {
+			// rMateGrid 관련 객체
+			gridApp = document.getElementById(id);  // 그리드를 포함하는 div 객체
+			gridRoot = gridApp.getRoot();   // 데이터와 그리드를 포함하는 객체
+
+			gridApp.setLayout(gridlayoutStr);
+			gridApp.setData(gridData);
+
+			rMateGridH5.setAssetsPath("/epsisnew/resources/js/rMateGridH5/Assets/");
+
+		    // 사용자가 import를 완료하면 불려집니다.
+		    var importCompleteHandler = function() {
+		    }
+
+		    var layoutCompleteHandler = function(event) {
+		        dataGrid = gridRoot.getDataGrid();  // 그리드 객체
+		    }
+		    gridRoot.addEventListener("layoutComplete", layoutCompleteHandler);
+		}
+        //
+        $(document).ready(function(){
+
+        	rMateGridH5.create("grid1", "gridHolder", jsVars, "100%", "100%");
+        	gridLayoutMake();
+        	chartMake();
+        	reChart1Make();
+        	dataSerchAjax();
+
+        });
+
+      //전력수급(실시간)
+		function chartMake(){
+		    //
+		    var beginDate = $("#selBeginDate").val().replace(/-/g, "");
+            var endDate = $("#selEndDate").val().replace(/-/g, "");
+            var legendVal = $("#selBeginDate").val()+"/"+$("#selEndDate").val()+"/"+$("#selEndDate").val();
+            //
+		    $.ajax({
+                url     : '/epsisnew/selectEkgeEpsMepRealChartAjax.ajax;jsessionid=41C32B27ABEC7C5F1CB86B6E4062EA79',
+                type    : 'POST',
+                data  : { beginDate:beginDate, endDate:endDate
+                },
+                success : function(data) {
+                    chartData = [];
+                    gridData = [];
+                    eval(data);
+                    lineChartLayoutMake("전력수급","MW",legendVal);
+                    rMateChartH5.create("chart1", "chartHolder", chartVars, "100%", "100%");
+                },
+                error : function(e) {
+                    console.log(e.responseText);
+                    alert('서버 에러!');
+                },
+                complete : function() {
+                    gridApp.setLayout(gridlayoutStr);
+                    gridApp.setData(gridData);
+                    dataGrid = gridRoot.getDataGrid();
+	            }
+            });
+		    //
+		}
+      	//
+      	function dataSerchAjax(){
+      		//
+		    var beginDate = $("#selBeginDate").val().replace(/-/g, "");
+            var endDate = $("#selEndDate").val().replace(/-/g, "");
+            var legendVal = $("#selBeginDate").val()+"/"+$("#selEndDate").val()+"/"+$("#selEndDate").val();
+            //
+		    $.ajax({
+                url     : '/epsisnew/selectEkgeEpsMepRealGridAjax.ajax;jsessionid=41C32B27ABEC7C5F1CB86B6E4062EA79',
+                type    : 'POST',
+                data  : { beginDate:beginDate, endDate:endDate, editYn:"N"
+                },
+                success : function(data) {
+                	$("#pageGrid").find(".adminsection").hide();
+                    $("#pageGrid").find(".section").show();
+                    gridData = [];
+                    eval(data);
+                    gridLayoutMake();
+                    gridApp.setLayout(gridlayoutStr);
+                    gridApp.setData(gridData);
+                },
+                error : function(e) {
+                    console.log(e.responseText);
+                    alert('서버 에러!');
+                }
+                //
+            });
+		    //
+		}
+		// 행 수정
+        function setItemAt() {
+            if (!inputForm.year.value)
+                alert("수정할 데이터를 필드에 입력해주시기 바랍니다.");
+            else {
+                var item = {
+                    "year": inputForm.year.value,
+                    "month": inputForm.month.value,
+                    "day": inputForm.day.value,
+                    "hour": inputForm.hour.value,
+                    "min": inputForm.min.value,
+                    "c1": inputForm.c1.value,
+                    "c2": inputForm.c2.value,
+                    "c5": inputForm.c5.value,
+                    "c6": inputForm.c6.value,
+                    "temperature": inputForm.temperature.value
+                };
+                gridRoot.setItemAt(item, inputForm.rowIndex.value);
+            }
+        }
+
+        // 행 추가
+        function addItemAt() {
+            var item = {};
+            gridRoot.addItemAt(item, 0);
+            girdMoveSelctedIndex(0);
+        }
+
+        //페이지전환 서버호출
+        function serverCallSelf(){
+            try {
+                var obj = new Object();
+                var changedData = gridRoot.getChangedData();
+                var cnt = 0;
+
+                if(changedData.length == 0){
+                    alert("변경된 자료가 없습니다");
+                    return;
+                }
+                obj["URL"]              = "/epsisnew"+"/updateEkgeEpsMepRealChart.do";
+                obj["ITARGET"]         = "I_TARGET";
+                obj["PROCTYPE"]         = "NEXT";
+                obj["nextMappingId"]   = "/selectEkgeEpsMepRealChart.do";
+                //
+                for (var i = 0; i < changedData.length; i++){
+                    //
+                    obj["job_"+i] = changedData[i].job;
+                    obj["year_"+i] = changedData[i].data.year;
+                    obj["month_"+i] = changedData[i].data.month;
+                    obj["day_"+i] = changedData[i].data.day;
+                    obj["hour_"+i] = changedData[i].data.hour;
+                    obj["min_"+i] = changedData[i].data.min;
+                    obj["c1_"+i] = changedData[i].data.c1;
+                    obj["c2_"+i] = changedData[i].data.c2;
+                    obj["c5_"+i] = changedData[i].data.c5;
+                    obj["c6_"+i] = changedData[i].data.c6;
+                    obj["temperature_"+i] = changedData[i].data.temperature;
+                    //
+                    cnt++;
+                }
+                obj["nmTable"] = "te_link_ep_supply";
+                obj["menuId"]  = "060101";
+                obj["jobcnt"] = cnt;
+                //
+                postObj(obj);
+                //
+            } catch (e) {
+                //
+                alert("serverCallSelf() - "+e.name+"("+e.number+") : "+ e.description);
+
+            }
+        }
+		//
+        function editMode(){
+            try {
+                //
+			    var beginDate = $("#selBeginDate").val().replace(/-/g, "");
+	            var endDate = $("#selEndDate").val().replace(/-/g, "");
+	            var legendVal = $("#selBeginDate").val()+"/"+$("#selEndDate").val()+"/"+$("#selEndDate").val();
+	            //
+			    $.ajax({
+	                url     : '/epsisnew/selectEkgeEpsMepRealGridAjax.ajax;jsessionid=41C32B27ABEC7C5F1CB86B6E4062EA79',
+	                type    : 'POST',
+	                data  : { beginDate:beginDate, endDate:endDate, editYn:"Y"
+	                },
+	                success : function(data) {
+	                	$("#pageGrid").find(".adminsection").show();
+	                    $("#pageGrid").find(".section").hide();
+	                    gridData = [];
+	                    eval(data);
+	                    gridLayoutMake("Y");
+	                    gridApp.setLayout(gridlayoutStr);
+	                    gridApp.setData(gridData);
+	                    dataGrid = gridRoot.getDataGrid();
+	                },
+	                error : function(e) {
+	                    console.log(e.responseText);
+	                    alert('서버 에러!');
+	                }
+	                //
+	            });
+                //
+            } catch (e) {
+                //
+                alert("editMode() - "+e.name+"("+e.number+") : "+ e.description);
+            }
+        }
+        //
+</script>
+</head>
+    <body>
+	<div title="스킵메뉴" class="skipNavi">
+        <a href="#cont">본문 내용 바로가기</a>
+        <a href="#headWrap">주 메뉴 바로가기</a>
+        <a href="#leftMenuWrap">서브 메뉴 바로가기</a>
+    </div>
+        <div class="allWrap">
+            
+            
+
+
+
+
+
+
+
+
+    <div class="headerWrap" id="headWrap"> <!-- 20-06-01 skipnavi를 위한 id 추가-->
+    	<div class="headerTopWrap">
+            <div class="headerLogoWrap">
+                <div class="epsis_logo">
+                    <a href="/epsisnew/selectMain.do?locale=" target="_self" ><img src="/epsisnew/resources/images/logo_n2.png" alt="EPSIS전력통계정보시스템" /></a>
+                </div>
+                <div class="goverment_logo">
+                    <a href="https://www.innovation.go.kr/ucms/main/main.do" target="_blank" title="보다나은 정부 새창으로 열림">
+                        <img src="/epsisnew/resources/images/government_logo.png" alt="보다나은 정부">
+                    </a>
+                </div>
+            </div>
+            <div class="topMenu">
+                <ul class="topmenuList">
+                	<li><a href="/epsisnew/selectKnreMain.do">신재생이용률</a></li>
+                    <li><a href="/epsisnew/">HOME</a></li>
+                    
+                    <li><a href="/epsisnew/selectEkccSiteMap.do?menuId=090202" target="_self">SITEMAP</a></li>
+                    <li id="eng"><a href="/epsisnew/selectMain.do?locale=eng" target="_self">ENGLISH</a></li>
+                    <li><a href="/epsisnew/selectEkifBoardList.do?menuId=090201&boardId=070000" target="_self">고객센터</a></li>
+                </ul>
+                <div class="headSearch">
+                    <form id="menuFormTop" name="menuFormTop" action="/epsisnew/selectEkccMenuSearchList.do" method="post">
+                        <input type="text" id="searchKeywordTop" name="searchKeyword" value="" onkeypress="if(event.keyCode==13)searchMenuTop();" placeholder="검색어를 입력하세요" title="검색"><button type="button" onclick="searchMenuTop()">검색</button>
+                        <input type="hidden" id="menuIdTop" name="menuId" value="090206">
+                    </form>
+                </div>
+            </div>
+        </div>
+        <header class="headerMenuWrap">
+            <ul class="headerMenu">
+                <li><a href="/epsisnew/selectEkesKepChart.do?menuId=010100&locale=" target="_self" id="010000">주요지표</a></li>
+                <li><a href="/epsisnew/selectEkpoBftChart.do?menuId=020100&locale=" target="_self" id="020000">발전설비</a></li>
+                <li><a href="/epsisnew/selectEkgeEpsMepRealChart.do?menuId=030300&locale=" target="_self" id="030000">전력수급</a></li>
+                <li><a href="/epsisnew/selectEkmaFucUpfChart.do?menuId=040100&locale=" target="_self" id="040000">전력거래</a></li>
+                <li><a href="/epsisnew/selectEkfaPtcChart.do?menuId=050100&locale=" target="_self" id="050000">전력설비</a></li>
+                <li><a href="/epsisnew/selectEkgeGepTotChart.do?menuId=060101&locale=" target="_self" id="060000">발전·판매</a></li>
+                <li><a href="/epsisnew/selectEkifBoardList.do?menuId=080100&boardId=010000" target="_self" id="080000">자료실</a></li>
+                <li><a href="/epsisnew/selectEkccIntro.do?menuId=090101" target="_self" id="090000">소개·안내</a></li>
+                <li class="energyBtn"><a href="/epsisnew/selectKnreMain.do">신재생이용률</a></li>
+            </ul>
+        </header>
+        <div class="headerGnbWrap">
+            <ul class="headerGnbMenu">
+                <li>
+                    <ul>
+                        <li><a href="/epsisnew/selectEkesKepChart.do?menuId=010100" target="_self" id="010100">전력지표</a></li>
+                        <li><a href="/epsisnew/selectEkesKeiChart.do?menuId=010200" target="_self" id="010200">경제지표</a></li>
+                        <li><a href="/epsisnew/selectEkesKnaChart.do?menuId=010300" target="_self" id="010300">국민계정</a></li>
+                        <li><a href="/epsisnew/selectEkesKedsChart.do?menuId=010401" target="_self" id="010400">에너지지표</a></li>
+                        <li><a href="/epsisnew/selectEkesKenFcpChart.do?menuId=010501" target="_self" id="010500">북한전력지표</a></li>
+                    </ul>
+                </li>
+                <li>
+                    <ul>
+                        <li><a href="/epsisnew/selectEkpoBftChart.do?menuId=020100" target="_self" id="020100">연료원별</a></li>
+                        <li><a href="/epsisnew/selectEkpoBgtChart.do?menuId=020200" target="_self" id="020200">발전형식별</a></li>
+                        <li><a href="/epsisnew/selectEkpoBcpChart.do?menuId=020300" target="_self" id="020300">회원사별</a></li>
+                        <li><a href="/epsisnew/selectEkpoBcrGrid.do?menuId=020901" target="_self" id="020900">발전기별</a></li>
+                        <li><a href="/epsisnew/selectEkfaCpgFcpChart.do?menuId=020500" target="_self" id="020500">상용자가설비</a></li>
+                        <li><a href="/epsisnew/selectEkfaFclDtlChart.do?menuId=020600" target="_self" id="020600">발전기 세부내역</a></li>
+                        <li><a href="/epsisnew/selectEkfaFclFesGrid.do?menuId=020702" target="_self" id="020700">연도별</a></li>
+                        
+                    </ul>
+                </li>
+                <li>
+                    <ul>
+                        <li><a href="/epsisnew/selectEkgeEpsMepRealChart.do?menuId=030300" target="_self" id="030300">실시간 전력수급</a></li>
+                        <li><a href="/epsisnew/selectEkgeEpsMepChart.do?menuId=030100" target="_self" id="030100">전력수급실적</a></li>
+                        <li><a href="/epsisnew/selectEkgeEpsAepChart.do?menuId=030200" target="_self" id="030200">최대/최소전력 월별평균</a></li>
+                        <li><a href="/epsisnew/selectEkgeEpsEstGrid.do?menuId=030400" target="_self" id="030400">추계정보</a></li>
+                    </ul>
+                </li>
+                <li>
+                    <ul>
+                        <li><a href="/epsisnew/selectEkmaFucUpfChart.do?menuId=040100" target="_self" id="040100">연료비용</a></li>
+                        <li><a href="/epsisnew/selectEkmaSmpSmpChart.do?menuId=040201" target="_self" id="040200">계통한계가격</a></li>
+                        <li><a href="/epsisnew/selectEkmaGcpBftChart.do?menuId=040301" target="_self" id="040300">시장참여설비용량<br/>(전력시장·PPA)</a></li>
+                        <li><a href="/epsisnew/selectEkmaBddBftChart.do?menuId=040401" target="_self" id="040400">전력입찰량</a></li>
+                        <li><a href="/epsisnew/selectEkmaPtdBftChart.do?menuId=040501" target="_self" id="040500">전력거래량<br/>(전력시장·PPA)</a></li>
+                        <li><a href="/epsisnew/selectEkmaStmBftChart.do?menuId=040601" target="_self" id="040600">전력거래금액<br/>(전력시장·PPA)</a></li>
+                        <li><a href="/epsisnew/selectEkmaUpsBftChart.do?menuId=040701" target="_self" id="040700">정산단가</a></li>
+                        <li><a href="/epsisnew/selectEkmaBgcGrid.do?menuId=040800" target="_self" id="040800">회원사현황</a></li>
+                        
+                    </ul>
+                </li>
+                <li>
+                    <ul>
+                        <li><a href="/epsisnew/selectEkfaPtcChart.do?menuId=050100" target="_self" id="050100">송전설비</a></li>
+                        <li><a href="/epsisnew/selectEkfaTstChart.do?menuId=050200" target="_self" id="050200">변전설비</a></li>
+                        <li><a href="/epsisnew/selectEkfaTsfChart.do?menuId=050300" target="_self" id="050300">지역별 변전설비</a></li>
+                        <li><a href="/epsisnew/selectEkfaDfsChart.do?menuId=050400" target="_self" id="050400">배전설비</a></li>
+                        <li><a href="/epsisnew/selectEkfaDfaChart.do?menuId=050500" target="_self" id="050500">지역별 배전설비</a></li>
+                        <li><a href="/epsisnew/selectEkfaCfcChart.do?menuId=050600" target="_self" id="050600">통신설비</a></li>
+                        <li><a href="/epsisnew/selectEkfaEpfChart.do?menuId=050700" target="_self" id="050700">유형별전기고장추이</a></li>
+                    </ul>
+                </li>
+                <li>
+                    <ul>
+                        <li><a href="/epsisnew/selectEkgeGepTotChart.do?menuId=060101" target="_self" id="060100">발전량</a></li>
+                        <li><a href="/epsisnew/selectEkgeFfuChart.do?menuId=060200" target="_self" id="060200">발전연료사용량추이</a></li>
+                        <li><a href="/epsisnew/selectEkgeTepChart.do?menuId=060300" target="_self" id="060300">화력발전소열효율</a></li>
+                        <li><a href="/epsisnew/selectEksaAscAscChart.do?menuId=060401" target="_self" id="060400">판매전력량</a></li>
+                        <li><a href="/epsisnew/selectEksaSccChart.do?menuId=060500" target="_self" id="060500">판매금액</a></li>
+                        <li><a href="/epsisnew/selectEksaScfChart.do?menuId=060600" target="_self" id="060600">판매단가</a></li>
+                        <li><a href="/epsisnew/selectEksaPlrChart.do?menuId=060700" target="_self" id="060700">전력손실량</a></li>
+                        <li><a href="/epsisnew/selectEksaCbcCbcChart.do?menuId=060801" target="_self" id="060800">고객호수</a></li>
+                    </ul>
+                </li>
+                <li>
+                    <ul>
+                        <li><a href="/epsisnew/selectEkifBoardList.do?menuId=080100&boardId=010000" target="_self" id="080100">전력시장</a></li>
+			            <li><a href="/epsisnew/selectEkifBoardList.do?menuId=080200&boardId=020000" target="_self" id="080200">전력계통</a></li>
+			            <li><a href="/epsisnew/selectEkifBoardList.do?menuId=080300&boardId=030000" target="_self" id="080300">전력수급</a></li>
+			            <li><a href="/epsisnew/selectEkifBoardList.do?menuId=080401&boardId=040100" target="_self" id="080400">국가승인통계</a></li>
+			            <li><a href="/epsisnew/selectEkifBoardList.do?menuId=080500&boardId=050000" target="_self" id="080500">기타</a></li>
+			            <li><a href="/epsisnew/selectEkifBoardList.do?menuId=080600&boardId=060000" target="_self" id="080600">관련법규</a></li>
+			            <li class="hasDep4"><a href="/epsisnew/selectEksaNeaChart.do?menuId=08070100" target="_self" id="080700">제공중단통계</a></li>
+                    </ul>
+                </li>
+                <li>
+                    <ul>
+                        <li><a href="/epsisnew/selectEkccIntro.do?menuId=090101" target="_self" id="090100">EPSIS소개</a></li>
+                        <li><a href="/epsisnew/selectEkifBoardList.do?menuId=090201&boardId=070000" target="_self" id="090200">고객센터</a></li>
+                	</ul>
+                </li>
+            </ul>
+        </div>
+    </div>
+            <div class="bodyWrap">
+                <div class="body">
+                    
+                    
+
+
+
+
+
+
+
+
+    
+    
+    
+    
+    
+    
+        <div class="leftMenuWrap" id="leftMenuWrap">
+            <p class="leftTitle">발전·판매</p>
+            <ul class="leftMenu">
+                <li class="hasSub">
+                    <a href="/epsisnew/selectEkgeGepTotChart.do?menuId=060101" target="_self" id="L060100">발전량</a>
+                    <ul>
+                        <li><a href="/epsisnew/selectEkgeGepTotChart.do?menuId=060101" target="_self" id="L060101">전원별</a></li>
+                        <li><a href="/epsisnew/selectEkgeGepGesGrid.do?menuId=060102" target="_self" id="L060102">에너지원별</a></li>
+                        <li><a href="/epsisnew/selectEkgeGepGscGrid.do?menuId=060103" target="_self" id="L060103">회사별</a></li>
+                        <li><a href="/epsisnew/selectEkgeGepGbaChart.do?menuId=060104" target="_self" id="L060104">지역별</a></li>
+                        <li><a href="/epsisnew/selectEkgeGepGbpGrid.do?menuId=060105" target="_self" id="L060105">발전기별</a></li>
+                        <li><a href="/epsisnew/selectEkfaCpgGamChart.do?menuId=060106" target="_self" id="L060106">상용자가발전량</a></li>
+                    </ul>
+                </li>
+                <li><a href="/epsisnew/selectEkgeFfuChart.do?menuId=060200" target="_self" id="L060200">발전연료사용량추이</a></li>
+                <li><a href="/epsisnew/selectEkgeTepChart.do?menuId=060300" target="_self" id="L060300">화력발전소열효율</a></li>
+                <li class="hasSub">
+                    <a href="/epsisnew/selectEksaAscAscChart.do?menuId=060401" target="_self" id="L060400">판매전력량</a>
+                    <ul>
+                        <li><a href="/epsisnew/selectEksaAscAscChart.do?menuId=060401" target="_self" id="L060401">계약종별</a></li>
+                        <li><a href="/epsisnew/selectEksaAscAsuChart.do?menuId=060402" target="_self" id="L060402">용도별</a></li>
+                        <li><a href="/epsisnew/selectEksaAscSmnChart.do?menuId=060407" target="_self" id="L060407">제조업종별</a></li>
+                        <li><a href="/epsisnew/selectEksaAscSmcChart.do?menuId=060403" target="_self" id="L060403">제조업종별(2019년이전)</a></li>
+                        <li><a href="/epsisnew/selectEksaAscSmoChart.do?menuId=060404" target="_self" id="L060404">제조업종별(1994년이전)</a></li>
+                        <li><a href="/epsisnew/selectEksaAscAsaChart.do?menuId=060405" target="_self" id="L060405">시도별 용도별</a></li>
+                        <li><a href="/epsisnew/selectEksaAscMasChart.do?menuId=060406" target="_self" id="L060406">월별</a></li>
+                    </ul>
+                </li>
+                <li><a href="/epsisnew/selectEksaSccChart.do?menuId=060500" target="_self" id="L060500">판매금액</a></li>
+                <li><a href="/epsisnew/selectEksaScfChart.do?menuId=060600" target="_self" id="L060600">판매단가</a></li>
+                <li><a href="/epsisnew/selectEksaPlrChart.do?menuId=060700" target="_self" id="L060700">전력손실량</a></li>
+                <li class="hasSub">
+                    <a href="/epsisnew/selectEksaCbcCbcChart.do?menuId=060801" target="_self" id="L060800">고객호수</a>
+                    <ul>
+                        <li><a href="/epsisnew/selectEksaCbcCbcChart.do?menuId=060801" target="_self" id="L060801">계약종별</a></li>
+                        <li><a href="/epsisnew/selectEksaCbcHbaChart.do?menuId=060802" target="_self" id="L060802">시도별</a></li>
+                    </ul>
+                </li>
+            </ul>
+        </div>
+    
+    
+    
+	
+
+
+
+
+
+                    
+                    <div class="cont" id="cont"><!-- 20-06-10 skipnavi를 위한 id 추가-->
+                        <p class="pageTitle">
+                            <span>실시간 전력수급</span>
+                            <!-- 2023-06-12 em태그 추가 -->
+                            
+                            <span class="localNavi"><a href="#" onclick="fn_goHome('H');">HOME</a> > <a href="#" onclick="fn_goHome('1');">발전 · 판매</a> > <a href="#" onclick="fn_goHome('2');">발전량</a> > <em>전원별</em></span>
+                        </p>
+                        <div class="page">
+                            <div class="laybox long" id="pageChart">
+                                <div class="full">
+                                    <div class="opBox">
+                                        <div class="section">
+                                        	<span>
+                                        		<label for="selEndDate">기준날짜</label>
+                                                <input type="text" id="selEndDate" class="datepicker" value="2026-12-17" readonly title="기준데이터 기간" onchange="chartMake()"/>
+												<label for="selBeginDate">비교날짜</label>
+                                                <input type="text" id="selBeginDate" class="datepicker" value="2026-12-16" readonly title="비교데이터 기간" onchange="chartMake()"/>
+											</span>
+                                            <span class="btnArea">
+                                                <button onclick="helpPopup();" style="display:none;">Help</button>
+                                                <button onclick="saveAsImage('chart1');">Image</button>
+                                            </span>
+                                        </div>
+                                    </div>
+                                    <div class="dataBox" id="chartHolder" >
+                                        <!--그래프, 데이타 영역 입니다. -->
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="laybox long" id="pageGrid">
+                                <div class="full">
+                                	<div class="opBox">
+						                
+						                <div class="section">
+						                	
+						                    <span class="btnArea">
+						                        <!-- <button onclick="dataSerchAjax()">조회</button> -->
+						                        <button onclick="excelExport()">EXCEL</button>
+						                        <button onclick="csvExport()">CSV</button>
+						                        <button onclick="helpPopup();" style="display:none;">Help</button>
+						                        
+						                    </span>
+						                    <form id="inputForm" name="inputForm">
+						                    <div style="display:none;">
+						                         <input type="radio" name="export_type" value="xlsx" checked="checked" title="xlsx"/>xlsx <!--20-06-02 title 추가-->
+						                    </div>
+						                    </form>
+						                </div>
+						            </div>
+						            <div class="dataBox" id="gridHolder" >
+						                <!--그래프, 데이타 영역 입니다. -->
+						            </div>
+						            <iframe width="0" height="0" id="I_TARGET" name="I_TARGET" style="border:none;" title="관리자권한으로 자료 수정(관리자만 사용 가능)"></iframe><!--20-06-04 title 추가-->
+						        </div>
+                            </div>
+                            <div class="info">
+                                <p>작성주기 : (년) 전년통계치를 매년 7월경 갱신<br>※ 출처 : <a href="https://www.kepco.co.kr/home/customer/library/electricity-statistics/kepco-stats/boardList.do" target="_blank">한국전력통계 책자(Ⅰ.발전부문)<img src="/epsisnew/resources/images/hyperlink_icon.png" alt="외부링크" class="hyplink"/></a><br>※ 연간통계 확정치 공표(6월) 전까지는 한국전력공사의 <A href="https://www.kepco.co.kr/home/customer/library/electricity-statistics/monthly-stats/boardList.do" target="_blank">전력통계속보<img src="/epsisnew/resources/images/hyperlink_icon.png" alt="외부링크" class="hyplink"/></A>의 연간 잠정치 참조 바람</p>
+                            </div>
+                            <!-- 데이터 테스트 영역 end -->
+                        </div>
+                    </div>
+                    
+                </div>
+            </div>
+            
+            
+
+
+
+
+
+
+
+
+
+     <script>
+        //PC -> mobile
+        function changeMobile(){
+            $.ajax({
+                url     : '/epsisnew/changePc.ajax;jsessionid=41C32B27ABEC7C5F1CB86B6E4062EA79',
+                type    : 'POST',
+                data  : {
+                },
+                success : function(data) {
+                    eval(data);
+                },
+                error : function(e) {
+                    console.log(e.responseText);
+                    alert('서버 에러!');
+                }
+            });
+        }
+    </script>
+
+	<div class="footerWrap">
+	    <div class="footer">
+	        <div class="address">
+	            <div>
+	                <ul>
+	                    
+                        <li><a href="https://www.kpx.or.kr/menu.es?mid=a10522000000">개인정보처리방침</a></li>
+	                    <li><a href="javascript:emailRulePopup();">이메일 수집거부</a></li>
+	                </ul>
+	                <span>Today <em>7,406</em> | Total <em>25,181,149</em></span>
+	            </div>
+	            <p>전라남도 나주시 빛가람로 625 전력거래소 Tel.061-330-8715 Email. kpxstat@kpx.or.kr</p>
+	            <p>Copyright(C) 2020 Korea Power Exchange.All Right Reserved.</p>
+	        </div>
+	        <div class="site">
+	            <select id="siteOpen1" onchange="siteOpen('siteOpen1')" title="전력산업기관"> <!--20-06-01 title 추가-->
+	                <option value="">전력산업기관</option>
+	                <option value="https://www.korec.go.kr">전기위원회</option>
+	                <option value="https://www.kpx.or.kr">전력거래소</option>
+	                <option value="https://www.kepco.co.kr">한국전력공사</option>
+	                <option value="https://www.etep.or.kr">전력기금사업단</option>
+	                <option value="https://www.koenergy.kr">한국남동발전</option>
+	                <option value="https://www.komipo.co.kr">한국중부발전</option>
+	                <option value="https://www.iwest.co.kr/sites/iwest/index.do">한국서부발전</option>
+	                <option value="https://www.kospo.co.kr">한국남부발전</option>
+	                <option value="https://www.ewp.co.kr">한국동서발전</option>
+	                <option value="https://www.khnp.co.kr">한수원(주)</option>
+	                <option value="https://www.kwater.or.kr">한국수자원공사</option>
+	                <option value="https://www.kdhc.co.kr">한국지역난방공사</option>
+	                <option value="https://www.keri.re.kr">한국전기연구원</option>
+	                <option value="https://www.kea.kr">대한전기협회</option>
+	                <option value="https://www.kiee.or.kr">대한전기학회</option>
+	            </select>
+	            <select id="siteOpen2" onchange="siteOpen('siteOpen2')" title="공공기관"><!--20-06-01 title 추가-->
+	                <option value="">공공기관</option>
+	                <option value="https://www.molit.go.kr">국토교통부</option>
+	                <option value="https://www.mof.go.kr">해양수산부</option>
+	                <option value="https://www.police.go.kr">경찰청</option>
+	                <option value="https://www.ftc.go.kr">공정거래위원회</option>
+	                <option value="https://www.moe.go.kr">교육부</option>
+	                <option value="https://www.mpva.go.kr">국가보훈부</option>
+	                <option value="https://www.acrc.go.kr">국민권익위원회</option>
+	                <option value="https://www.mnd.go.kr">국방부</option>
+	                <option value="https://www.nts.go.kr">국세청</option>
+	                <option value="https://www.nis.go.kr">국가정보원</option>
+	                <option value="https://www.assembly.go.kr">국회</option>
+	                <option value="https://www.fss.or.kr">금융감독원</option>
+	                <option value="https://www.moef.go.kr/">기획재정부</option>
+	                <option value="https://www.moel.go.kr">고용노동부</option>
+	                <option value="https://www.mafra.go.kr">농림축산식품부</option>
+	                <option value="https://www.scourt.go.kr">법원</option>
+	                <option value="https://www.mcst.go.kr">문화체육관광부</option>
+	                <option value="https://www.moj.go.kr">법무부</option>
+	                <option value="https://www.moleg.go.kr">법제처</option>
+	                <option value="https://www.mma.go.kr">병무청</option>
+	                <option value="https://www.motie.go.kr">산업통상부</option>
+	                <option value="https://www.mofat.go.kr">외교부</option>
+	                <option value="https://www.kcc.go.kr">방송미디어통신위원회</option>
+	                <option value="https://www.mcee.go.kr">기후에너지환경부</option>
+	                <option value="https://www.president.go.kr">대통령실</option>
+	                <option value="https://www.juso.go.kr">도로명주소안내</option>
+	            </select>
+	        </div>
+	    </div>
+	</div>
+
+
+        </div>
+    </body>
+</html>
