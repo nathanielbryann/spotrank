@@ -1,0 +1,26 @@
+0	./202611/t20261117_1965883.html	12.Industrial Production Operation in October 2026
+1	./202610/t20261020_1965665.html	29.Industrial Production Operation in September 2026
+2	./202609/t20260917_1965348.html	45.Industrial Production Operation in August 2026
+3	./202608/t20260818_1965071.html	60.Industrial Production Operation in July 2026
+5	./202607/t20260717_1964159.html	77.Industrial Production Operation in June 2026
+6	./202606/t20260617_1963964.html	95.Industrial Production Operation in May 2026
+7	./202605/t20260519_1963760.html	110.Industrial Production Operation in April 2026
+8	./202604/t20260417_1963356.html	127.Industrial Production Operation in March 2026
+9	./202603/t20260317_1962800.html	143.Industrial Production Operation from January to February 2026
+11	./202601/t20260120_1962350.html	166.Industrial Production Operation in December 2025
+12	./202512/t20251218_1962111.html	194.Industrial Production Operation in November 2025
+13	./202511/t20251117_1961875.html	209.Industrial Production Operation in October 2025
+15	./202510/t20251022_1961661.html	230.Industrial Production Operation in September 2025
+16	./202509/t20250916_1961290.html	242.Industrial Production Operation in August 2025
+17	./202508/t20250821_1960853.html	258.Industrial Production Operation in July 2025
+18	./202507/t20250728_1960508.html	275.Industrial Production Operation in June 2025
+19	./202506/t20250620_1960222.html	296.Industrial Production Operation in May 2025
+20	./202505/t20250526_1959952.html	309.Industrial Production Operation in April 2025
+21	./202504/t20250425_1959455.html	324.Industrial Production Operation in March 2025
+22	./202503/t20250324_1959133.html	344.Industrial Production Operation from January to February 2025
+24	./202501/t20250124_1958448.html	372.Industrial Production Operation in December 2024
+26	./202412/t20241223_1957828.html	398.Industrial Production Operation in November 2024
+27	./202411/t20241127_1957585.html	413.Industrial Production Operation in October 2024
+29	./202410/t20241025_1957152.html	439.Industrial Production Operation in September 2024
+29	./202409/t20240924_1956647.html	450.Industrial Production Operation in August 2024
+31	./202408/t20240822_1956037.html	470.Industrial Production Operation in July 2024
