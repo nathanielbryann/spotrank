@@ -10,9 +10,9 @@ Sources (all official, free, no key):
   - CN: LNG: the JODI Gas World Database (jodidata.org, IMPLNG in thousand tonnes; China's own figures come from
     customs, reported to JODI; JODI marks them as not assessed). About three months later than customs.
     Total gas imports (pipeline and LNG): General Administration of Customs, English site, table (6) China's Major
-    Imports by Quantity and Value, the line "Natural gases" (10,000 tonnes), month column; and for history the NBS
-    English "Energy Production in <month>" releases, which quote the month's natural gas imports; customs wins where
-    both exist (it is read after). Shown for the months JODI hasn't reached.
+    Imports by Quantity and Value, the line "Natural gases" (10,000 tonnes), month column, for the months JODI
+    hasn't reached. The customs site lists only the latest month's tables, so this series builds up from December
+    2026 on (NBS's energy releases stopped quoting gas imports in 2025).
   - JP stocks: METI (Agency for Natural Resources and Energy), 発電用LNGの在庫状況 (weekly, the large power
     companies' end-of-week LNG stocks, 10,000 tonnes); the PDF shows the last few months, so the series builds up.
 
@@ -236,54 +236,6 @@ def fetch_cn_customs():
     return out
 
 
-def fetch_cn_nbs(first=FIRST):
-    """Natural gas imports (pipeline and LNG), monthly, from NBS's English "Energy Production in <month>" releases:
-    the sentence on gas imports in the month's paragraph (before "From January to ...")."""
-    sys.path.insert(0, HERE)
-    lst = "https://www.stats.gov.cn/english/PressRelease/"
-    out, seen = {}, set()
-    for i in range(0, 150):
-        u = lst + ("index.html" if i == 0 else f"index_{i}.html")
-        try:
-            t = get(u, ref=lst, timeout=60, tries=3).decode("utf-8", "replace")
-        except Exception as e:  # noqa
-            note(f"CN NBS list {i}: {type(e).__name__}")
-            break
-        found = re.findall(r'href="([^"]+)"[^>]*>([^<]*Energy Production[^<]*)<', t)
-        if found:
-            note(f"CN NBS list {i}: {[n for _, n in found]}")
-        for h, title in found:
-            mm = re.search(r"in\s+([A-Za-z]+)\s+(\d{4})", title)
-            if not mm or mm.group(1)[:3].lower() not in MON:
-                continue
-            k = ym(int(mm.group(2)), MON[mm.group(1)[:3].lower()])
-            if k in seen or k < first:
-                continue
-            seen.add(k)
-            try:
-                body = get(h if h.startswith("http") else lst + h.lstrip("./"), ref=lst, timeout=60, tries=3).decode("utf-8", "replace")
-            except Exception:  # noqa
-                continue
-            x = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", body.replace("&nbsp;", " ")))
-            # the month's sentence comes first, the January-to-date one after it
-            g = re.search(r"(?:import[^.]{0,60}?natural gas|natural gas import)[^.]{0,80}?(\d+(?:\.\d+)?)\s*(million|10,000|thousand)\s*(?:tons|tonnes)", x, re.I)
-            if g:
-                v = float(g.group(1)) * {"million": 1000, "10,000": 10, "thousand": 1}[g.group(2).lower()]
-                if v < 25000:   # a month, not January to date
-                    out[k] = [round(v, 1)]
-            else:
-                j = x.lower().find("of natural gas")
-                j = x.lower().find("import", x.lower().find("production of natural gas"))
-                note(f"CN NBS {k}: no import sentence; {x[max(0, j - 80):j + 220] if j >= 0 else x[:200]}")
-            time.sleep(0.4)
-        dates = re.findall(r'href="\./(20\d{2})(\d{2})/t', t)
-        if dates and max(f"{a}-{b}" for a, b in dates) < first:   # the whole page is older (a page can carry an older link)
-            break
-        time.sleep(0.6)
-    note(f"CN (NBS, all gas): {len(out)} months ({min(out) if out else '-'} to {max(out) if out else '-'})")
-    return out
-
-
 # ---------------------------------------------------------------- Japan, METI weekly stocks
 def fetch_stocks():
     t = pdf_text(get(META["stocks"]["url"], ref="https://www.enecho.meti.go.jp/"))
@@ -311,6 +263,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--full", action="store_true")
     ap.add_argument("--out", default=OUT)
+    ap.add_argument("--print", action="store_true", help="also print the file (for the source check's script mode)")
     a = ap.parse_args()
     try:
         with open(a.out, encoding="utf-8") as f:
@@ -320,8 +273,7 @@ def main():
     ds.setdefault("months", {})
     ds.setdefault("stocks", {})
     for k, fn in (("JP", lambda: fetch_jp(ds["months"].get("JP", {}), a.full)), ("KR", lambda: fetch_kr(ds["months"].get("KR", {}), a.full)),
-                  ("CN", fetch_cn_jodi), ("CN_gas", lambda: fetch_cn_nbs(shift(last_month(), -15 if a.full or not ds["months"].get("CN_gas") else -3))),
-                  ("CN_gas", fetch_cn_customs)):
+                  ("CN", fetch_cn_jodi), ("CN_gas", fetch_cn_customs)):
         try:
             got = fn()
             ds["months"].setdefault(k, {}).update(got)
@@ -343,6 +295,8 @@ def main():
         if v:
             ks = sorted(v)
             note(f"{k}: {len(ks)} months, {ks[0]} to {ks[-1]}; last {ks[-1]} {v[ks[-1]]}")
+    if a.print:
+        print("JSON>" + json.dumps(ds, ensure_ascii=False, separators=(",", ":")))
 
 
 if __name__ == "__main__":
