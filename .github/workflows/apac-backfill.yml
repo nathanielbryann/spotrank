@@ -5,7 +5,7 @@ name: APAC price history
 #   from=2022-01-01        first day (required)
 #   markets=JEPX,NEM,WEM,NZEM,NEMS   (optional; default all; markets=none skips prices)
 #   gen=2022-01-01         generation history too (optional), for gen_areas=NZ,SG,NEM (default all)
-#   monthly=JP,NZ,NEM,WA   monthly gas and coal generation further back (optional), from monthly_from=2016-01
+#   monthly=JP,NZ,NEM,WA,KR,IN,CN   monthly generation further back (optional), from monthly_from=2016-01
 on:
   push:
     branches: [main, apac]
@@ -29,6 +29,7 @@ jobs:
       - uses: actions/setup-python@v5
         with: {python-version: "3.12"}
       - run: pip install openpyxl playwright
+      - run: command -v pdftotext >/dev/null || (sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils)
       - name: Fetch the history
         env:
           PYTHONUNBUFFERED: "1"

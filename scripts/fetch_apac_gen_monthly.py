@@ -8,7 +8,7 @@ Asia-Pacific Generation tab.
 Writes site/data/apac_gen_monthly.json:
     {"areas": {key: {"name", "gas", "source", "url", "note", "months": {"YYYY-MM": [gas MWh, coal MWh, all MWh]},
                      optional "fuels": [names], "mix": {"YYYY-MM": [MWh per fuel]}}}}
-Areas with "mix" (South Korea, India) have no daily data: the Generation tab draws their whole mix by month.
+Areas with "mix" (South Korea, India, China) have no daily data: the Generation tab draws their whole mix by month.
 "all" is every source's generation, the denominator of the shares. Months already stored stay unless fetched again.
 
 Sources:
@@ -23,6 +23,16 @@ Sources:
     by fuel, at the busbar (net of the plants' own use), plus plants on power purchase agreements outside the market
     (PPA, mostly small solar). Coal = 유연탄 + 무연탄 + 석탄가스화 (IGCC); Other RES = 연료전지 + 해양 + 폐기물;
     Other non-RES = 기타. Not included: plants that sell straight to KEPCO outside both, and captive plants.
+  - IN: two CEA reports joined. Coal, lignite, gas, oil, nuclear and (large) hydro: the daily generation report's
+    subreport 17 (Category Wise- Fuel Wise Generation, npp.gov.in) of the month's last day, column "During the current
+    month, Actual (MU)" (= GWh); plants of 25 MW and more that CEA monitors, captive plants not included, Bhutan's
+    imports left out. Wind, solar, biomass, bagasse, small hydro and other renewables: CEA's Monthly Renewable Energy
+    Generation report (cea.nic.in reports dashboard), the all-India table; a month without its own report takes the
+    "same month last year" column of the next year's. A month is stored only when both are in. From April 2018.
+  - CN: NBS, "Industrial Production Operation in <month>" (English press releases, stats.gov.cn), the table Output of
+    Major Industrial Products: thermal, hydro, nuclear, wind and solar power of industrial enterprises above the
+    designated size, in 100 million kWh. Thermal is not split into coal and gas, so China has no Gas vs coal chart;
+    distributed solar is mostly missing. January and February come as one figure, split here by days.
   - WA: AEMO WA's facility-scada files (30-minute MWh by facility, the format before the October 2023 reform), fuel
     from fetch_apac_gen.WA_FUEL; rooftop solar from the yearly distributed-pv file where there is one.
 Areas with a daily history stop the month before it starts, so the page can join the two.
@@ -67,6 +77,23 @@ META = {
                    "(PPA, mostly small solar, not split by fuel). Fuel cells, waste and ocean are under Other RES, as Korea counts them "
                    "as new and renewable energy; IGCC is under coal. Plants selling straight to KEPCO and captive plants are not in it. "
                    "KPX publishes each month about six weeks after it ends."},
+    "IN": {"name": "India", "gas": "Gas",
+           "source": "CEA: daily generation report, subreport 17 (fuel-wise, month to date)",
+           "url": "https://npp.gov.in/publishedReports",
+           "source2": "CEA: Monthly Renewable Energy Generation report",
+           "url2": "https://cea.nic.in/reports/dashboardView?headingId=107&subHeadingId=1003&subSubHeadingId=10068&lang=en",
+           "note": "Coal, lignite, gas, oil, nuclear and hydro are the plants of 25 MW and more that CEA monitors (captive plants are "
+                   "not in it); wind, solar, biomass, bagasse, small hydro and other renewables come from CEA's monthly "
+                   "renewable report. Imports from Bhutan are left out. Gas includes naphtha; oil is diesel. CEA publishes "
+                   "the renewable report about six weeks after the month, so the latest months come later."},
+    "CN": {"name": "China", "gas": "Gas",
+           "source": "National Bureau of Statistics, Industrial Production Operation (monthly press release, output of major industrial products)",
+           "url": "https://www.stats.gov.cn/english/PressRelease/",
+           "note": "Generation of industrial enterprises above the designated size, so most distributed (rooftop) solar is "
+                   "missing. Thermal is coal and gas together (and a little biomass and waste): the statistics don't split it. "
+                   "January and February are published as one figure; they are split here by the number of days.",
+           "gc_note": "China's monthly statistics give thermal power as one figure (mostly coal, with gas, biomass and waste), "
+                      "so gas and coal can't be shown apart."},
     "WA": {"name": "Western Australia", "gas": "Gas",
            "source": "AEMO WA: facility output (facility-scada, before the October 2023 reform) by fuel from a hand-made facility table",
            "url": "https://data.wa.aemo.com.au/public/public-data/datafiles/facility-scada/", "note": ""},
@@ -524,6 +551,255 @@ def fetch_kr(first, last):
     return {"KR": months}, {"KR": (KR_FUELS, mix)}
 
 
+# ---------------------------------------------------------------- India (CEA)
+IN_FUELS = ["Coal", "Lignite", "Gas", "Oil", "Nuclear", "Hydro", "Small hydro", "Wind", "Solar", "Biomass", "Bagasse", "Other RE"]
+IN_FIRST = "2018-04"
+CEA_RE_LIST = META["IN"]["url2"]
+IN_RE = ["Wind", "Solar", "Biomass", "Bagasse", "Small hydro", "Other RE"]
+
+
+def http_get(url, ref=None, timeout=120, tries=3):
+    for i in range(tries):
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": G.UA, "Referer": ref or url, "Accept": "*/*"})
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                return r.read()
+        except urllib.error.HTTPError as e:
+            if e.code in (403, 404):
+                raise
+            if i == tries - 1:
+                raise
+        except Exception:  # noqa
+            if i == tries - 1:
+                raise
+        time.sleep(4 * (i + 1))
+
+
+def pdf_text(b):
+    import subprocess
+    import tempfile
+    with tempfile.NamedTemporaryFile(suffix=".pdf") as f:
+        f.write(b)
+        f.flush()
+        return subprocess.run(["pdftotext", "-layout", f.name, "-"], capture_output=True, text=True, timeout=120).stdout
+
+
+def _floats(line):
+    return [float(x.replace(",", "")) for x in re.findall(r"-?\d[\d,]*\.\d+", line)]
+
+
+def parse_cea_re(text):
+    """The all-India table of CEA's monthly renewable report -> {source: (this month GWh, same month a year earlier GWh)}
+    for the six sources other than large hydro, or None. Two layouts: the summary table (2020 on) and the source-wise
+    page (2016-2019), each checked against its total."""
+    lines = text.splitlines()
+    starts = [i for i, l in enumerate(lines) if "Summary of All India Total Renewable Energy" in l]
+    for s0 in reversed(starts):
+        rows, has_lh = [], False
+        for l in lines[s0 + 1:s0 + 90]:
+            if re.search(r"Large", l):
+                has_lh = True
+            v = _floats(l)
+            if len(v) >= 5:
+                rows.append(v[-6:])
+            if len(rows) >= (9 if has_lh else 7):
+                break
+        order = ["Wind", "Solar", "Biomass", "Bagasse", "Small hydro"] + (["LH"] if has_lh else []) + ["Other RE"]
+        if len(rows) < len(order) + 1:
+            continue
+        d = {k: (r[0], r[1]) for k, r in zip(order, rows)}
+        tots = [r[0] for r in rows[len(order):]]
+        s6 = sum(d[k][0] for k in IN_RE)
+        lh = d["LH"][0] if has_lh else 0
+        if any(abs(s6 - t) <= max(2, 0.002 * t) or abs(s6 + lh - t) <= max(2, 0.002 * t) for t in tots):
+            return {k: d[k] for k in IN_RE}
+    for l in lines:
+        if "All India Total" in l:
+            v = _floats(l)
+            if len(v) >= 14:
+                v = v[-14:]
+                d = {k: (v[2 * i], v[2 * i + 1]) for i, k in enumerate(IN_RE)}
+                if abs(sum(x[0] for x in d.values()) - v[12]) <= 2:
+                    return d
+    return None
+
+
+DGR_ROWS = ["COAL", "LIGNITE", "NATURAL GAS", "DIESEL", "HIGH SPEED DIESEL", "NAPTHA", "MULTI FUEL", "NUCLEAR", "HYDRO", "BHUTAN IMP."]
+
+
+def parse_dgr17(text):
+    """Subreport 17 -> {row: this month's actual GWh to date}."""
+    out = {}
+    for l in text.splitlines():
+        m = re.match(r"\s*(" + "|".join(re.escape(r) for r in sorted(DGR_ROWS, key=len, reverse=True)) + r")\s+(.*)$", l)
+        if not m:
+            continue
+        v = [float(x.replace(",", "")) for x in re.findall(r"-?\d[\d,]*\.\d+", m.group(2))]
+        if len(v) == 7:
+            out[m.group(1)] = v[4]
+    return out if "COAL" in out and "HYDRO" in out else None
+
+
+def dgr_month(y, m):
+    """The month's conventional generation from the report of its last day (or one of the two days before)."""
+    last = (date(y + (m == 12), m % 12 + 1, 1) - timedelta(days=1)).day
+    for d in (last, last - 1, last - 2):
+        u = f"https://npp.gov.in/public-reports/cea/daily/dgr/{d:02d}-{m:02d}-{y}/dgr17-{y}-{m:02d}-{d:02d}.pdf"
+        try:
+            got = parse_dgr17(pdf_text(http_get(u, ref="https://npp.gov.in/publishedReports")))
+        except Exception:  # noqa
+            got = None
+        if got:
+            return got, d, last
+    return None, None, last
+
+
+def cea_re_reports():
+    """{YYYY-MM: report token} of the monthly renewable reports listed on CEA's reports dashboard."""
+    t = http_get(CEA_RE_LIST, ref="https://cea.nic.in/").decode("utf-8", "replace")
+    out = {}
+    for k, row in re.findall(r'<tr class="report-item"[^>]*data-date="(\d{4}-\d{2})"[^>]*>(.*?)</tr>', t, re.S):
+        name = re.findall(r'report-name-cell">(.*?)</td>', row, re.S)
+        name = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", name[0])).strip() if name else ""
+        tok = re.findall(r"download-pdf/en/([0-9a-f-]{36})", row)
+        if tok and name in ("Monthly Renewable Energy Generation", "Monthly Report of Renewable Generation"):
+            out.setdefault(k, tok[0])
+    return out
+
+
+def fetch_in(first, last, have=()):
+    """India by month: CEA's renewable report and the month-end daily report, months not stored yet."""
+    reps = cea_re_reports()
+    note(f"IN: {len(reps)} monthly renewable reports listed ({min(reps) if reps else '-'} to {max(reps) if reps else '-'})")
+    re_cache = {}
+
+    def re_of(k):
+        if k not in re_cache:
+            try:
+                re_cache[k] = parse_cea_re(pdf_text(http_get("https://cea.nic.in/api/dashboardReports/download-pdf/en/" + reps[k], ref=CEA_RE_LIST)))
+            except Exception as e:  # noqa
+                note(f"IN: renewable report {k} failed: {type(e).__name__}: {str(e)[:100]}")
+                re_cache[k] = None
+            if re_cache[k] is None:
+                note(f"IN: renewable report {k} not read")
+        return re_cache[k]
+    mix, months, n = {}, {}, 0
+    for y_, m_ in month_iter(max(first, IN_FIRST), last):
+        k = ym(y_, m_)
+        if k in have:
+            continue
+        y, m = int(k[:4]), int(k[5:])
+        nxt = ym(y + 1, m)
+        if k in reps and re_of(k):
+            ren = {s_: v[0] for s_, v in re_of(k).items()}
+        elif nxt in reps and re_of(nxt):
+            ren = {s_: v[1] for s_, v in re_of(nxt).items()}
+        else:
+            continue
+        conv, day, lastd = dgr_month(y, m)
+        if not conv:
+            note(f"IN: {k} daily report not found")
+            continue
+        if day != lastd:
+            note(f"IN: {k} from the report of day {day} (of {lastd})")
+        g = lambda *ks: sum(conv.get(x, 0.0) for x in ks)   # noqa: E731
+        row = [g("COAL"), g("LIGNITE"), g("NATURAL GAS", "NAPTHA"), g("DIESEL", "HIGH SPEED DIESEL", "MULTI FUEL"), g("NUCLEAR"), g("HYDRO"),
+               ren["Small hydro"], ren["Wind"], ren["Solar"], ren["Biomass"], ren["Bagasse"], ren["Other RE"]]
+        row = [round(x * 1000, 1) for x in row]   # GWh (MU) -> MWh
+        mix[k] = row
+        months[k] = [row[2], round(row[0] + row[1], 1), round(sum(row), 1)]
+        n += 1
+        time.sleep(0.5)
+    note(f"IN: {n} new months")
+    return {"IN": months}, {"IN": (IN_FUELS, mix)}
+
+
+# ---------------------------------------------------------------- China (NBS)
+CN_FUELS = ["Thermal (coal and gas)", "Hydro", "Nuclear", "Wind", "Solar", "Other"]
+NBS_LIST = "https://www.stats.gov.cn/english/PressRelease/"
+MONTHS_EN = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"]
+
+
+def nbs_releases(first, max_pages=150):
+    """[(YYYY-MM or 'YYYY-01+02', url)] of NBS's Industrial Production Operation releases, newest first, back to first."""
+    out, seen = [], set()
+    for i in range(max_pages):
+        u = NBS_LIST + ("index.html" if i == 0 else f"index_{i}.html")
+        try:
+            t = http_get(u, ref=NBS_LIST, timeout=60, tries=4).decode("utf-8", "replace")
+        except Exception as e:  # noqa
+            note(f"CN: list page {i} failed: {type(e).__name__}")
+            break
+        dates = re.findall(r"/t(20\d{2})(\d{2})\d{2}_", t)
+        for h, title in re.findall(r'href="([^"]+)"[^>]*>([^<]*Industrial Production[^<]*)<', t):
+            tl = re.sub(r"\s+", " ", title).lower()
+            y = re.findall(r"(20\d{2})", tl)
+            if not y:
+                continue
+            y = int(y[-1])
+            if ("january" in tl and "february" in tl) or "first two months" in tl:
+                k = f"{y}-01+02"
+            else:
+                ms = [j for j, n_ in enumerate(MONTHS_EN) if n_ in tl]
+                if len(ms) != 1:
+                    continue
+                k = ym(y, ms[0] + 1)
+            if k in seen:
+                continue
+            seen.add(k)
+            out.append((k, h if h.startswith("http") else NBS_LIST + h.lstrip("./")))
+        if dates and min(f"{a}-{b}" for a, b in dates) < first:
+            break
+        time.sleep(1)
+    return out
+
+
+def parse_nbs(html):
+    """Electricity rows of a release -> {fuel: GWh-equivalent in 100 million kWh} for the month (first column)."""
+    t = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", html.replace("&nbsp;", " ")))
+    pat = {"total": r"Electricity generation[^()]*\(100 million kilowatt-hours\)\s*(-?[\d.]+)",
+           "Thermal (coal and gas)": r"Thermal power\s*\(100 million kilowatt-hours\)\s*(-?[\d.]+)",
+           "Hydro": r"Hydro-?\s?power\s*\(100 million kilowatt-hours\)\s*(-?[\d.]+)",
+           "Nuclear": r"Nuclear[- ]?\s?power\s*\(100 million kilowatt-hours\)\s*(-?[\d.]+)",
+           "Wind": r"Wind[- ]?\s?power\s*\(100 million kilowatt-hours\)\s*(-?[\d.]+)",
+           "Solar": r"Solar[- ]?\s?power\s*\(100 million kilowatt-hours\)\s*(-?[\d.]+)"}
+    out = {}
+    for k, p in pat.items():
+        m = re.search(p, t, re.I)
+        if m:
+            out[k] = float(m.group(1))
+    return out if all(k in out for k in ("Thermal (coal and gas)", "Hydro", "Wind", "Solar")) else None
+
+
+def fetch_cn(first, last, have=()):
+    rels = nbs_releases(first)
+    note(f"CN: {len(rels)} releases listed ({rels[-1][0] if rels else '-'} to {rels[0][0] if rels else '-'})")
+    mix, months = {}, {}
+    for k, url in rels:
+        ks = [k[:4] + "-01", k[:4] + "-02"] if k.endswith("+02") else [k]
+        if all(x in have for x in ks) or ks[-1] < first or ks[0] > last:
+            continue
+        try:
+            v = parse_nbs(http_get(url, ref=NBS_LIST, timeout=60, tries=4).decode("utf-8", "replace"))
+        except Exception as e:  # noqa
+            note(f"CN: {k} failed: {type(e).__name__}")
+            continue
+        if not v:
+            note(f"CN: {k} has no electricity rows")
+            continue
+        parts = sum(v.get(f, 0.0) for f in CN_FUELS[:-1])
+        other = max(0.0, v.get("total", parts) - parts)
+        row = [v.get(f, 0.0) for f in CN_FUELS[:-1]] + [other]
+        days = [(date(int(x[:4]) + (x[5:] == "12"), int(x[5:]) % 12 + 1, 1) - timedelta(days=1)).day for x in ks]
+        for x, dd in zip(ks, days):
+            r = [round(z * 1e5 * dd / sum(days), 1) for z in row]   # 100 million kWh -> MWh
+            mix[x] = r
+            months[x] = [0.0, 0.0, round(sum(r), 1)]
+        time.sleep(1)
+    note(f"CN: {len(mix)} new months")
+    return {"CN": months}, {"CN": (CN_FUELS, mix)}
+
+
 # ---------------------------------------------------------------- main
 def load(path=OUT):
     try:
@@ -540,6 +816,8 @@ def save(ds):
     ds["updated"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     for k, a in ds["areas"].items():
         a.update({kk: vv for kk, vv in META.get(k.split("-")[0] if k not in META else k, {}).items() if kk != "name"})
+        if "mix" in a and "fuels" not in a:
+            del a["mix"]
         a["name"] = META.get(k, {}).get("name", a.get("name", k))
         a["months"] = dict(sorted(a.get("months", {}).items()))
         if "mix" in a:
@@ -579,14 +857,22 @@ def main():
     today = datetime.now(timezone.utc).date()
     last_full = ym((today.replace(day=1) - timedelta(days=1)).year, (today.replace(day=1) - timedelta(days=1)).month)
     for area in [x.strip() for x in a.areas.split(",") if x.strip()]:
-        if area in ("KR",):
+        if area in ("KR", "IN", "CN"):
+            have = set(ds["areas"].get(area, {}).get("mix", {}))
+            if area == "IN":   # the latest months again too: CEA revises its renewable figures for a while
+                have -= {ym(*x) for x in month_iter(ym(today.year - (today.month <= 3), (today.month - 4) % 12 + 1), last_full)}
             try:
-                got, mixes = {"KR": fetch_kr}[area](a.frm or "2002-01", ym(today.year, today.month))
+                if area == "KR":
+                    got, mixes = fetch_kr(a.frm or "2002-01", ym(today.year, today.month))
+                else:
+                    got, mixes = {"IN": fetch_in, "CN": fetch_cn}[area](a.frm or {"IN": IN_FIRST, "CN": ym(today.year - 1, today.month)}[area], last_full, have)
             except Exception as e:  # noqa
                 note(f"{area} failed: {type(e).__name__}: {str(e)[:150]}")
                 continue
             for k, (fuels, mix) in mixes.items():
                 cur = ds["areas"].setdefault(k, {"months": {}})
+                if cur.get("fuels") and cur["fuels"] != fuels:
+                    cur["mix"] = {}
                 cur["fuels"] = fuels
                 cur.setdefault("mix", {}).update(mix)
         elif area == "JP":

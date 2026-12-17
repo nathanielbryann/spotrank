@@ -1,5 +1,5 @@
-from=2025-01-01
-to=2026-08-31
-markets=WESM
-gen=
-# run 21: Philippines WESM, any older files still on IEMOP
+from=2026-12-01
+markets=none
+monthly=IN,CN
+monthly_from=2018-01
+# 0741
