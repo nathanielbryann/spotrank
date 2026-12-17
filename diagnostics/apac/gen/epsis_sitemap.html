@@ -1,0 +1,1009 @@
+
+
+
+
+
+<!doctype html>
+<html lang="ko">
+<head>
+    
+
+
+
+
+
+
+
+
+
+	<meta http-equiv="Content-Type" content="text/html; charset=utf-8"/>
+
+
+	<meta http-equiv="X-UA-Compatible" content="IE=edge"/>
+	<meta name="viewport" content="width=device-width, user-scalable=yes">
+	<link rel="apple-touch-icon" type="image/x-icon" href="/favicon.png">
+	<link rel="shortcut icon" type="image/x-icon" href="/favicon-2.ico">
+	<link rel="icon" href="/favicon-2.ico">
+    <link rel="stylesheet" href="/epsisnew/resources/css/common.css" type="text/css">
+    
+    <link rel="stylesheet" href="/epsisnew/resources/css/jquery-ui.css" type="text/css">
+    <link rel="stylesheet" href="/epsisnew/resources/css/datapicker.css" type="text/css">
+    
+    <script src="/epsisnew/resources/js/jquery-2.1.3.min.js"></script>
+    <script src="/epsisnew/resources/js/jquery-ui.min.js"></script>
+    <script>
+	    $(function(){
+	        /*headerMenu*/
+	        var mPos = false;
+	        var mPos2 = false;
+
+            $("#"+"090202".substring(0,2)+"0000").addClass("nowOn");
+            $("#"+"090202".substring(0,4)+"00").addClass("on");
+            $("#"+"090202").addClass("on");
+            $("#"+"090202".substring(0,4)+"00").parent().parent().parent().addClass("nowOn");
+            $("#L"+"090202".substring(0,4)+"00").addClass("on");
+            $("#L"+"090202").addClass("on");
+
+
+            if( $("#L"+"090202").parent().parent().parent().attr("class") == "hasSub" ){
+                $("#L"+"090202").parent().parent().parent().addClass("nowOn");
+            }
+
+            //제공중단통계
+            if("090202".substring(0,4) == "0807"){
+                $("#L"+"090202".substring(0,4)+"00").parent().addClass("nowOn on");
+                $("#L"+"090202".substring(0,6)+"0000").parent().addClass("nowOn on");
+                $("#L"+"090202".substring(0,8)+"00").parent().addClass("nowOn on");
+                $("#L"+"090202").addClass("on");
+            }
+            /*headerMenu*/
+            var mPos = false;
+            $(".headerWrap").on("mouseover focusin",function(){mPos=true;})
+            $(".headerWrap").on("mouseout focusout",function(){mPos=false;})
+            $(".headerMenu li").not(".energyBtn").one("mouseover",function(){/*최초마우스 오버시 반응*/
+				var num = jQuery(this).index();
+				jQuery(".headerGnbMenu > li").removeClass("on")
+				jQuery(".headerMenu li").find("a").removeClass("on")
+				jQuery(".headerGnbWrap").show("blind",200)
+				jQuery(this).find("a").addClass("on")
+				jQuery(".headerGnbMenu > li").eq(num).addClass("on")
+			});
+            $(".headerMenu li").one("mouseover",function(){/*최초마우스 오버시 반응*/
+                var num = $(this).index();
+                $(".headerGnbMenu > li").removeClass("on")
+        		$(".headerMenu li").find("a").removeClass("on")
+        		$(".headerGnbWrap").show("blind",200)
+        		$(this).find("a").addClass("on")
+        		$(".headerGnbMenu > li").eq(num).addClass("on")
+            });
+            $(".headerWrap").on("mouseover focusin",function(){
+                if(mPos){
+                	$(".headerMenu li").not(".energyBtn").on({"mouseover focusin":function(){
+    					var num = jQuery(this).index();
+    					jQuery(".headerGnbMenu > li").removeClass("on")
+    					jQuery(".headerMenu li").find("a").removeClass("on")
+    					jQuery(".headerGnbWrap").show("blind",200)
+    					jQuery(this).find("a").addClass("on")
+    					jQuery(".headerGnbMenu > li").eq(num).addClass("on")
+    					}
+    				});
+                    $(".headerMenu li").on("mouseover focusin",function(){
+                        var num = $(this).index();
+
+                        $(".headerGnbMenu > li").removeClass("on")
+    					$(".headerMenu li").find("a").removeClass("on")
+    					$(".headerGnbWrap").show("blind",200)
+    					$(this).find("a").addClass("on")
+    					$(".headerGnbMenu > li").eq(num).addClass("on")
+                    });
+                    $(".headerGnbMenu > li").on("mouseover focusin",function(){
+                        var num = $(this).index()
+
+                        $(".headerGnbMenu > li").removeClass("on")
+						$(this).addClass("on")
+						$(".headerMenu a").removeClass("on")
+						$(".headerMenu a").eq(num).addClass("on")
+                    });
+                }else{
+                    $(".headerGnbWrap").hide("blind",200)
+                    $(".headerMenu a").removeClass("on");
+                }
+            });
+            $(".headerWrap").on("mouseleave",function(){
+                $(".headerGnbWrap").hide("blind",200)
+                $(".headerMenu a").removeClass("on");
+            });
+
+ 	        /*left Menu action*/
+	        $(".hasSub").each(function(){
+	            if($(this).find("ul > li > a").hasClass("on")){
+	                $(this).addClass("on")
+	                $(this).find("ul").css("display","block");
+	            }
+	        });
+
+            $(".hasDep4").each(function(){
+                $(".nowOn > ul").css("display","block");
+            });
+
+	        /*datepicker*/
+	        $(".datepicker").datepicker({
+	            showOn: "button",
+	            buttonImage: "/epsisnew/resources/images/calendar.gif",
+	            //buttonImageOnly: true,
+	            buttonText: "Select date",
+	            dayNamesMin: [ "일","월","화","수","목","금","토" ],
+	            monthNames: [ "1월","2월","3월","4월","5월","6월","7월","8월","9월","10월","11월","12월" ],
+	            dateFormat: "yy-mm-dd",
+	            changeYear: true,
+	            yearRange: "-20:+0"
+	          });
+	        $.datepicker._generateMonthYearHeader_original = $.datepicker._generateMonthYearHeader;
+
+	        $.datepicker._generateMonthYearHeader = function(inst, dm, dy, mnd, mxd, s, mn, mns) {
+	          var header = $($.datepicker._generateMonthYearHeader_original(inst, dm, dy, mnd, mxd, s, mn, mns)),
+	              years = header.find('.ui-datepicker-year');
+	          // reverse the years
+	          years.html(Array.prototype.reverse.apply(years.children()));
+	          // return our new html
+	          return $('<div />').append(header).html();
+	        }
+
+	        /*layout*/
+            if($(document).find(".laybox").size()){
+                $(".laybox > div").not(".flow").each(function(){
+                    if($(this).outerHeight() != "100"){
+                        if( $(this).find(".unit").size()){
+                            var head = $(this).find(".opBox").outerHeight();
+                            var hei = $(this).outerHeight();
+                            var val = hei - head - 30 //상수값 head 의 margin값 + 단위 표시 높이값
+                            $(this).find(".dataBox").css("height",val);
+                        }else{
+                            var head = $(this).find(".opBox").outerHeight();
+                            var hei = $(this).outerHeight();
+                            var val = hei - head - 10 //상수값 head 의 margin값
+                            $(this).find(".dataBox").css("height",val);
+                        }
+                    }
+
+                });
+                $(".laybox > div").not(".flow").each(function(){
+                    if($(this).outerWidth() != "69" &&  $(this).outerWidth() != "29" && $(this).outerWidth() != "100" && $(this).outerWidth() != "0"){
+	                    var wthis = $(this).outerWidth();
+	                    $(this).find(".dataBox").css("width",wthis);
+                    }
+                });
+            }
+	        //Title 변경
+	        var getNavi = $(".localNavi").text().split(">");
+	        var setNaviTmp=[];
+	        var finalTitle ="";
+
+	        for(var ii =0; ii < getNavi.length; ii++){
+	        	//
+	        	setNaviTmp[ii] = getNavi[getNavi.length-1-ii];
+	        	var arrStr = setNaviTmp[ii].trim();
+	        	//
+	        	if(ii == getNavi.length-1){
+	        		finalTitle = finalTitle+ arrStr;
+	        	}else{
+	        		finalTitle = finalTitle+ arrStr + " > ";
+	        	}
+	        }
+
+	        if(getNavi.length > 1){
+	        	document.title = finalTitle;
+	        }else{
+	        	document.title = "전력통계정보시스템 (EPSIS)";
+	        }
+
+	    });
+
+	    // 메뉴검색
+		function searchMenuTop() {
+			$("#searchKeywordTop").val($("#searchKeywordTop").val().trim());
+			if( $("#searchKeywordTop").val() == "") {
+				alert("검색어를 입력해주세요.");
+			}
+			else {
+				$("#menuFormTop").submit();
+			}
+		}
+
+	    function siteOpen(obj) {
+	    	if($("#"+obj+" option:selected").val() !=""){
+	        	window.open($("#"+obj+" option:selected").val(),"_blank");
+	    	}
+	    }
+
+		// 개인정보처리방침 Popup
+		function personalRulePopup(){
+			window.open("/epsisnew/personalRulePopup.do","personalRulePopup","width=662,height=865,top=50,left=100, scrollbars=yes, resizable=no, location=no, menubar=no, toolbar=no, status=no");
+		}
+
+		// 이메일무단수집거부 Popup
+		function emailRulePopup(){
+			window.open("/epsisnew/emailRulePopup.do","emailRulePopup","width=638,height=680,top=50,left=100, scrollbars=yes, resizable=no, location=no, menubar=no, toolbar=no, status=no");
+		}
+
+        function postObj(obj){
+            try {
+
+                // 타겟 document 객체
+                var targetDocument = document;
+                // 타겟 검사
+                if(targetDocument == null) {
+                    alert("Wrong target allocation. Please allocate the target again.");
+                    return false;
+                }
+
+                // 폼생성
+                var fm = targetDocument.createElement("form");
+
+                // 폼설정
+                fm.method="post";
+                fm.action=obj["URL"];
+
+                if(obj["ITARGET"] != undefined) {
+                    fm.target=obj["ITARGET"];
+                }
+                if(obj["TOTARGET"] != undefined){
+                    fm.target=obj["TOTARGET"];
+                }
+
+                // 오브젝트변수를 form 에 적용
+                for(i in obj){
+                    if(i != "TARGET" && i != "URL" && i != "TOTARGET" && i != "ITARGET"){
+
+                        if(typeof obj[i] == "object"){
+                            var obj2 = obj[i];
+                            if(obj2 == null){
+                                var input=targetDocument.createElement("input");
+                                input.setAttribute ("name", i);
+                                input.setAttribute ("type", "hidden");
+                                input.setAttribute ("value", obj[i]);
+                                fm.appendChild(input);;
+                            }else{
+                                for(j in obj2){
+                                    if(typeof obj2[j] != "function"){
+                                        var input=targetDocument.createElement("input");
+                                        input.setAttribute ("name", i);
+
+                                        input.setAttribute ("type", "hidden");
+                                        input.setAttribute ("value", obj2[j]);
+                                        fm.appendChild(input);
+                                    }
+                                }
+                            }
+                        }else{
+                            var input=targetDocument.createElement("input");
+                            input.setAttribute ("name", i);
+                            input.setAttribute ("type", "hidden");
+                            input.setAttribute ("value", obj[i]);
+                            fm.appendChild(input);
+                        }
+                    }
+                }
+
+                // 폼추가(타겟 문서에 폼을 추가한다.)
+                targetDocument.body.appendChild(fm);
+
+                // 타겟 문서 캐릭터셋 저장 (복구용)
+                var documentCharset = targetDocument.charset;
+
+                // 전송전 캐릭터셋 변경
+                if(obj["CHARSET"] != undefined) {
+                    document.charset=obj["CHARSET"];
+                }
+                // 전송
+                fm.submit();
+
+                // 전송후 폼 삭제
+                //removeElement(fm);
+
+                // 캐릭터셋 복구
+                if(obj["CHARSET"] != undefined) {
+                    targetDocument.charset=documentCharset;
+                }
+
+            } catch(e) {
+
+                alert("postObj() - "+e.name+"("+e.number+") : "+ e.description);
+            }
+        }
+
+        //팝업창 하루만 열기
+        function getCookie( name ) {
+            var nameOfCookie = name + "=";
+            var x = 0;
+            while ( x <= document.cookie.length )
+            {
+                var y = (x+nameOfCookie.length);
+                if ( document.cookie.substring( x, y ) == nameOfCookie ) {
+                    if ( (endOfCookie=document.cookie.indexOf( ";", y )) == -1 )
+                        endOfCookie = document.cookie.length;
+                    return unescape( document.cookie.substring( y, endOfCookie ) );
+                }
+                x = document.cookie.indexOf( " ", x ) + 1;
+                if ( x == 0 )
+                    break;
+            }
+            return "";
+         }
+
+     // 전력시장
+        function noAction(){
+        }
+
+        /*
+         * strTemp  : [필수] 크로스사이트 스크립팅을 검사할 문자열
+         * level    : [옵션] 검사레벨
+         *            0 (기본) -> XSS취약한 문자 제거
+         *            1 (선택) -> 단순한 <, > 치환
+         */
+        function XSS_Check(strTemp, level) {
+          if ( level == undefined || level == 0 ) {
+
+            strTemp = strTemp.replace(/\<|\>|\"|\'|\%|\;|\(|\)|\&|\+|\-/g,"");
+          }
+          else if (level != undefined && level == 1 ) {
+            strTemp = strTemp.replace(/\</g, "&lt;");
+            strTemp = strTemp.replace(/\>/g, "&gt;");
+            strTemp = strTemp.replace(/\(/g, "&#40;");
+            strTemp = strTemp.replace(/\)/g, "&#41;");
+          }
+          return strTemp;
+        }
+
+         function numbersonly(e, decimal) {
+             var key;
+             var keychar;
+
+             if (window.event) {
+              key = window.event.keyCode;
+             } else if (e) {
+              key = e.which;
+             } else {
+              return true;
+             }
+             keychar = String.fromCharCode(key);
+
+            if ((key == null) || (key == 0) || (key == 8) || (key == 9) || (key == 13) || (key == 27)) {
+                return true;
+            } else if ((("0123456789").indexOf(keychar) > -1)) {
+                return true;
+            } else if (decimal && (keychar == ".")) {
+                return true;
+            } else return false;
+         }
+
+         function bringToday(){
+           //팝업날짜제한(이벤트 끝나고 삭제하기)
+             var today = new Date();
+             var dd = today.getDate();
+             var mm = today.getMonth()+1;
+             var yyyy = today.getFullYear();
+
+             if(dd<10) {
+                 dd='0'+dd
+             }
+
+             if(mm<10) {
+                 mm='0'+mm
+             }
+
+             today = yyyy+''+mm+''+dd;
+
+             return today;
+         }
+
+         function bringTodayHour(){
+             //팝업날짜제한(이벤트 끝나고 삭제하기)
+             var today = new Date();
+             var h = today.getHours();
+             var dd = today.getDate();
+             var mm = today.getMonth()+1;
+             var yyyy = today.getFullYear();
+
+             if(h<10) {
+                 h='0'+h
+             }
+
+             if(dd<10) {
+                 dd='0'+dd
+             }
+
+             if(mm<10) {
+                 mm='0'+mm
+             }
+
+             today = yyyy+''+mm+''+dd+''+h;
+
+             return today;
+        }
+
+		function fn_goHome(depth){
+
+			if(depth == "H"){
+				location.href="/epsisnew/selectMain.do?locale=";
+			}else if(depth == "1"){
+				if("090202".substring(0,2) == "99" || "090202".substring(0,2) == "10" || "090202".substring(0,2) == "11"){
+					$("#L"+"090202".substring(0,2)+"0100")[0].click();
+				}else{
+					$("#"+"090202".substring(0,2)+"0000")[0].click();
+				}
+			}else if(depth == "2"){
+				$("#"+"090202".substring(0,4)+"00")[0].click();
+			}else if(depth == "3"){
+				$("#L"+"090202".substring(0,6)+"0000")[0].click();
+			}else if(depth == "4"){
+				$("#L"+"090202".substring(0,8)+"00")[0].click();
+			}
+
+		}
+
+    </script>
+    <title>전력통계정보시스템 (EPSIS)</title>
+
+    <script>
+    </script>
+</head>
+<body>
+	<div title="스킵메뉴" class="skipNavi">
+        <a href="#cont">본문 내용 바로가기</a>
+        <a href="#headWrap">주 메뉴 바로가기</a>
+        <a href="#leftMenuWrap">서브 메뉴 바로가기</a>
+    </div>
+    <div class="allWrap">
+        
+        
+
+
+
+
+
+
+
+
+    <div class="headerWrap" id="headWrap"> <!-- 20-06-01 skipnavi를 위한 id 추가-->
+    	<div class="headerTopWrap">
+            <div class="headerLogoWrap">
+                <div class="epsis_logo">
+                    <a href="/epsisnew/selectMain.do?locale=" target="_self" ><img src="/epsisnew/resources/images/logo_n2.png" alt="EPSIS전력통계정보시스템" /></a>
+                </div>
+                <div class="goverment_logo">
+                    <a href="https://www.innovation.go.kr/ucms/main/main.do" target="_blank" title="보다나은 정부 새창으로 열림">
+                        <img src="/epsisnew/resources/images/government_logo.png" alt="보다나은 정부">
+                    </a>
+                </div>
+            </div>
+            <div class="topMenu">
+                <ul class="topmenuList">
+                	<li><a href="/epsisnew/selectKnreMain.do">신재생이용률</a></li>
+                    <li><a href="/epsisnew/">HOME</a></li>
+                    
+                    <li><a href="/epsisnew/selectEkccSiteMap.do?menuId=090202" target="_self">SITEMAP</a></li>
+                    <li id="eng"><a href="/epsisnew/selectMain.do?locale=eng" target="_self">ENGLISH</a></li>
+                    <li><a href="/epsisnew/selectEkifBoardList.do?menuId=090201&boardId=070000" target="_self">고객센터</a></li>
+                </ul>
+                <div class="headSearch">
+                    <form id="menuFormTop" name="menuFormTop" action="/epsisnew/selectEkccMenuSearchList.do" method="post">
+                        <input type="text" id="searchKeywordTop" name="searchKeyword" value="" onkeypress="if(event.keyCode==13)searchMenuTop();" placeholder="검색어를 입력하세요" title="검색"><button type="button" onclick="searchMenuTop()">검색</button>
+                        <input type="hidden" id="menuIdTop" name="menuId" value="090206">
+                    </form>
+                </div>
+            </div>
+        </div>
+        <header class="headerMenuWrap">
+            <ul class="headerMenu">
+                <li><a href="/epsisnew/selectEkesKepChart.do?menuId=010100&locale=" target="_self" id="010000">주요지표</a></li>
+                <li><a href="/epsisnew/selectEkpoBftChart.do?menuId=020100&locale=" target="_self" id="020000">발전설비</a></li>
+                <li><a href="/epsisnew/selectEkgeEpsMepRealChart.do?menuId=030300&locale=" target="_self" id="030000">전력수급</a></li>
+                <li><a href="/epsisnew/selectEkmaFucUpfChart.do?menuId=040100&locale=" target="_self" id="040000">전력거래</a></li>
+                <li><a href="/epsisnew/selectEkfaPtcChart.do?menuId=050100&locale=" target="_self" id="050000">전력설비</a></li>
+                <li><a href="/epsisnew/selectEkgeGepTotChart.do?menuId=060101&locale=" target="_self" id="060000">발전·판매</a></li>
+                <li><a href="/epsisnew/selectEkifBoardList.do?menuId=080100&boardId=010000" target="_self" id="080000">자료실</a></li>
+                <li><a href="/epsisnew/selectEkccIntro.do?menuId=090101" target="_self" id="090000">소개·안내</a></li>
+                <li class="energyBtn"><a href="/epsisnew/selectKnreMain.do">신재생이용률</a></li>
+            </ul>
+        </header>
+        <div class="headerGnbWrap">
+            <ul class="headerGnbMenu">
+                <li>
+                    <ul>
+                        <li><a href="/epsisnew/selectEkesKepChart.do?menuId=010100" target="_self" id="010100">전력지표</a></li>
+                        <li><a href="/epsisnew/selectEkesKeiChart.do?menuId=010200" target="_self" id="010200">경제지표</a></li>
+                        <li><a href="/epsisnew/selectEkesKnaChart.do?menuId=010300" target="_self" id="010300">국민계정</a></li>
+                        <li><a href="/epsisnew/selectEkesKedsChart.do?menuId=010401" target="_self" id="010400">에너지지표</a></li>
+                        <li><a href="/epsisnew/selectEkesKenFcpChart.do?menuId=010501" target="_self" id="010500">북한전력지표</a></li>
+                    </ul>
+                </li>
+                <li>
+                    <ul>
+                        <li><a href="/epsisnew/selectEkpoBftChart.do?menuId=020100" target="_self" id="020100">연료원별</a></li>
+                        <li><a href="/epsisnew/selectEkpoBgtChart.do?menuId=020200" target="_self" id="020200">발전형식별</a></li>
+                        <li><a href="/epsisnew/selectEkpoBcpChart.do?menuId=020300" target="_self" id="020300">회원사별</a></li>
+                        <li><a href="/epsisnew/selectEkpoBcrGrid.do?menuId=020901" target="_self" id="020900">발전기별</a></li>
+                        <li><a href="/epsisnew/selectEkfaCpgFcpChart.do?menuId=020500" target="_self" id="020500">상용자가설비</a></li>
+                        <li><a href="/epsisnew/selectEkfaFclDtlChart.do?menuId=020600" target="_self" id="020600">발전기 세부내역</a></li>
+                        <li><a href="/epsisnew/selectEkfaFclFesGrid.do?menuId=020702" target="_self" id="020700">연도별</a></li>
+                        
+                    </ul>
+                </li>
+                <li>
+                    <ul>
+                        <li><a href="/epsisnew/selectEkgeEpsMepRealChart.do?menuId=030300" target="_self" id="030300">실시간 전력수급</a></li>
+                        <li><a href="/epsisnew/selectEkgeEpsMepChart.do?menuId=030100" target="_self" id="030100">전력수급실적</a></li>
+                        <li><a href="/epsisnew/selectEkgeEpsAepChart.do?menuId=030200" target="_self" id="030200">최대/최소전력 월별평균</a></li>
+                        <li><a href="/epsisnew/selectEkgeEpsEstGrid.do?menuId=030400" target="_self" id="030400">추계정보</a></li>
+                    </ul>
+                </li>
+                <li>
+                    <ul>
+                        <li><a href="/epsisnew/selectEkmaFucUpfChart.do?menuId=040100" target="_self" id="040100">연료비용</a></li>
+                        <li><a href="/epsisnew/selectEkmaSmpSmpChart.do?menuId=040201" target="_self" id="040200">계통한계가격</a></li>
+                        <li><a href="/epsisnew/selectEkmaGcpBftChart.do?menuId=040301" target="_self" id="040300">시장참여설비용량<br/>(전력시장·PPA)</a></li>
+                        <li><a href="/epsisnew/selectEkmaBddBftChart.do?menuId=040401" target="_self" id="040400">전력입찰량</a></li>
+                        <li><a href="/epsisnew/selectEkmaPtdBftChart.do?menuId=040501" target="_self" id="040500">전력거래량<br/>(전력시장·PPA)</a></li>
+                        <li><a href="/epsisnew/selectEkmaStmBftChart.do?menuId=040601" target="_self" id="040600">전력거래금액<br/>(전력시장·PPA)</a></li>
+                        <li><a href="/epsisnew/selectEkmaUpsBftChart.do?menuId=040701" target="_self" id="040700">정산단가</a></li>
+                        <li><a href="/epsisnew/selectEkmaBgcGrid.do?menuId=040800" target="_self" id="040800">회원사현황</a></li>
+                        
+                    </ul>
+                </li>
+                <li>
+                    <ul>
+                        <li><a href="/epsisnew/selectEkfaPtcChart.do?menuId=050100" target="_self" id="050100">송전설비</a></li>
+                        <li><a href="/epsisnew/selectEkfaTstChart.do?menuId=050200" target="_self" id="050200">변전설비</a></li>
+                        <li><a href="/epsisnew/selectEkfaTsfChart.do?menuId=050300" target="_self" id="050300">지역별 변전설비</a></li>
+                        <li><a href="/epsisnew/selectEkfaDfsChart.do?menuId=050400" target="_self" id="050400">배전설비</a></li>
+                        <li><a href="/epsisnew/selectEkfaDfaChart.do?menuId=050500" target="_self" id="050500">지역별 배전설비</a></li>
+                        <li><a href="/epsisnew/selectEkfaCfcChart.do?menuId=050600" target="_self" id="050600">통신설비</a></li>
+                        <li><a href="/epsisnew/selectEkfaEpfChart.do?menuId=050700" target="_self" id="050700">유형별전기고장추이</a></li>
+                    </ul>
+                </li>
+                <li>
+                    <ul>
+                        <li><a href="/epsisnew/selectEkgeGepTotChart.do?menuId=060101" target="_self" id="060100">발전량</a></li>
+                        <li><a href="/epsisnew/selectEkgeFfuChart.do?menuId=060200" target="_self" id="060200">발전연료사용량추이</a></li>
+                        <li><a href="/epsisnew/selectEkgeTepChart.do?menuId=060300" target="_self" id="060300">화력발전소열효율</a></li>
+                        <li><a href="/epsisnew/selectEksaAscAscChart.do?menuId=060401" target="_self" id="060400">판매전력량</a></li>
+                        <li><a href="/epsisnew/selectEksaSccChart.do?menuId=060500" target="_self" id="060500">판매금액</a></li>
+                        <li><a href="/epsisnew/selectEksaScfChart.do?menuId=060600" target="_self" id="060600">판매단가</a></li>
+                        <li><a href="/epsisnew/selectEksaPlrChart.do?menuId=060700" target="_self" id="060700">전력손실량</a></li>
+                        <li><a href="/epsisnew/selectEksaCbcCbcChart.do?menuId=060801" target="_self" id="060800">고객호수</a></li>
+                    </ul>
+                </li>
+                <li>
+                    <ul>
+                        <li><a href="/epsisnew/selectEkifBoardList.do?menuId=080100&boardId=010000" target="_self" id="080100">전력시장</a></li>
+			            <li><a href="/epsisnew/selectEkifBoardList.do?menuId=080200&boardId=020000" target="_self" id="080200">전력계통</a></li>
+			            <li><a href="/epsisnew/selectEkifBoardList.do?menuId=080300&boardId=030000" target="_self" id="080300">전력수급</a></li>
+			            <li><a href="/epsisnew/selectEkifBoardList.do?menuId=080401&boardId=040100" target="_self" id="080400">국가승인통계</a></li>
+			            <li><a href="/epsisnew/selectEkifBoardList.do?menuId=080500&boardId=050000" target="_self" id="080500">기타</a></li>
+			            <li><a href="/epsisnew/selectEkifBoardList.do?menuId=080600&boardId=060000" target="_self" id="080600">관련법규</a></li>
+			            <li class="hasDep4"><a href="/epsisnew/selectEksaNeaChart.do?menuId=08070100" target="_self" id="080700">제공중단통계</a></li>
+                    </ul>
+                </li>
+                <li>
+                    <ul>
+                        <li><a href="/epsisnew/selectEkccIntro.do?menuId=090101" target="_self" id="090100">EPSIS소개</a></li>
+                        <li><a href="/epsisnew/selectEkifBoardList.do?menuId=090201&boardId=070000" target="_self" id="090200">고객센터</a></li>
+                	</ul>
+                </li>
+            </ul>
+        </div>
+    </div>
+        <div class="bodyWrap">
+            <div class="body">
+                
+                
+
+
+
+
+
+
+
+
+    
+    
+    
+    
+    
+    
+    
+    
+        <div class="leftMenuWrap" id="leftMenuWrap">
+            <p class="leftTitle">소개·안내</p>
+            <ul class="leftMenu">
+                <li class="hasSub"><a href="/epsisnew/selectEkccIntro.do?menuId=090101" target="_self" id="L090100">EPSIS소개</a>
+                    <ul>
+		                <li><a href="/epsisnew/selectEkccIntro.do?menuId=090101" target="_self" id="L090101">전력통계정보시스템</a></li>
+		                <li><a href="/epsisnew/selectEkccFlow.do?menuId=090102" target="_self" id="L090102">정보수집흐름도</a></li>
+                    </ul>
+                </li>
+                <li class="hasSub"><a href="/epsisnew/selectEkifBoardList.do?menuId=090201&boardId=070000" target="_self" id="L090200">고객센터</a>
+                    <ul>
+                        <li><a href="/epsisnew/selectEkifBoardList.do?menuId=090201&boardId=070000" target="_self" id="L090201">공지사항</a></li>
+		                <li><a href="/epsisnew/selectEkccSiteMap.do?menuId=090202" target="_self" id="L090202">사이트맵</a></li>
+		                <li><a href="/epsisnew/selectEkccRecentDbList.do?menuId=090203" target="_self" id="L090203">최근DB현황</a></li>
+		                <li><a href="/epsisnew/selectEkccTermDictList.do?menuId=090204" target="_self" id="L090204">전력용어</a></li>
+		                <li><a href="/epsisnew/selectEkccFavoritePagesList.do?menuId=090205" target="_self" id="L090205">자주찾는 페이지</a></li>
+		                <li><a href="/epsisnew/selectEkccMenuSearchList.do?menuId=090206" target="_self" id="L090206">EPSIS 검색</a></li>
+                    </ul>
+                </li>
+            </ul>
+        </div>
+    
+	
+
+
+
+
+
+                
+				<div class="cont" id="cont"><!-- 20-06-10 skipnavi를 위한 id 추가-->
+					<p class="pageTitle">
+						<span>사이트맵</span>
+						<!-- 2023-06-12 em태그 추가 -->
+                        
+						<span class="localNavi"><a href="#" onclick="fn_goHome('H');">HOME</a> > <a href="#" onclick="fn_goHome('1');">소개·안내</a> > <a href="#" onclick="fn_goHome('2');">고객센터</a> > <em>사이트맵</em></span>
+					</p>
+					<div class="page">
+						<ul class="sitemap">
+							<li><span>주요지표</span>
+								<ul>
+								    <li>
+					                    <a href="/epsisnew/selectEkesKepChart.do?menuId=010100" target="_self">전력지표</a>
+					                </li>
+					                <li><a href="/epsisnew/selectEkesKeiChart.do?menuId=010200" target="_self">경제지표</a></li>
+					                <li><a href="/epsisnew/selectEkesKnaChart.do?menuId=010300" target="_self">국민계정</a></li>
+					                <li>
+					                	<a href="/epsisnew/selectEkesKedsChart.do?menuId=010401" target="_self">에너지지표</a>
+					                	<ul>
+                                            <li><a href="/epsisnew/selectEkesKedsChart.do?menuId=010401" target="_self">에너지밸런스(21년 이후)</a></li>
+                                            <li><a href="/epsisnew/selectEkesKedChart.do?menuId=010402" target="_self">에너지밸런스(22년 이전)</a></li>
+                                        </ul>
+					                </li>
+					                <li>
+                                        <a href="/epsisnew/selectEkesKenFcpChart.do?menuId=010501" target="_self">북한전력지표</a>
+                                        <ul>
+                                            <li><a href="/epsisnew/selectEkesKenFcpChart.do?menuId=010501" target="_self">발전설비용량</a></li>
+                                            <li><a href="/epsisnew/selectEkesKenGgnChart.do?menuId=010502" target="_self">발전량</a></li>
+                                        </ul>
+                                    </li>
+					            </ul>
+							</li>
+							<li><span>발전설비</span>
+								<ul>
+								    <li><a href="/epsisnew/selectEkpoBftChart.do?menuId=020100" target="_self">연료원별</a></li>
+                                    <li><a href="/epsisnew/selectEkpoBgtChart.do?menuId=020200" target="_self">발전형식별</a></li>
+                                    <li><a href="/epsisnew/selectEkpoBcpChart.do?menuId=020300" target="_self">회원사별</a></li>
+					                <li>
+					                    <a href="/epsisnew/selectEkpoBcrGrid.do?menuId=020901" target="_self">발전기별</a>
+					                    <ul>
+					                        <li><a href="/epsisnew/selectEkpoBcrGrid.do?menuId=020901" target="_self">발전기 현황</a></li>
+					                        <li><a href="/epsisnew/selectEkifBoardList.do?menuId=020902&boardId=080000" target="_self">발전기 변경 내역</a></li>
+					                    </ul>
+					                </li>
+					                <li><a href="/epsisnew/selectEkfaCpgFcpChart.do?menuId=020500" target="_self">상용자가설비</a></li>
+                                    <li><a href="/epsisnew/selectEkfaFclDtlChart.do?menuId=020600" target="_self">발전기 세부내역</a></li>
+					                <li>
+					                    <a href="/epsisnew/selectEkfaFclFesGrid.do?menuId=020702" target="_self">연도별</a>
+					                    <ul>
+					                        <li><a href="/epsisnew/selectEkfaFclFesGrid.do?menuId=020702" target="_self">에너지원별</a></li>
+					                        <li><a href="/epsisnew/selectEkfaFclFbfChart.do?menuId=020703" target="_self">연료별</a></li>
+					                        <li><a href="/epsisnew/selectEkfaFclFbaChart.do?menuId=020704" target="_self">지역별</a></li>
+					                    </ul>
+					                </li>
+					            </ul>
+							</li>
+							<li><span>전력수급</span>
+								<ul>
+									<li><a href="/epsisnew/selectEkgeEpsMepRealChart.do?menuId=030300" target="_self">실시간 전력수급</a></li>
+					                <li><a href="/epsisnew/selectEkgeEpsMepChart.do?menuId=030100" target="_self">전력수급실적</a></li>
+                                    <li><a href="/epsisnew/selectEkgeEpsAepChart.do?menuId=030200" target="_self">최대/최소전력 월별평균</a></li>
+                                    <li><a href="/epsisnew/selectEkgeEpsEstGrid.do?menuId=030400" target="_self">추계정보</a></li>
+					            </ul>
+							</li>
+							<li><span>전력시장</span>
+								<ul>
+								    <li><a href="/epsisnew/selectEkmaFucUpfChart.do?menuId=040100" target="_self">연료비용</a></li>
+					                <li>
+					                    <a href="/epsisnew/selectEkmaSmpSmpChart.do?menuId=040201" target="_self">계통한계가격</a>
+					                    <ul>
+					                        <li><a href="/epsisnew/selectEkmaSmpSmpChart.do?menuId=040201" target="_self">가중평균SMP</a></li>
+					                        <li><a href="/epsisnew/selectEkmaSmpShdChart.do?menuId=040202" target="_self">시간별SMP</a></li>
+					                        <li><a href="/epsisnew/selectEkmaSmpNsmChart.do?menuId=040203" target="_self">연료원별 SMP결정</a></li>
+					                    </ul>
+					                </li>
+					                <li>
+					                    <a href="/epsisnew/selectEkmaGcpBftChart.do?menuId=040301" target="_self">시장참여설비용량<br/>(전력시장·PPA)</a>
+					                    <ul>
+					                        <li><a href="/epsisnew/selectEkmaGcpBftChart.do?menuId=040301" target="_self">연료원별</a></li>
+					                        <li><a href="/epsisnew/selectEkmaGcpBgcChart.do?menuId=040302" target="_self">회원사별</a></li>
+					                    </ul>
+					                </li>
+					                <li>
+					                    <a href="/epsisnew/selectEkmaBddBftChart.do?menuId=040401" target="_self">전력입찰량</a>
+					                    <ul>
+					                        <li><a href="/epsisnew/selectEkmaBddBftChart.do?menuId=040401" target="_self">연료원별</a></li>
+					                        <li><a href="/epsisnew/selectEkmaBddBgcChart.do?menuId=040402" target="_self">회원사별</a></li>
+					                    </ul>
+					                </li>
+					                <li>
+					                    <a href="/epsisnew/selectEkmaPtdBftChart.do?menuId=040501" target="_self">전력거래량<br/>(전력시장·PPA)</a>
+					                    <ul>
+					                        <li><a href="/epsisnew/selectEkmaPtdBftChart.do?menuId=040501" target="_self">연료원별</a></li>
+					                        <li><a href="/epsisnew/selectEkmaPtdBgcChart.do?menuId=040502" target="_self">회원사별</a></li>
+					                    </ul>
+					                </li>
+					                <li>
+					                    <a href="/epsisnew/selectEkmaStmBftChart.do?menuId=040601" target="_self">전력거래금액<br/>(전력시장·PPA)</a>
+					                    <ul>
+					                        <li><a href="/epsisnew/selectEkmaStmBftChart.do?menuId=040601" target="_self">연료원별</a></li>
+					                        <li><a href="/epsisnew/selectEkmaStmBgcChart.do?menuId=040602" target="_self">회원사별</a></li>
+					                    </ul>
+					                </li>
+					                <li>
+					                    <a href="/epsisnew/selectEkmaUpsBftChart.do?menuId=040701" target="_self">정산단가</a>
+					                    <ul>
+					                        <li><a href="/epsisnew/selectEkmaUpsBftChart.do?menuId=040701" target="_self">연료원별</a></li>
+					                        <li><a href="/epsisnew/selectEkmaUpsBgcChart.do?menuId=040702" target="_self">회원사별</a></li>
+					                    </ul>
+					                </li>
+					                <li><a href="/epsisnew/selectEkmaBgcGrid.do?menuId=040800" target="_self">회원사현황</a></li>
+					            </ul>
+							</li>
+							<li><span>전력설비</span>
+								<ul>
+					                <li><a href="/epsisnew/selectEkfaPtcChart.do?menuId=050100" target="_self">송전설비</a></li>
+                                    <li><a href="/epsisnew/selectEkfaTstChart.do?menuId=050200" target="_self">변전설비</a></li>
+                                    <li><a href="/epsisnew/selectEkfaTsfChart.do?menuId=050300" target="_self">지역별 변전설비</a></li>
+                                    <li><a href="/epsisnew/selectEkfaDfsChart.do?menuId=050400" target="_self">배전설비</a></li>
+                                    <li><a href="/epsisnew/selectEkfaDfaChart.do?menuId=050500" target="_self">지역별 배전설비</a></li>
+					                <li><a href="/epsisnew/selectEkfaCfcChart.do?menuId=050600" target="_self">통신설비</a></li>
+					                <li><a href="/epsisnew/selectEkfaEpfChart.do?menuId=050700" target="_self">유형별 전기고장추이</a></li>
+					            </ul>
+							</li>
+							<li><span>발전·판매</span>
+                                <ul>
+                                    <li>
+					                    <a href="/epsisnew/selectEkgeGepTotChart.do?menuId=060101" target="_self">발전량</a>
+					                    <ul>
+					                        <li><a href="/epsisnew/selectEkgeGepTotChart.do?menuId=060101" target="_self">전원별</a></li>
+					                        <li><a href="/epsisnew/selectEkgeGepGesGrid.do?menuId=060102" target="_self">에너지원별</a></li>
+					                        <li><a href="/epsisnew/selectEkgeGepGscGrid.do?menuId=060103" target="_self">회사별</a></li>
+                                            <li><a href="/epsisnew/selectEkgeGepGbaChart.do?menuId=060104" target="_self">지역별</a></li>
+                                            <li><a href="/epsisnew/selectEkgeGepGbpGrid.do?menuId=060105" target="_self">발전기별</a></li>
+					                        <li><a href="/epsisnew/selectEkfaCpgGamChart.do?menuId=060106" target="_self">상용자가발전량</a></li>
+					                    </ul>
+					                </li>
+					                <li><a href="/epsisnew/selectEkgeFfuChart.do?menuId=060200" target="_self">발전연료사용량추이</a></li>
+					                <li><a href="/epsisnew/selectEkgeTepChart.do?menuId=060300" target="_self">화력발전소열효율</a></li>
+					                <li>
+					                    <a href="/epsisnew/selectEksaAscAscChart.do?menuId=060401" target="_self">판매전력량</a>
+					                    <ul>
+					                        <li><a href="/epsisnew/selectEksaAscAscChart.do?menuId=060401" target="_self">계약종별</a></li>
+					                        <li><a href="/epsisnew/selectEksaAscAsuChart.do?menuId=060402" target="_self">용도별</a></li>
+					                        <li><a href="/epsisnew/selectEksaAscSmnChart.do?menuId=060407" target="_self">제조업종별</a></li>
+					                        <li><a href="/epsisnew/selectEksaAscSmcChart.do?menuId=060403" target="_self">제조업종별(2019년이전)</a></li>
+					                        <li><a href="/epsisnew/selectEksaAscSmoChart.do?menuId=060404" target="_self">제조업종별(1994년이전)</a></li>
+					                        <li><a href="/epsisnew/selectEksaAscAsaChart.do?menuId=060405" target="_self">시도별 용도별</a></li>
+					                        <li><a href="/epsisnew/selectEksaAscMasChart.do?menuId=060406" target="_self">월별</a></li>
+					                    </ul>
+					                </li>
+					                <li><a href="/epsisnew/selectEksaSccChart.do?menuId=060500" target="_self">판매금액</a></li>
+					                <li><a href="/epsisnew/selectEksaScfChart.do?menuId=060600" target="_self">판매단가</a></li>
+					                <li><a href="/epsisnew/selectEksaPlrChart.do?menuId=060700" target="_self">전력손실량</a></li>
+					                <li>
+					                    <a href="/epsisnew/selectEksaCbcCbcChart.do?menuId=060801" target="_self">고객호수</a>
+					                    <ul>
+					                        <li><a href="/epsisnew/selectEksaCbcCbcChart.do?menuId=060801" target="_self">계약종별</a></li>
+					                        <li><a href="/epsisnew/selectEksaCbcHbaChart.do?menuId=060802" target="_self">시도별</a></li>
+					                    </ul>
+					                </li>
+                                </ul>
+                            </li>
+							<li><span>자료실</span>
+								<ul>
+									<li><a href="/epsisnew/selectEkifBoardList.do?menuId=080100&boardId=010000" target="_self">전력시장</a></li>
+					                <li><a href="/epsisnew/selectEkifBoardList.do?menuId=080200&boardId=020000" target="_self">전력계통</a></li>
+					                <li><a href="/epsisnew/selectEkifBoardList.do?menuId=080300&boardId=030000" target="_self">전력수급</a></li>
+					                <li><a href="/epsisnew/selectEkifBoardList.do?menuId=080401&boardId=040100" target="_self">국가승인통계</a>
+					                	<ul class="site_dep2 nomore">
+                                            <li><a href="/epsisnew/selectEkifBoardList.do?menuId=080401&boardId=040100" target="_self">전력시장통계</a></li>
+					                        <li><a href="/epsisnew/selectEkifBoardList.do?menuId=080402&boardId=040200" target="_self">발전설비현황</a></li>
+					                        <li><a href="/epsisnew/selectEkifBoardList.do?menuId=080403&boardId=040300" target="_self">상용자가발전업체조사</a></li>
+                                        </ul>
+					                </li>
+					                <li><a href="/epsisnew/selectEkifBoardList.do?menuId=080500&boardId=050000" target="_self">기타</a></li>
+					                <li><a href="/epsisnew/selectEkifBoardList.do?menuId=080600&boardId=060000" target="_self">관련법규</a></li>
+					                <li><a href="/epsisnew/selectEksaNeaChart.do?menuId=08070100" target="_self">제공중단통계</a>
+					                    <ul class="site_dep">
+					                        <li><a href="/epsisnew/selectEksaNeaChart.do?menuId=08070100" target="_self">가전기기보급률</a></li>
+					                        <li><a href="/epsisnew/selectEkfiFnrBsgGrid.do?menuId=0807020101" target="_self">한전자회사 재무</a>
+					                            <ul class="site_dep2">
+					                                <li><a href="/epsisnew/selectEkfiFnrBsgGrid.do?menuId=0807020101" target="_self">재무제표</a>
+					                                    <ul class="site_dep3">
+					                                        <li><a href="/epsisnew/selectEkfiFnrBsgGrid.do?menuId=0807020101" target="_self">재무상태표</a></li>
+					                                        <li><a href="/epsisnew/selectEkfiFnrSpgGrid.do?menuId=0807020102" target="_self">포괄손익계산서</a></li>
+					                                        <li><a href="/epsisnew/selectEkfiFnrScfGrid.do?menuId=0807020103" target="_self">현금흐름표</a></li>
+					                                    </ul>
+					                                </li>
+					                                <li><a href="/epsisnew/selectEkfiFrbBsgGrid.do?menuId=0807020201" target="_self">재무제표(1994년이전)</a>
+					                                    <ul class="site_dep3">
+					                                        <li><a href="/epsisnew/selectEkfiFrbBsgGrid.do?menuId=0807020201" target="_self">대차대조표</a></li>
+					                                        <li><a href="/epsisnew/selectEkfiFrbSpgGrid.do?menuId=0807020202" target="_self">손익계산서</a></li>
+					                                        <li><a href="/epsisnew/selectEkfiFrbBagGrid.do?menuId=0807020203" target="_self">경영분석지표</a></li>
+					                                    </ul>
+					                                </li>
+					                            </ul>
+					                        </li>
+					                        <li><a href="/epsisnew/selectEksaPfsChart.do?menuId=0807030000" target="_self">정전통계</a></li>
+					                        <li>
+					                            <a href="/epsisnew/selectEksaCscCscChart.do?menuId=0807040100" target="_self">고객종합</a>
+					                            <ul class="site_dep2">
+					                                <li><a href="/epsisnew/selectEksaCscCscChart.do?menuId=0807040100" target="_self">계약종별</a></li>
+					                                <li><a href="/epsisnew/selectEksaCscScpChart.do?menuId=0807040200" target="_self">계약동력별</a></li>
+					                            </ul>
+					                        </li>
+					                        <li><a href="/epsisnew/selectEkttGfcChart.do?menuId=0807050100" target="_self">기타통계</a>
+					                            <ul class="site_dep2">
+					                                <li><a href="/epsisnew/selectEkttGfcChart.do?menuId=0807050100" target="_self">(해외)발전설비</a></li>
+					                                <li><a href="/epsisnew/selectEkttAepAepChart.do?menuId=0807050201" target="_self">(해외)발전실적</a>
+					                                    <ul class="site_dep3">
+					                                        <li><a href="/epsisnew/selectEkttAepAepChart.do?menuId=0807050201" target="_self">발전량</a></li>
+					                                        <li><a href="/epsisnew/selectEkttAepPfcChart.do?menuId=0807050202" target="_self">설비이용률</a></li>
+					                                        <li><a href="/epsisnew/selectEkttAepLfcChart.do?menuId=0807050203" target="_self">부하율</a></li>
+					                                        <li><a href="/epsisnew/selectEkttAepRmcChart.do?menuId=0807050204" target="_self">공급예비율</a></li>
+					                                        <li><a href="/epsisnew/selectEkttAepTpgChart.do?menuId=0807050205" target="_self">화력발전소 열효율</a></li>
+					                                        <li><a href="/epsisnew/selectEkttAepLftChart.do?menuId=0807050206" target="_self">송배전손실률</a></li>
+					                                    </ul>
+					                                </li>
+					                                <li><a href="/epsisnew/selectEkttEpsEpsChart.do?menuId=0807050301" target="_self">(해외)판매</a>
+					                                    <ul class="site_dep3">
+					                                    	<li><a href="/epsisnew/selectEkttEpsEpsChart.do?menuId=0807050301" target="_self">판매전력량</a></li>
+					                                        <li><a href="/epsisnew/selectEkttEpsCbcChart.do?menuId=0807050302" target="_self">고객호수</a></li>
+					                                        <li><a href="/epsisnew/selectEkttEpsCccChart.do?menuId=0807050303" target="_self">1인당소비전력량</a></li>
+					                                    </ul>
+					                                </li>
+					                                <li><a href="/epsisnew/selectEkttEpcEpcChart.do?menuId=0807050401" target="_self">(해외)전기요금</a>
+					                                    <ul class="site_dep3">
+					                                    	<li><a href="/epsisnew/selectEkttEpcEpcChart.do?menuId=0807050401" target="_self">주택용</a></li>
+                                        					<li><a href="/epsisnew/selectEkttEpcEciChart.do?menuId=0807050402" target="_self">산업용</a></li>
+					                                    </ul>
+					                                </li>
+					                            </ul>
+					                        </li>
+					                    </ul>
+					                </li>
+								</ul>
+							</li>
+							<li><span>소개·안내</span>
+								<ul>
+									<li><a href="/epsisnew/selectEkccIntro.do?menuId=090101" target="_self">EPSIS소개</a>
+					                    <ul>
+					                        <li><a href="/epsisnew/selectEkccIntro.do?menuId=090101" target="_self">전력통계정보시스템</a></li>
+					                        <li><a href="/epsisnew/selectEkccFlow.do?menuId=090102" target="_self">정보수집흐름도</a></li>
+					                    </ul>
+					                </li>
+					                <li><a href="/epsisnew/selectEkifBoardList.do?menuId=090201&boardId=070000" target="_self">고객센터</a>
+					                    <ul>
+					                        <li><a href="/epsisnew/selectEkifBoardList.do?menuId=090201&boardId=070000" target="_self">공지사항</a></li>
+					                        <li><a href="/epsisnew/selectEkccSiteMap.do?menuId=090202" target="_self">사이트맵</a></li>
+					                        <li><a href="/epsisnew/selectEkccRecentDbList.do?menuId=090203" target="_self">최근DB현황</a></li>
+					                        <li><a href="/epsisnew/selectEkccTermDictList.do?menuId=090204" target="_self">전력용어</a></li>
+					                        <li><a href="/epsisnew/selectEkccFavoritePagesList.do?menuId=090205" target="_self">자주찾는 페이지</a></li>
+					                        <li><a href="/epsisnew/selectEkccMenuSearchList.do?menuId=090206" target="_self">EPSIS 검색</a></li>
+					                    </ul>
+					                </li>
+								</ul>
+							</li>
+						</ul>
+					</div>
+				</div>
+                
+            </div>
+        </div>
+        
+        
+
+
+
+
+
+
+
+
+
+     <script>
+        //PC -> mobile
+        function changeMobile(){
+            $.ajax({
+                url     : '/epsisnew/changePc.ajax;jsessionid=08FF4E596F4787CB009BD3FF8D42B0EF',
+                type    : 'POST',
+                data  : {
+                },
+                success : function(data) {
+                    eval(data);
+                },
+                error : function(e) {
+                    console.log(e.responseText);
+                    alert('서버 에러!');
+                }
+            });
+        }
+    </script>
+
+	<div class="footerWrap">
+	    <div class="footer">
+	        <div class="address">
+	            <div>
+	                <ul>
+	                    
+                        <li><a href="https://www.kpx.or.kr/menu.es?mid=a10522000000">개인정보처리방침</a></li>
+	                    <li><a href="javascript:emailRulePopup();">이메일 수집거부</a></li>
+	                </ul>
+	                <span>Today <em>7,428</em> | Total <em>25,181,171</em></span>
+	            </div>
+	            <p>전라남도 나주시 빛가람로 625 전력거래소 Tel.061-330-8715 Email. kpxstat@kpx.or.kr</p>
+	            <p>Copyright(C) 2020 Korea Power Exchange.All Right Reserved.</p>
+	        </div>
+	        <div class="site">
+	            <select id="siteOpen1" onchange="siteOpen('siteOpen1')" title="전력산업기관"> <!--20-06-01 title 추가-->
+	                <option value="">전력산업기관</option>
+	                <option value="https://www.korec.go.kr">전기위원회</option>
+	                <option value="https://www.kpx.or.kr">전력거래소</option>
+	                <option value="https://www.kepco.co.kr">한국전력공사</option>
+	                <option value="https://www.etep.or.kr">전력기금사업단</option>
+	                <option value="https://www.koenergy.kr">한국남동발전</option>
+	                <option value="https://www.komipo.co.kr">한국중부발전</option>
+	                <option value="https://www.iwest.co.kr/sites/iwest/index.do">한국서부발전</option>
+	                <option value="https://www.kospo.co.kr">한국남부발전</option>
+	                <option value="https://www.ewp.co.kr">한국동서발전</option>
+	                <option value="https://www.khnp.co.kr">한수원(주)</option>
+	                <option value="https://www.kwater.or.kr">한국수자원공사</option>
+	                <option value="https://www.kdhc.co.kr">한국지역난방공사</option>
+	                <option value="https://www.keri.re.kr">한국전기연구원</option>
+	                <option value="https://www.kea.kr">대한전기협회</option>
+	                <option value="https://www.kiee.or.kr">대한전기학회</option>
+	            </select>
+	            <select id="siteOpen2" onchange="siteOpen('siteOpen2')" title="공공기관"><!--20-06-01 title 추가-->
+	                <option value="">공공기관</option>
+	                <option value="https://www.molit.go.kr">국토교통부</option>
+	                <option value="https://www.mof.go.kr">해양수산부</option>
+	                <option value="https://www.police.go.kr">경찰청</option>
+	                <option value="https://www.ftc.go.kr">공정거래위원회</option>
+	                <option value="https://www.moe.go.kr">교육부</option>
+	                <option value="https://www.mpva.go.kr">국가보훈부</option>
+	                <option value="https://www.acrc.go.kr">국민권익위원회</option>
+	                <option value="https://www.mnd.go.kr">국방부</option>
+	                <option value="https://www.nts.go.kr">국세청</option>
+	                <option value="https://www.nis.go.kr">국가정보원</option>
+	                <option value="https://www.assembly.go.kr">국회</option>
+	                <option value="https://www.fss.or.kr">금융감독원</option>
+	                <option value="https://www.moef.go.kr/">기획재정부</option>
+	                <option value="https://www.moel.go.kr">고용노동부</option>
+	                <option value="https://www.mafra.go.kr">농림축산식품부</option>
+	                <option value="https://www.scourt.go.kr">법원</option>
+	                <option value="https://www.mcst.go.kr">문화체육관광부</option>
+	                <option value="https://www.moj.go.kr">법무부</option>
+	                <option value="https://www.moleg.go.kr">법제처</option>
+	                <option value="https://www.mma.go.kr">병무청</option>
+	                <option value="https://www.motie.go.kr">산업통상부</option>
+	                <option value="https://www.mofat.go.kr">외교부</option>
+	                <option value="https://www.kcc.go.kr">방송미디어통신위원회</option>
+	                <option value="https://www.mcee.go.kr">기후에너지환경부</option>
+	                <option value="https://www.president.go.kr">대통령실</option>
+	                <option value="https://www.juso.go.kr">도로명주소안내</option>
+	            </select>
+	        </div>
+	    </div>
+	</div>
+
+
+    </div>
+</body>
+</html>
