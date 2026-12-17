@@ -1,0 +1,1067 @@
+               नवीकरणीय पररयोजना प्रबोधन प्रभाग
+            Renewable Project Monitoring Division
+
+       मासिक नवीकरणीय ऊजाा उत्पादन ररपोर्ा
+Monthly Renewable Energy Generation Report
+
+
+
+
+                    अप्रैल 2026
+                   April 2026
+
+                                                    1
+                                      Table of Contents
+Table No.                                         Titles                                Page No.
+1.          Summary of All India Total Renewable Energy Generation                          3
+Figure 1    All India Monthly Energy Generation (April 2026) in India and Share of RE       4
+Figure 2    Source wise breakup of RE Generation of April 2026                              5
+2.          State wise Renewable Energy Generation                                          6
+2.1         Renewable Energy Generation from ISGS Plants                                    8
+2.2         Renewable Energy Generation from CPSU Plants                                    11
+3.          State wise Wind Power Generation                                                15
+4.          State wise Solar Power Generation                                               17
+5.          State wise Biomass Power Generation                                             19
+6.          State wise Bagasse Power Generation                                             21
+7.          State wise Small Hydro Power Generation                                         23
+8.          State wise Others Power Generation                                              25
+9.          State wise Large Hydro Power Generation                                         27
+
+
+
+
+                                                                                        2
+       Summary of All India Total Renewable Energy Generation
+       Category         Installed        Monitored Capacity    RE Generation    RE Generation   % of same
+                        Capacity (MW)          (MW)                (MU)          (MU) April      Month
+                        (as on           (as on 30.04.2026)      April 2026         2025        Last Year
+                        30.04.2026)     for which generation
+                                          data is available
+पवन/Wind                       56436.59             55521.07          6848.65        6330.71       108.18
+
+िौर/Solar                    154236.11           123394.70*          20899.61       15811.82       132.18
+
+बायोमाि/Biomass               10869.17             10140.38            356.41          325.96      109.34
+
+बगाि/Bagasse                                                           403.71          444.44       90.84
+
+लघु जल                         5171.36              4289.34            588.49          687.48       85.60
+
+सवद् युत्/Small Hydro
+बृहत् जल                      51664.67             51664.67          10764.25        9618.15       111.92
+
+सवद् युत्/Large
+Hydro($)
+अन्य/Others                     877.36               962.30            281.04          245.67      114.40
+
+कुल/Total Including          279255.26            230605.69          40142.16       33464.23       119.96
+Large Hydro
+कुल/Total Excluding          227590.59            179441.02          29377.91       23846.08       123.20
+Large Hydro
+
+      (*) Solar Installed capacity including rooftop solar.
+
+      ($) Large Hydro Generation data excluding import from Bhutan. However, the
+      import from Bhutan during April 2026 is 111.17 MUs.
+
+
+
+
+                                                                                            3
+Figure 1:All India Monthly Energy Generation in India and Share of RE
+
+
+
+
+                                                                        4
+Figure 2: Source wise breakup of RE Generation of April 2026.
+
+
+
+
+                                                                5
+State wise Renewable Energy Generation
+        Name of State/UT                RE Generation(MU)        RE Generation (MU)
+                                        April 2026               April 2025
+
+
+
+                                उत्तरी क्षेत्र / NORTHERN REGION
+
+        चंडीगढ़/ Chandigarh                               0.67                   0.40
+        सदल्ली / Delhi                                  64.16                  58.62
+        हररयाणा / Haryana                              238.67                 194.75
+        सहमाचल प्रदे श/ Himachal                      2271.24                2814.55
+        Pradesh
+        जम्मू कश्मीर / Jammu &                        1522.05                1702.40
+        Kashmir
+        लद्दाख़ / Ladakh                                17.41                  26.49
+        पंजाब / Punjab                                 374.11                 393.97
+        राजस्थान / Rajasthan                          6886.70                6432.56
+        उत्तर प्रदे श /Uttar Pradesh                   760.84                 738.79
+        उत्तराखंड / Uttarakhand                        897.91                 851.09
+        उप-कुल उत्तरी क्षेत्र /SUB                  13033.76                13213.62
+        TOTAL( NR)
+                                पसिमी क्षेत्र / WESTERN REGION
+        छत्तीिगढ़ / Chhattisgarh                        379.02                 310.63
+        गुजरात / Gujarat                              8164.40                5272.80
+        मध्य प्रदे श / Madhya                         2132.51                1771.97
+        Pradesh
+        महाराष्ट्र / Maharashtra                      2818.24                2387.37
+        दादर व नगर हवेली और                              2.74                   2.68
+        दमन और सदउ / Dadra and
+        Nagar Haveli and Daman
+        and Diu
+        गोवा / Goa                                       5.44                   5.44
+
+
+        उप-कुल पसिमी क्षेत्र / Sub                  13502.34                 9750.88
+        Total (WR)
+                                दसक्षणी क्षेत्र / SOUTHERN REGION
+        आन्ध्र प्रदे श/Andhra Pradesh                    2005.88             1437.17
+        तेलंगाना / Telangana                           867.28                 745.01
+        कनाार्क / Karnataka                           4653.01                3792.42
+        केरल / Kerala                                  976.56                 714.39
+        तसमल नाडू / Tamil Nadu                        2957.15                2414.33
+        लक्षद्वीप /Lakshadweep                           0.01                   0.01
+        पुडुचेरी / Puducherry                            1.02                   1.02
+
+
+
+                                                                                       6
+                       Name of State/UT               RE Generation(MU)       RE Generation (MU)
+                                                      April 2026              April 2025
+
+
+
+                       उप-कुल दसक्षणी क्षेत्र /SUB                11460.90                  9104.35
+                       TOTAL( SR)
+                                            पूवी क्षेत्र/ EASTERN REGION
+                       अण्डमान एवं सनकोबार/                          2.15                       2.13
+                       Andaman Nicobar
+                       सबहार / Bihar                                  39.40                    34.81
+                       झारखण्ड / Jharkhand                            28.12                     5.30
+                       ओसडशा/ Odisha                                 709.11                   538.11
+                       सिक्किम / Sikkim                              158.00                    97.23
+                       पसिम बंगाल / West Bengal                      356.05                   349.72
+                       उप-कुल पूवी क्षेत्र / SUB                    1292.82                 1027.30
+                       TOTAL (ER)
+                                        उत्तर-पूवी क्षेत्र / NORTH-EASTERN REGION
+                       अरुणाचल प्रदे श / Arunachal                    665.40                  199.04
+                       Pradesh
+                       अिम / Assam                                    85.48                    79.97
+                       मसणपुर / Manipur                               22.03                     9.31
+                       मेघालय / Meghalaya                             62.23                    66.69
+                       समज़ोरम / Mizoram                                4.57                     9.06
+                       नागालैंड / Nagaland                            12.12                     3.44
+                       सत्रपुरा / Tripura                              0.50                     0.58
+                       उप-कुल उत्तर-पूवी क्षेत्र /                   852.34                   368.08
+                       SUB TOTAL (NER)
+                       िम्पूणा भारत (कुल)/ ALL                    40142.16                 33464.23
+                       INDIA TOTAL
+
+
+1. Data as received from SLDC of the respective states or from the electricity department.
+2. Figure given above indicates injected generation of all power stations (Central, State & Private Sector)
+  located geographically in the respective State/UT.
+* Data has been taken provisionally as of RE generation report of March 2026.
+# Generation from other sources has been received. However solar power generation considered as on
+  March 2026.
+
+NOTE:
+1. Generation from ISGS and CPSU owned RE generating stations according to physical location is included in
+   respective State in Renewable Energy Generation Sheet in the above Renewable Energy Generation Sheet.
+
+ 2. Lakshadweep and Andaman and Nicobar Islands are operating as isolated systems.
+
+
+
+
+                                                                                                              7
+Renewable Energy Generation from ISGS Plants for April 2026
+               Station                 State/ Region         Sector               Type   Generation
+                                                        (Central/State/                    (MU)
+                                                            Private)
+ AURAIYA NTPC                        Uttar Pradesh     Central            Solar                   6.85
+ DADRI NTPC                          Uttar Pradesh     Central            Solar                   0.55
+ SINGRAULI NTPC                      Uttar Pradesh     Central            Solar                   1.80
+ UNCHAHAR NTPC                       Uttar Pradesh     Central            Solar                   1.15
+ ANTA NTPC                           Rajasthan         Central            Solar                  20.50
+ Adani Barmer One                    Rajasthan         Central            Solar                   7.73
+ Adani Green Energy 25 B             Rajasthan         Central            Solar                   8.10
+ AMPIN Energy Green Ten              Rajasthan         Central            Solar                   3.39
+ AMPIN Energy Green Three            Rajasthan         Central            Solar                   2.95
+ ACME SIKAR SOLAR                    Rajasthan         Private            Solar                  62.22
+ AMPIN ENERGY GREEN EIGHT            Rajasthan         Private            Solar                   7.42
+ AREH5 QCA FATEHGARH 2               Rajasthan         Private            Solar                 474.17
+ EESPL QCA BHADLA-1                  Rajasthan         Private            Solar                 712.42
+ EESPL QCA BHADLA-2                  Rajasthan         Private            Solar                 529.70
+ EESPL QCA BIKANER-1                 Rajasthan         Private            Solar                 668.27
+ EESPL QCA BIKANER-2                 Rajasthan         Private            Solar                 258.64
+ EESPL_QCA_Fatehgarh 4               Rajasthan         Private            Solar                  30.20
+ HRP Green Power Private             Rajasthan         Private            Solar                   7.69
+ Limited(HGPPL)
+ IB Vogt Solar Seven                 Rajasthan         Private            Solar                   8.87
+ Juniper Green Stellar               Rajasthan         Private            Solar                   8.37
+ Khaba Renewable Energy Pvt Ltd      Rajasthan         Private            Solar                  11.62
+ JUNA RENEWABLE                      Rajasthan         Private            Solar                  75.34
+ MAL_QCA_Fatehgarh1                  Rajasthan         Private            Solar                 518.85
+ MAL_QCA_Fatehgarh2                  Rajasthan         Private            Solar                 352.99
+ MAL_QCA_Fatehgarh3                  Rajasthan         Private            Solar                 304.89
+ NHPC KARNISAR SOLAR                 Rajasthan         Private            Solar                  57.97
+ NTPC NOKH SOLAR                     Rajasthan         Private            Solar                 181.73
+ RENEW SURYA ROSHNI                  Rajasthan         Private            Solar                  88.89
+ RENEW DINKAR                        Rajasthan         Private            Solar                  30.47
+ SJVN GREEN ENERGY                   Rajasthan         Private            Solar                 151.99
+ Project Eleven RE Power Pvt Ltd     Rajasthan         Private            Solar                   2.60
+ Project Sixteen RE Power Pvt Ltd    Rajasthan         Private            Solar                   5.57
+ Renew Solar Shakti                  Rajasthan         Private            Solar                  16.35
+ Renew Solar Shakti Inf              Rajasthan         Private            Solar                   0.07
+ Renew Solar Shakti Three            Rajasthan         Private            Solar                  22.68
+ ADANI HYBRID ENERGY JAISALMER       Rajasthan         Private            Wind                  106.37
+ FOUR LTD WIND
+ ADANI HYBRID ENERGY JAISALMER       Rajasthan         Private            Wind                   20.58
+ ONE LIMITED WIND
+ ADANI HYBRID ENERGY JAISALMER       Rajasthan         Private            Wind                   14.68
+ THREE LIMITED WIND
+ ADANI HYBRID ENERGY JAISALMER       Rajasthan         Private            Wind                   15.45
+ TWO LIMITED WIND
+ ADANI JAISALMER ONE SEPL WIND       Rajasthan         Private            Wind                   30.25
+ Northern Region Sub Total                                                                     4830.33
+ Arinsun_RUMS Solar (Barsaitadesh)   Madhya Pradesh    Private            Solar                  47.17
+ Masaya BWSPRA_KNDW                  Madhya Pradesh    Private            Solar                  57.34
+ MSRPL_REWA_RUMS                     Madhya Pradesh    Private            Solar                  43.78
+                                                                                           8
+               Station                    State/ Region         Sector               Type   Generation
+                                                           (Central/State/                    (MU)
+                                                               Private)
+ATHENA                                  Madhya Pradesh    Private            Solar                  44.47
+AVGJLAKA RMPR                           Madhya Pradesh    Private            Wind                    0.50
+AWEMP1PL                                Madhya Pradesh    Private            Wind                   95.18
+Sherisha Raipur                         Chhattisgarh      Private            Solar                   8.95
+NTPC Solapur PV Project                 Maharashtra       Central            Solar                   4.13
+BlueLeaf_CP_PCHR_S                      Maharashtra       Private            Solar                  67.25
+TeqGreen                                Maharashtra       Private            Wind                    0.08
+RGMHP1_Patoda                           Maharashtra       Private            Wind                   25.00
+Electro Solaire Private Limited (ESPL   Gujarat           Private            Solar                  42.85
+RSP Solar)
+Tata Power Renewable Energy Limited     Gujarat           Private            Solar                  21.49
+(TPREL RSP Solar)
+Gujarat Industries Power Company        Gujarat           Private            Solar                  22.25
+Limited (GIPCL RSP Solar)
+GIPCL PSS1                              Gujarat           Private            Solar                 142.06
+GSEcl RPS                               Gujarat           Private            Solar                   5.68
+Kawas NTPC                              Gujarat           Central            Solar                  10.58
+NTPC_Gandhar_Solar                      Gujarat           Central            Solar                   4.15
+GSECL PH2                               Gujarat           Private            Solar                  15.01
+RSRPL GHTND                             Gujarat           Private            Solar                  28.48
+AGE25CL PSS14 KPS3                      Gujarat           Private            Solar                   1.20
+NTPCREL_PSS1_KPS3_S-Injection           Gujarat           Private            Solar                 103.94
+NTPCREL_PSS1_KPS3_SI-Injection          Gujarat           Private            Solar                   1.50
+NTPCREL_PSS2_KPS2_S                     Gujarat           Private            Solar                 302.89
+KPIG_GSECLS_KPS2_S                      Gujarat           Private            Solar                  43.79
+AVGJLAKA_RMPR_LKD_S                     Gujarat           Private            Solar                  87.02
+TPSOURY_KWAI_NMCH_S                     Gujarat           Private            Solar                  84.66
+APRAAVA KHKRDA JAM                      Gujarat           Private            Wind                   48.52
+Torrent Sidpur Jam                      Gujarat           Private            Wind                   19.97
+SGEL RSP                                Gujarat           Private            Wind                   21.09
+AYANARP4_ZURA                           Gujarat           Private            Wind                   23.53
+AYANARP4_ZURA SI                        Gujarat           Private            Wind                    0.48
+AyanaRP4_DVSR_BHJ_HW                    Gujarat           Private            Wind                   32.50
+NTPCRE2_SMND_BHJ2_W                     Gujarat           Private            Wind                    7.00
+NVWEPL_DAYAPAR_BHJ_W                    Gujarat           Private            Wind                   84.28
+TeqGreen_Wasi_klm_W                     Gujarat           Private            Wind                   32.24
+VSUPL_AGAR_PCHR_W                       Gujarat           Private            Wind                   32.68
+AREH5L KHAVDAPS1 QCA                    Gujarat           Private            Wind                    2.34
+AREH5L KHAVDAPS3 QCA                    Gujarat           Private            Wind                    1.65
+MANIKARAN_BHUJ2_QCA                     Gujarat           Private            Wind                  168.64
+AREH5L_KHAVDAPS3_QCA Wind               Gujarat           Private            Wind                  394.33
+Manikaran_Bhachau_QCA                   Gujarat           Private            Wind                  129.94
+MANIKARAN_BHUJ1_QCA                     Gujarat           Private            Wind                  467.41
+AREH5L_KHAVDAPS1_QCA Wind               Gujarat           Private            Wind                  520.33
+AREH5L_KHAVDAPS1_QCA Solar              Gujarat           Private            Solar                1214.09
+AREH5L_KHAVDAPS3_QCA Solar              Gujarat           Private            Solar                 169.00
+Western Region Sub Total                                                                          4681.44
+Grtjipl_Tuticorin                       Tamil Nadu        Private            Solar                  24.98
+Ntpc_Ettayapuram_Tuticorin              Tamil Nadu        Central            Solar                  41.68
+Betam_Tuticorin                         Tamil Nadu        Private            Wind                   17.81
+Girel_Tuticorin                         Tamil Nadu        Private            Wind                   21.45
+
+                                                                                              9
+                  Station                    State/ Region            Sector               Type       Generation
+                                                                 (Central/State/                        (MU)
+                                                                     Private)
+  Jsw_Renew2_Tuticorin                     Tamil Nadu           Private            Wind                     26.17
+  Jsw_Savlaperi                            Tamil Nadu           Private            Wind                     40.16
+  Jswneo_Dharmapuram                       Tamil Nadu           Private            Wind                     13.17
+  Jswrenew_Karur                           Tamil Nadu           Private            Wind                     21.52
+  Mytrah_Tuticorin                         Tamil Nadu           Private            Wind                     11.82
+  Orange_Tuticorin                         Tamil Nadu           Private            Wind                     16.23
+  Saupl_Pglr                               Tamil Nadu           Private            Wind                      5.05
+  Spring_Pugalur                           Tamil Nadu           Private            Wind                     23.58
+  Tpv_Karur                                Tamil Nadu           Private            Wind                     15.78
+  Tpsaurya_Koppal                          Karnataka            Private            Solar                    47.14
+  Kleio_Koppal                             Karnataka            Private            Solar                    43.07
+  Rsopl_Koppal                             Karnataka            Private            Solar                    83.96
+  Serentica_Koppal                         Karnataka            Private            Solar                   113.57
+  Serentica3_Gadag                         Karnataka            Private            Solar                    53.13
+  Vena_Gadag_Hybrid                        Karnataka            Private            Solar                    17.31
+  Zrepl_Hiriyur                            Karnataka            Private            Solar                     5.57
+  Arpspl_Koppal                            Karnataka            Private            Wind                     86.01
+  Greeninfra_Gadag                         Karnataka            Private            Wind                     38.30
+  Ostro_Hiriyur                            Karnataka            Private            Wind                     35.83
+  Rsrpl_Gadag                              Karnataka            Private            Wind                     82.67
+  Rsrpl_Koppal                             Karnataka            Private            Wind                     82.94
+  Kleio_Koppal                             Karnataka            Private            Wind                     18.46
+  Rsopl_Koppal                             Karnataka            Private            Wind                     35.98
+  Serentica_Koppal                         Karnataka            Private            Wind                     48.67
+  Serentica3_Gadag                         Karnataka            Private            Wind                     22.77
+  Vena_Gadag_Hybrid                        Karnataka            Private            Wind                      7.42
+  Zrepl_Hiriyur                            Karnataka            Private            Wind                      2.39
+  Ntpc_Ramagundam_Fsp                      Telangana            Central            Solar                     5.92
+  Rstps_Fsp                                Telangana            Private            Solar                    18.42
+  Greenko_Kurnool_S                        Andhra Pradesh       Private            Solar                    41.54
+  Sael1_Kurnool                            Andhra Pradesh       Private            Solar                    94.19
+  Sael2_Kurnool                            Andhra Pradesh       Private            Solar                    95.69
+  Simhadri_Fsp                             Andhra Pradesh       Private            Solar                     4.73
+  Southern Region                                                                                         1365.09
+  All India Total                                                                                        10876.86
+
+
+Note – 1.Generation from ISGS Projects is prepared from block wise data received from RPCs.
+       2.Generation of ISGS generating stations is included in respective state in Renewable Energy
+       Generation Sheet according to physical location so their generation should not be considered
+       additional generation.
+
+
+
+
+                                                                                                       10
+Renewable Energy Generation from CPSU Plants
+      Name of CPSU       Name of State      Installed    Source        RE          RE Generation
+                                            Capacity               Generation      (MU) April '25
+                                              (MW)                (MU) April’ 26
+      Singrauli          Uttar Pradesh    15            Solar              1.86              1.87
+      Unchahar           Uttar Pradesh    10            Solar              1.16              1.22
+      Dadri              Uttar Pradesh    5             Solar              0.56              0.59
+      Auraiya            Uttar Pradesh    40            Solar              6.92              6.55
+      Faridabad          Haryana          5             Solar              0.55              0.59
+      Kawas              Gujarat          56            Solar             10.52             10.96
+      Gandhar            Gujarat          20            Solar              4.16              4.15
+      Ramagundam         Telangana        210           Solar             19.30             19.83
+      Kayamkulam         Kerala           92            Solar             19.14             18.85
+      Talcher Solar      Odisha           10            Solar              1.01              1.10
+      Simhadri           Andhra Pradesh   25            Solar              4.75              4.17
+      Solapur            Maharashtra      23            Solar              4.15              1.90
+      Andaman            Andaman &        5             Solar              0.50              0.46
+                         Nicobar Island
+      Anta Solar         Rajasthan        90            Solar             20.72             20.92
+      Nokh Solar         Rajasthan        735           Solar            124.42             63.20
+      Leh                Ladakh           2             Wind               0.18              0.00
+      NSPCL Bhilai       Chhattisgarh     10            Wind               1.90              0.00
+      Rajgarh            Madhya           50            Solar              7.08              6.95
+                         Pradesh
+      Anantapuram        Andhara          250           Solar             31.47             33.57
+                         Pradesh
+      Bhadla             Rajasthan        260           Solar             32.04             37.03
+      Mandsaur           Madhya           250           Solar             35.17             35.19
+                         Pradesh
+      Bilhaur            Uttar Pradesh    225           Solar             47.25             47.27
+      Jetsar             Rajasthan        160           Solar             30.98             34.32
+      Devikot            Rajasthan        240           Solar             46.27             48.95
+      Sambhu ki Burj 1   Rajasthan        250           Solar             51.40             56.91
+      Fatehgrah          Rajasthan        296           Solar             68.43             69.93
+      Nokhra             Rajasthan        300           Solar             65.15             64.20
+      Sambhu ki Burj 2   Rajasthan        300           Solar             60.24             65.35
+      Ettayapuram        Tamil Nadu       230           Solar             41.48             43.99
+      Ayodhya            UP               40            Solar              8.28              8.14
+      Chattargarh        Rajasthan        150           Solar             27.65             35.24
+      Gujarat Solar      Gujarat          60            Solar             12.80             14.02
+      Bhainsara          Rajasthan        320           Solar             70.27             65.94
+      Shajapur II        MP               220           Solar             40.46             20.77
+      Shajapur I         MP               105           Solar             20.91             21.18
+      MESANKA            Gujarat          30            Solar              6.07              7.01
+      SADLA              Gujarat          63            Solar             12.62             11.48
+      LIMBDI             Gujarat          60            Solar             12.14              0.49
+      KHAVDA-1           Gujarat          1255          Solar            230.63              0.00
+      KHAVDA-2           Gujarat          1095          Solar            106.68              0.00
+      KHAVDA-3           Gujarat          300           Solar             72.27              0.00
+      BHADLA-II          Rajasthan        500           Solar             95.12              0.00
+                                                                                                11
+Name of CPSU        Name of State    Installed    Source        RE          RE Generation
+                                     Capacity               Generation      (MU) April '25
+                                       (MW)                (MU) April’ 26
+ARPOPL              Rajasthan       300          Solar             59.02             69.03
+ARPTPL              Rajasthan       300          Solar             58.26             64.52
+AASPL               Andhara         250          Solar             50.93             53.50
+                    Pradesh
+ACSEPL              Rajasthan       250          Solar             49.38             51.54
+ASEPL1              Karnataka       150          Solar             27.34             30.74
+ASEPL2              Karnataka       150          Solar             26.71             30.23
+TSPPL               Tamil Nadu      100          Solar             12.21             11.52
+BRPPL               Rajasthan       50           Solar              9.86             10.30
+ASPPL               Karnataka       20           Solar              3.44              3.56
+TSPPL_CHIKODI       Karnataka       20           Solar              3.80              3.53
+IRPL                Rajasthan       400          Solar             72.52             45.13
+ARPFPL              Gujarat         150          Solar             24.18              0.00
+ARPFPL_HYBD_S       Gujarat         38           Solar              7.13              0.00
+OLAR
+AKRPPL              Andhara         250          Solar             51.08              0.00
+                    Pradesh
+PSRPPL (P16)        Gujarat         200          Wind               1.17
+PERPPL (P11)        Gujarat         100          Wind               0.28
+Rojmal Wind-        Gujarat         50           Wind               7.72             12.65
+NGEL
+Dayapar Wind-       Gujarat         146          Wind              19.84             24.36
+NREL
+DAYAPAR-            Gujarat         50           Wind               7.58              0.00
+II_WIND
+PRPTPL_WIND-        Gujarat         142          Wind              34.74             26.97
+AYANA
+ARPSPL_WIND-        Karnataka       300          Wind              35.51             40.66
+AYANA
+ARPFPL_WIND-        Gujarat         92           Wind              25.40              0.00
+AYANA
+Singrauli Small     Uttar Pradesh   8            Small              2.66              3.23
+Hydro-NTPC                                       Hydro
+Total NTPC                          11878                        2045.43           1365.78
+ Patan Wind         Gujarat         50.00        Wind               6.40              5.49
+Power Project
+ Devbhumi           Gujarat         63.00        Wind               8.80             12.00
+Dwarka Wind
+Power Project
+ Solar Kasaragod    Kerala          50.00        Solar              9.10              8.72
+ Rishikesh office   Uttarakhand     0.50         Solar              0.03              0.05
+Premises (New)
+ Rishikesh office   Uttarakhand     0.50         Solar              0.04              0.06
+Premises (Old)
+ Dhukwan SHEP       Uttar Pradesh   24.00        Small              0.00              0.15
+Jhansi,UP                                        Hydro
+                                    188.00                         24.37             26.47
+Total THDC
+Sanchi              Madhya          8.00         Wind               1.50              1.43
+                    Pradesh
+
+                                                                                         12
+Name of CPSU      Name of State     Installed    Source         RE          RE Generation
+                                    Capacity                Generation      (MU) April '25
+                                      (MW)                 (MU) April’ 26
+Omkareshewar      Madhya           88.00        Solar              19.33             18.37
+Floating Solar    Pradesh
+Total NHDC                         96.00                           20.83             19.80
+ Wind Power       Rajasthan        50.00        Wind                4.42              3.93
+Project
+ Solar Power      Tamil Nadu       50.00        Solar               9.14              6.52
+Project
+ Solar Power      Rajasthan        300.00       Solar              58.59              0.00
+Project
+Total NHPC                         400.00                          72.15             10.45
+Bhuj              Gujarat          51.00          Wind              5.26              5.24
+Jaisalmer         Rajasthan        102.90         Wind              7.58              9.72
+Assam             Assam            1.66         Roof Top            0.00              0.12
+Assam             Assam            1.09          Ground             0.00              0.11
+                                                Mounted
+Tripura           Tripura          0.25         Roof Top            0.00              0.01
+Rajahmundry,Ba    Andhra Pradesh   1.06          Ground             0.01              0.09
+se Complex                                      Mounted
+Tati Paka,        Andhra Pradesh   5.00          Ground             0.38              0.71
+Rajahmundry                                     Mounted
+Cauvery           Tamil Nadu       0.56          Ground             0.00              0.05
+                                                Mounted
+Vagara,           Gujarat          5.00          Ground             0.77              0.78
+Ankleshwar                                      Mounted
+Gujarat           Gujarat          5.01         Roof Top            0.00              0.34
+Jodhpur           Rajasthan        0.16          Ground             0.00              0.02
+                                                Mounted
+Jaisalmer         Rajasthan        0.16          Ground             0.00              0.02
+                                                Mounted
+Uttarakhand       Uttarakhand      1.24         Roof Top            0.00              0.13
+Goa               Goa              1.00          Ground             0.00              0.09
+                                                Mounted
+Hazira            Gujarat          10.00         Ground             0.00              1.55
+                                                Mounted
+Hazira            Gujarat          5.00          Ground             0.00              0.91
+                                                Mounted
+Mumbai ( Uran &   Maharashtra      0.26         Roof Top            0.00              0.02
+NBP Green
+Heights)
+DDU, Bhawan,      Delhi            0.37         Roof Top            0.00              0.01
+Delhi
+ONGC Colony       Uttar Pradesh    0.06         Roof Top            0.00              0.00
+Noida
+EOA Logistics     Andhra Pradesh   1.00         Roof Top            0.00              0.06
+Park, Kakinada
+Cambay            Gujarat          2.00         Ground              0.42              0.40
+                                                Mounted
+                                                  SPP
+                                   194.77                          14.41             20.35
+Total ONGC
+Gurhah            Uttar Pradesh    75.00        Solar              15.47             15.72
+Gujrai            Uttar Pradesh    50.00        Solar               9.60              9.74
+
+                                                                                         13
+               Name of CPSU        Name of State     Installed     Source          RE          RE Generation
+                                                     Capacity                  Generation      (MU) April '25
+                                                       (MW)                   (MU) April’ 26
+               Parasan Solar       Uttar Pradesh    75.00         Solar               15.57              15.86
+               Power
+               Raghnesdha          Madhya           100.00        Solar                21.54             24.06
+               Solar Power         Pradesh
+
+               Omkareshewar        Rajasthan        90.00         Solar                19.05             18.05
+               Floating Solar
+               Bikaner             Gujarat          1000.00       Solar              156.77               0.00
+               UPCL,JKPCL,RUVI
+               TL
+               Assam Dhubri        Assam            70.00         Solar                7.84               0.00
+               Total SJVN                           1460.00                          245.83              83.43
+               Khirvire Wind       Maharashtra      47.60         Wind                 3.08               4.76
+               Power
+               Sadla Wind          Gujarat          50.00         Wind                  9.21             10.26
+               Power
+               Charanka Solar      Gujarat          5.60          Solar                 0.53              0.88
+               Power
+               Wadhal Solar        Himachal         1.00          Solar                 0.14              0.14
+               Power Project       Pradseh
+               Total SJVN                           104.20                             12.95             16.03
+               Oil India Ltd       Rajasthan        14.00         Solar                 2.04              2.14
+               Oil India Ltd       Rajasthan        67.60         Wind                  6.60              7.85
+               Oil India Ltd       Gujarat          43.30         Wind                  9.28              6.28
+               Oil India Ltd       Madhya           63.20         Wind                 10.33             11.80
+                                   Pradesh
+               Total Oil India                      188.10                             28.25             28.08
+               Ltd
+               NEEPCO              Tripura          5.00          Solar                 0.50              0.57
+               NEEPCO              Assam            25.00         Small                 0.00             11.54
+                                                                  Hydro
+               Total NEEPCO                         30.00                               0.50             12.11
+                                    West Bengal     24.10           Solar               4.04              3.34
+               DVC
+                                     Jharkhand      4.00            Small               0.00              1.26
+               DVC
+                                                                    Hydro
+                                                    28.10                               4.04              4.60
+               Total DVC
+                                                    14462.51                        2468.76           1587.10
+               All India Total
+
+Note : Generation of CPSU owned RE generating stations is included in respective state in Renewable Energy
+Generation Sheet according to physical location so their generation should not be considered additional generation.
+
+
+
+
+                                                                                                             14
+State wise Wind Power Generation
+        Name of State/UT                Wind Power               Wind Power
+                                        Generation(MU)           Generation (MU)
+                                        April 2026               April 2025
+
+
+                                उत्तरी क्षेत्र / NORTHERN REGION
+
+        चंडीगढ़/ Chandigarh                               0.00                      0.00
+        सदल्ली / Delhi                                   0.00                      0.00
+        हररयाणा / Haryana                                0.00                      0.00
+        सहमाचल प्रदे श/ Himachal                         0.00                      0.00
+        Pradesh
+        जम्मू कश्मीर / Jammu &                           0.00                      0.00
+        Kashmir
+        लद्दाख़ / Ladakh                                 0.00                      0.00
+        पंजाब / Punjab                                   0.00                      0.00
+        राजस्थान / Rajasthan                          605.19                  673.03
+        उत्तर प्रदे श /Uttar Pradesh                     0.00                      0.00
+        उत्तराखंड / Uttarakhand                          0.00                      0.00
+        उप-कुल उत्तरी क्षेत्र /SUB                    605.19                 673.03
+        TOTAL( NR)
+                                पसिमी क्षेत्र / WESTERN REGION
+        छत्तीिगढ़ / Chhattisgarh                          0.00                      0.00
+        गुजरात / Gujarat                             2980.08                2682.69
+        मध्य प्रदे श / Madhya                         562.57                  548.69
+        Pradesh
+        महाराष्ट्र / Maharashtra                      574.16                  541.68
+        दादर व नगर हवेली और                              0.00                      0.00
+        दमन और सदउ / Dadra and
+        Nagar Haveli and Daman
+        and Diu
+        गोवा / Goa                                       0.00                      0.00
+
+
+        उप-कुल पसिमी क्षेत्र / Sub                   4116.81                3773.05
+        Total (WR)
+                               दसक्षणी क्षेत्र / SOUTHERN REGION
+        आन्ध्र प्रदे श/Andhra Pradesh                   352.04                385.71
+        तेलंगाना / Telangana                            16.55                  17.73
+        कनाार्क / Karnataka                          1151.81                  844.70
+        केरल / Kerala                                    6.31                      6.02
+        तसमल नाडू / Tamil Nadu                        599.94                  630.47
+        लक्षद्वीप /Lakshadweep                           0.00                      0.00
+                                                                                          15
+Name of State/UT              Wind Power              Wind Power
+                              Generation(MU)          Generation (MU)
+                              April 2026              April 2025
+
+पुडुचेरी / Puducherry                          0.00                     0.00
+उप-कुल दसक्षणी क्षेत्र /SUB                2126.65               1884.63
+TOTAL( SR)
+                     पूवी क्षेत्र/ EASTERN REGION
+अण्डमान एवं सनकोबार/                          0.00                      0.00
+Andaman Nicobar
+सबहार / Bihar                                  0.00                     0.00
+झारखण्ड / Jharkhand                            0.00                     0.00
+ओसडशा/ Odisha                                  0.00                     0.00
+सिक्किम / Sikkim                               0.00                     0.00
+पसिम बंगाल / West Bengal                       0.00                     0.00
+उप-कुल पूवी क्षेत्र / SUB                      0.00                     0.00
+TOTAL (ER)
+                 उत्तर-पूवी क्षेत्र / NORTH-EASTERN REGION
+अरुणाचल प्रदे श / Arunachal                      0.00                   0.00
+Pradesh
+अिम / Assam                                    0.00                     0.00
+मसणपुर / Manipur                               0.00                     0.00
+मेघालय / Meghalaya                             0.00                     0.00
+समज़ोरम / Mizoram                               0.00                     0.00
+नागालैंड / Nagaland                            0.00                     0.00
+सत्रपुरा / Tripura                             0.00                     0.00
+उप-कुल उत्तर-पूवी क्षेत्र /                    0.00                     0.00
+SUB TOTAL (NER)
+िम्पूणा भारत (कुल)/ ALL                    6848.65               6330.71
+INDIA TOTAL
+
+
+
+
+                                                                               16
+State wise Solar Power Generation
+                                           Solar Power        Solar Power
+         Name of State/UT                  Generation ( MU)   Generation(MU)
+                                           April 2026         April 202
+         चंडीगढ़/ Chandigarh                              0.67             0.40
+         सदल्ली / Delhi                                17.21             17.21
+         हररयाणा / Haryana                            164.31            122.22
+         सहमाचल प्रदे श / Himachal                     24.55             20.88
+         Pradesh
+         जम्मू कश्मीर / Jammu &                         0.00              0.00
+         Kashmir
+         लद्दाख़ / Ladakh                               0.00              0.00
+         पंजाब / Punjab                               140.01            139.89
+         राजस्थान / Rajasthan                        6201.69           5687.92
+         उत्तर प्रदे श / Uttar Pradesh                587.87            528.98
+         उत्तराखंड / Uttarakhand                       27.65             27.65
+         उप-कुल उत्तरी क्षेत्र / SUB                 7163.96           6545.15
+         TOTAL( NR)
+         छत्तीिगढ़ / Chhattisgarh                      228.01            163.87
+
+
+         गुजरात / Gujarat                            4806.12           2371.73
+         मध्य प्रदे श / Madhya Pradesh                942.87            913.33
+         महाराष्ट्र / Maharashtra                    1203.32            834.90
+         दादर व नगर हवेली और दमन                        1.69              1.58
+         और सदउ / Dadra and Nagar
+         Haveli and Daman and Diu
+         गोवा / Goa                                     4.76              4.76
+         उप-कुल पसिमी क्षेत्र / Sub                  7186.77           4290.16
+         Total (WR)
+         आन्ध्र प्रदे श / Andhra Pradesh             1156.62            826.88
+         तेलंगाना / Telangana                         721.22            648.28
+         कनाार्क / Karnataka                         2022.41           1542.56
+         केरल / Kerala                                317.42            195.67
+         तसमल नाडू / Tamil Nadu                      2128.00           1571.11
+         लक्षद्वीप /Lakshadweep                         0.01              0.01
+         पुडुचेरी / Puducherry                          1.02              1.02
+         उप-कुल दसक्षणी क्षेत्र / SUB                6346.69           4785.53
+         TOTAL( SR)
+         अण्डमान एवं सनकोबार/                           1.55              1.53
+         Andaman Nicobar
+         सबहार / Bihar                                 31.69             31.04
+
+                                                                                 17
+                                  Solar Power        Solar Power
+Name of State/UT                  Generation ( MU)   Generation(MU)
+                                  April 2026         April 202
+झारखण्ड / Jharkhand                             1.47             1.47
+ओसडशा/ Odisha                                 90.68             83.92
+सिक्किम / Sikkim                               0.00              0.00
+पसिम बंगाल / West Bengal                      44.93             43.57
+उप-कुल पूवी क्षेत्र / SUB TOTAL              170.32            161.53
+(ER)
+अरुणाचल प्रदे श / Arunachal                    0.06              0.21
+Pradesh
+अिम / Assam                                   28.69             25.03
+मसणपुर / Manipur                               0.71              0.74
+मेघालय / Meghalaya                             0.00              0.00
+समज़ोरम / Mizoram                               1.91              2.88
+नागालैंड / Nagaland                            0.00              0.00
+सत्रपुरा / Tripura                             0.50              0.58
+उप-कुल उत्तर-पूवी क्षेत्र / SUB               31.87             29.45
+TOTAL (NER)
+िम्पूणा भारत (कुल)/ ALL                    20899.61         15811.82
+INDIA TOTAL
+
+
+
+
+                                                                        18
+State wise Biomass Power Generation
+         Name of State/UT                     Biomass Power Biomass Power
+                                              Generation      Generation(MU)
+                                              (MU)            April 2025
+                                              April 2026
+         चंडीगढ़/ Chandigarh                              0.00             0.00
+         सदल्ली / Delhi                                 0.00              0.00
+         हररयाणा / Haryana                             44.82             32.03
+         सहमाचल प्रदे श / Himachal                      0.00              0.00
+         Pradesh
+         जम्मू कश्मीर / Jammu & Kashmir                 0.00              0.00
+         लद्दाख़ / Ladakh                               0.00              0.00
+         पंजाब / Punjab                                60.87             62.45
+         राजस्थान / Rajasthan                          72.51             64.62
+         उत्तर प्रदे श / Uttar Pradesh                  9.63             10.36
+         उत्तराखंड / Uttarakhand                        0.00              0.00
+         उप-कुल उत्तरी क्षेत्र / SUB TOTAL(           187.83            169.46
+         NR)
+         छत्तीिगढ़ / Chhattisgarh                      117.91            107.31
+         गुजरात / Gujarat                              10.49              9.66
+         मध्य प्रदे श / Madhya Pradesh                  5.80              7.24
+         महाराष्ट्र / Maharashtra                      19.32             24.54
+         दादर व नगर हवेली और दमन                        1.05              1.10
+         और सदउ / Dadra and Nagar
+         Haveli and Daman and Diu
+         गोवा / Goa                                     0.00              0.00
+         उप-कुल पसिमी क्षेत्र / Sub Total             154.56            149.84
+         (WR)
+         आन्ध्र प्रदे श / Andhra Pradesh                1.61              2.20
+         तेलंगाना / Telangana                           3.80              0.00
+         कनाार्क / Karnataka                            1.13              2.15
+         केरल / Kerala                                  0.00              0.00
+         तसमल नाडू / Tamil Nadu                         0.00              0.00
+         लक्षद्वीप /Lakshadweep                         0.00              0.00
+         पुडुचेरी / Puducherry                          0.00              0.00
+         उप-कुल दसक्षणी क्षेत्र / SUB                   6.54              4.35
+         TOTAL( SR)
+         अण्डमान एवं सनकोबार/                           0.00              0.00
+         Andaman Nicobar
+         सबहार / Bihar                                  0.00              0.00
+         झारखण्ड / Jharkhand                            0.00              0.00
+
+                                                                                 19
+Name of State/UT                  Biomass Power Biomass Power
+                                  Generation      Generation(MU)
+                                  (MU)            April 2025
+                                  April 2026
+ओसडशा/ Odisha                                7.48             2.30
+सिक्किम / Sikkim                            0.00              0.00
+पसिम बंगाल / West Bengal                    0.00              0.00
+उप-कुल पूवी क्षेत्र / SUB TOTAL             7.48              2.30
+(ER)
+अरुणाचल प्रदे श / Arunachal                 0.00              0.00
+Pradesh
+अिम / Assam                                 0.00              0.00
+मसणपुर / Manipur                            0.00              0.00
+मेघालय / Meghalaya                          0.00              0.00
+समज़ोरम / Mizoram                            0.00              0.00
+नागालैंड / Nagaland                         0.00              0.00
+सत्रपुरा / Tripura                          0.00              0.00
+उप-कुल उत्तर-पूवी क्षेत्र / SUB             0.00              0.00
+TOTAL (NER)
+िम्पूणा भारत (कुल)/ ALL INDIA             356.41            325.96
+TOTAL
+
+
+
+
+                                                                     20
+State wise Bagasse Power Generation
+         Name of State/UT                Bagasse Power    Bagasse Power
+                                         Generation(MU)   Generation(MU)
+                                         April 2026       April 2025
+         चंडीगढ़/ Chandigarh                          0.00                0.00
+         सदल्ली / Delhi                              0.00                0.00
+         हररयाणा / Haryana                           0.12                0.00
+         सहमाचल प्रदे श / Himachal                   0.00                0.00
+         Pradesh
+         जम्मू कश्मीर / Jammu &                      0.00                0.00
+         Kashmir
+         लद्दाख़ / Ladakh                            0.00                0.00
+         पंजाब / Punjab                             15.64               36.42
+         राजस्थान / Rajasthan                        0.00                0.00
+         उत्तर प्रदे श / Uttar Pradesh              87.52              155.07
+         उत्तराखंड / Uttarakhand                    20.71               20.71
+         उप-कुल उत्तरी क्षेत्र / SUB              123.99               212.20
+         TOTAL( NR)
+         छत्तीिगढ़ / Chhattisgarh                     0.00                0.00
+         गुजरात / Gujarat                            0.00                0.00
+         मध्य प्रदे श / Madhya                      11.24               11.53
+         Pradesh
+         महाराष्ट्र / Maharashtra                   57.16              107.08
+         दादर व नगर हवेली और                         0.00                0.00
+         दमन और सदउ / Dadra and
+         Nagar Haveli and Daman
+         and Diu
+         गोवा / Goa                                  0.00                0.00
+         उप-कुल पसिमी क्षेत्र / Sub                68.40               118.61
+         Total (WR)
+         आन्ध्र प्रदे श / Andhra                     0.11                2.77
+         Pradesh
+         तेलंगाना / Telangana                        8.37                0.00
+         कनाार्क / Karnataka                      176.51                91.91
+         केरल / Kerala                               0.00                0.00
+         तसमल नाडू / Tamil Nadu                     18.62               17.78
+         लक्षद्वीप /Lakshadweep                      0.00                0.00
+         पुडुचेरी / Puducherry                       0.00                0.00
+         उप-कुल दसक्षणी क्षेत्र / SUB             203.61               112.46
+         TOTAL( SR)
+         अण्डमान एवं सनकोबार/                        0.00                0.00
+         Andaman Nicobar
+                                                                                21
+Name of State/UT              Bagasse Power    Bagasse Power
+                              Generation(MU)   Generation(MU)
+                              April 2026       April 2025
+सबहार / Bihar                             7.71                1.16
+
+झारखण्ड / Jharkhand                       0.00                0.00
+
+ओसडशा/ Odisha                             0.00                0.00
+सिक्किम / Sikkim                          0.00                0.00
+पसिम बंगाल / West Bengal                  0.00                0.00
+उप-कुल पूवी क्षेत्र / SUB                 7.71                1.16
+TOTAL (ER)
+अरुणाचल प्रदे श / Arunachal               0.00                0.00
+Pradesh
+अिम / Assam                               0.00                0.00
+मसणपुर / Manipur                          0.00                0.00
+मेघालय / Meghalaya                        0.00                0.00
+समज़ोरम / Mizoram                          0.00                0.00
+नागालैंड / Nagaland                       0.00                0.00
+सत्रपुरा / Tripura                        0.00                0.00
+उप-कुल उत्तर-पूवी क्षेत्र /               0.00                0.00
+SUB TOTAL (NER)
+िम्पूणा भारत (कुल)/ ALL                403.71               444.44
+INDIA TOTAL
+
+
+
+
+                                                                     22
+State wise Small Hydro Power (up to 25 MW Installed Capacity) Generation
+                 Name of State/UT                      Small Hydro      Small Hydro Power
+                                                       Power            Generation(MU)
+                                                       Generation(MU) April 2025
+                                                       April 2026
+                 चंडीगढ़/ Chandigarh                                0.00               0.00
+                 सदल्ली / Delhi                                   0.00                0.00
+                 हररयाणा / Haryana                               26.59               37.34
+                 सहमाचल प्रदे श / Himachal                      176.07              208.66
+                 Pradesh
+                 जम्मू कश्मीर / Jammu & Kashmir                  25.28               58.54
+                 लद्दाख़ / Ladakh                                 0.00                0.00
+                 पंजाब / Punjab                                  10.04               15.63
+                 राजस्थान / Rajasthan                             0.00                0.00
+                 उत्तर प्रदे श / Uttar Pradesh                    3.43                0.30
+                 उत्तराखंड / Uttarakhand                         29.45               29.45
+                 उप-कुल उत्तरी क्षेत्र / SUB TOTAL(             270.86             349.92
+                 NR)
+                 छत्तीिगढ़ / Chhattisgarh                          6.23                5.17
+                 गुजरात / Gujarat                                22.65               10.88
+                 मध्य प्रदे श / Madhya Pradesh                   36.67               31.71
+                 महाराष्ट्र / Maharashtra                        76.82               83.81
+                 दादर व नगर हवेली और दमन और                       0.00                0.00
+                 सदउ / Dadra and Nagar Haveli
+                 and Daman and Diu
+                 गोवा / Goa                                       0.00                0.00
+                 उप-कुल पसिमी क्षेत्र / Sub Total               142.37             131.57
+                 (WR)
+                 आन्ध्र प्रदे श / Andhra Pradesh                  7.09               24.72
+                 तेलंगाना / Telangana                             2.37                1.04
+                 कनाार्क / Karnataka                             60.65               63.74
+                 केरल / Kerala                                   41.07               41.37
+                 तसमल नाडू / Tamil Nadu                           0.00                8.53
+                 लक्षद्वीप /Lakshadweep                           0.00                0.00
+                 पुडुचेरी / Puducherry                            0.00                0.00
+                 उप-कुल दसक्षणी क्षेत्र / SUB TOTAL(            111.19             139.40
+                 SR)
+                 अण्डमान एवं सनकोबार/ Andaman                     0.60                0.60
+                 Nicobar
+                 सबहार / Bihar                                    0.00                2.61
+                 झारखण्ड / Jharkhand                              0.00                1.26
+                 ओसडशा/ Odisha                                   27.02               17.64
+
+                                                                                             23
+Name of State/UT                  Small Hydro      Small Hydro Power
+                                  Power            Generation(MU)
+                                  Generation(MU) April 2025
+                                  April 2026
+सिक्किम / Sikkim                              1.03               1.03
+पसिम बंगाल / West Bengal                    11.80               17.45
+उप-कुल पूवी क्षेत्र / SUB TOTAL             40.46               40.59
+(ER)
+अरुणाचल प्रदे श / Arunachal                  0.01                0.04
+Pradesh
+अिम / Assam                                  4.54               12.51
+मसणपुर / Manipur                             0.00                0.00
+मेघालय / Meghalaya                          13.32                9.02
+समज़ोरम / Mizoram                             2.66                2.76
+नागालैंड / Nagaland                          3.09                1.67
+सत्रपुरा / Tripura                           0.00                0.00
+उप-कुल उत्तर-पूवी क्षेत्र / SUB             23.63               26.00
+TOTAL (NER)
+िम्पूणा भारत (कुल)/ ALL INDIA              588.49             687.48
+TOTAL
+
+
+
+
+                                                                        24
+State wise Others (Waste to energy) Power Generation
+                    Name of State/UT              Others Power       Others Power
+                                                 Generation(MU)     Generation(MU)
+                                                   April 2026          April 2025
+               चंडीगढ़/ Chandigarh                            0.00                0.00
+               सदल्ली / Delhi                               46.95              41.41
+               हररयाणा / Haryana                             2.83                3.16
+               सहमाचल प्रदे श / Himachal                     0.00                0.00
+               Pradesh
+               जम्मू कश्मीर / Jammu &                        0.00                0.00
+               Kashmir
+               लद्दाख़ / Ladakh                              0.00                0.00
+               पंजाब / Punjab                                0.00                0.00
+               राजस्थान / Rajasthan                          0.00                0.00
+               उत्तर प्रदे श / Uttar Pradesh                 2.66                2.19
+               उत्तराखंड / Uttarakhand                       0.00                0.00
+               उप-कुल उत्तरी क्षेत्र / SUB                  52.44              46.76
+               TOTAL( NR)
+               छत्तीिगढ़ / Chhattisgarh                       0.00                0.00
+               गुजरात / Gujarat                              0.00                0.00
+               मध्य प्रदे श / Madhya Pradesh                 3.04                5.34
+               महाराष्ट्र / Maharashtra                      7.87                6.44
+               दादर व नगर हवेली और दमन                       0.00                0.00
+               और सदउ / Dadra and Nagar
+               Haveli and Daman and Diu
+               गोवा / Goa                                    0.68                0.68
+
+               उप-कुल पसिमी क्षेत्र / Sub                   11.59              12.46
+               Total (WR)
+               आन्ध्र प्रदे श / Andhra Pradesh              41.54              30.23
+               तेलंगाना / Telangana                         39.06              22.25
+               कनाार्क / Karnataka                           5.84                0.00
+               केरल / Kerala                                 8.32                6.61
+               तसमल नाडू / Tamil Nadu                        0.00                0.00
+               लक्षद्वीप /Lakshadweep                        0.00                0.00
+               पुडुचेरी / Puducherry                         0.00                0.00
+               उप-कुल दसक्षणी क्षेत्र / SUB                 94.77              59.09
+               TOTAL( SR)
+               अण्डमान एवं सनकोबार/                          0.00                0.00
+               Andaman Nicobar
+               सबहार / Bihar                                 0.00                0.00
+               झारखण्ड / Jharkhand                           0.00                0.00
+
+                                                                                        25
+     Name of State/UT              Others Power       Others Power
+                                  Generation(MU)     Generation(MU)
+                                    April 2026          April 2025
+ओसडशा/ Odisha                                 0.00                0.00
+सिक्किम / Sikkim                              0.00                0.00
+पसिम बंगाल / West Bengal                   122.19              127.34
+उप-कुल पूवी क्षेत्र / SUB                  122.19              127.34
+TOTAL (ER)
+अरुणाचल प्रदे श / Arunachal                   0.00                0.00
+Pradesh
+अिम / Assam                                   0.06                0.01
+मसणपुर / Manipur                              0.00                0.00
+मेघालय / Meghalaya                            0.00                0.00
+समज़ोरम / Mizoram                              0.00                0.00
+नागालैंड / Nagaland                           0.00                0.00
+सत्रपुरा / Tripura                            0.00                0.00
+उप-कुल उत्तर-पूवी क्षेत्र / SUB               0.06                0.01
+TOTAL (NER)
+िम्पूणा भारत (कुल)/ ALL                    281.04              245.67
+INDIA TOTAL
+
+
+
+
+                                                                         26
+State wise Large Hydro Power Generation
+              Name of State/UT              Large Hydro     Large Hydro Power
+                                               Power         Generation(MU)
+                                           Generation(MU)       April 2025
+                                             April 2026
+         चंडीगढ़/ Chandigarh                            0.00                0.00
+         सदल्ली / Delhi                               0.00                 0.00
+         हररयाणा / Haryana                            0.00                 0.00
+         सहमाचल प्रदे श / Himachal                 2070.62              2585.01
+         Pradesh
+         जम्मू कश्मीर / Jammu &                    1496.77              1643.86
+         Kashmir
+         लद्दाख़ / Ladakh                            17.41                26.49
+         पंजाब / Punjab                             147.55               139.58
+         राजस्थान / Rajasthan                         7.32                 6.99
+         उत्तर प्रदे श / Uttar Pradesh               69.73                41.88
+         उत्तराखंड / Uttarakhand                    820.10               773.28
+         उप-कुल उत्तरी क्षेत्र / SUB               4629.50             5217.09
+         TOTAL( NR)
+         छत्तीिगढ़ / Chhattisgarh                     26.87                34.29
+         गुजरात / Gujarat                           345.06               197.85
+         मध्य प्रदे श / Madhya Pradesh              570.32               254.12
+         महाराष्ट्र / Maharashtra                   879.59               788.92
+         दादर व नगर हवेली और दमन                      0.00                 0.00
+         और सदउ / Dadra and Nagar
+         Haveli and Daman and Diu
+         गोवा / Goa                                   0.00                 0.00
+         उप-कुल पसिमी क्षेत्र / Sub                1821.84             1275.18
+         Total (WR)
+         आन्ध्र प्रदे श / Andhra Pradesh            446.87               164.66
+         तेलंगाना / Telangana                        75.90                55.71
+         कनाार्क / Karnataka                       1234.66              1247.36
+         केरल / Kerala                              603.44               464.72
+         तसमल नाडू / Tamil Nadu                     210.59               186.44
+         लक्षद्वीप /Lakshadweep                       0.00                 0.00
+         पुडुचेरी / Puducherry                        0.00                 0.00
+         उप-कुल दसक्षणी क्षेत्र / SUB              2571.46             2118.89
+         TOTAL( SR)
+         अण्डमान एवं सनकोबार/                         0.00                 0.00
+         Andaman Nicobar
+         सबहार / Bihar                                0.00                 0.00
+
+                                                                                  27
+     Name of State/UT              Large Hydro     Large Hydro Power
+                                      Power         Generation(MU)
+                                  Generation(MU)       April 2025
+                                    April 2026
+झारखण्ड / Jharkhand                          26.65                2.57
+ओसडशा/ Odisha                              583.92               434.24
+सिक्किम / Sikkim                           156.97                96.20
+पसिम बंगाल / West Bengal                   177.13               161.36
+उप-कुल पूवी क्षेत्र / SUB                  944.67               694.37
+TOTAL (ER)
+अरुणाचल प्रदे श / Arunachal                665.33               198.78
+Pradesh
+अिम / Assam                                 52.19                42.41
+मसणपुर / Manipur                            21.32                 8.57
+मेघालय / Meghalaya                          48.91                57.67
+समज़ोरम / Mizoram                             0.00                 3.42
+नागालैंड / Nagaland                          9.03                 1.77
+सत्रपुरा / Tripura                           0.00                 0.00
+उप-कुल उत्तर-पूवी क्षेत्र / SUB            796.78               312.62
+TOTAL (NER)
+िम्पूणा भारत (कुल)/ ALL                  10764.25             9618.15
+INDIA TOTAL
+
+
+
+
+                                                                         28
+         This report is published by
+ Renewable Project Monitoring Division
+ Central Electricity Authority, New Delhi
+
+
+     For any query, please contact at:
+               011-26732320
+ce-rpmcea@cea.nic.in/cerpmcea@gmail.com
+
+
+
+
+                                            29
+

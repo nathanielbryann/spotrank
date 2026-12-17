@@ -1,11 +1,9 @@
-# APAC source check 2026-12-17 07:05 UTC
-- dgr17 2016-04-30: HTTPError HTTP Error 404: 
-- dgr17 2017-03-31: HTTPError HTTP Error 404: 
-- dgr17 2018-03-31: HTTP 200 application/pdf 26081 B
-- dgr17 2019-04-30: HTTP 200 application/pdf 25822 B
-- dgr17 2020-12-31: HTTP 200 application/pdf 26077 B
-- dgr17 2022-06-30: HTTP 200 application/pdf 26012 B
-- list 32: RemoteDisconnected Remote end closed connection without response
-- NBS: 26 releases; oldest: [(24, './202501/t20250124_1958448.html', '372.Industrial Production Operation in December 2024'), (26, './202412/t20241223_1957828.html', '398.Industrial Production Operation in November 2024'), (27, './202411/t20241127_1957585.html', '413.Industrial Production Operation in October 2024'), (29, './202410/t20241025_1957152.html', '439.Industrial Production Operation in September 2024'), (29, './202409/t20240924_1956647.html', '450.Industrial Production Operation in August 2024'), (31, './202408/t20240822_1956037.html', '470.Industrial Production Operation in July 2024')]
-- NBS newest: [(0, './202611/t20261117_1965883.html', '12.Industrial Production Operation in October 2026'), (1, './202610/t20261020_1965665.html', '29.Industrial Production Operation in September 2026'), (2, './202609/t20260917_1965348.html', '45.Industrial Production Operation in August 2026')]
-- oldest 470.Industrial Production Operation in July 2024: 000 tons) 4158 2.7 28344 -0.4 Crude petroleum oil (10,000 tons) 1790 3.4 12496 2.1 Crude processing capacity (10,000 tons) 5906 -6.1 41915 -1.2 Natural gas (100 million cubic meters) 200 7.9 1436 6.2 Electricity generation of industrial enterprises above the designated size (100 million kilowatt-hours) 8831 2.5 53239 4.8 Thermal power (100 million kilowatt-hours) 5749 -4.9 35814 0.5 Hydropower (100 million kilowatt-hours) 1664 36.2 7188 24.5 Nuclear-power (100 million kilowatt-hours) 397 4.3 2518 0.8 Wind power (100 million kilowatt-hours) 661 0.9 5437 7.1 Solar power (100 million kilowatt-hours) 360 16.4 2282 26.4 Sales ratio (%) 97.2 -0.5 (percentage point) 95.9 -0.6 (percentage point) Export delivery value (100 million yuan) 12785 6.4 85182 3.6 Annotations: 1. Explanatory Notes Growth r
+# APAC source check 2026-12-17 08:05 UTC
+- RE 2026-04: 1373800 B
+- RE 2021-06: 1207592 B
+- RE 2020-09: 946114 B
+- RE 2018-10: 610304 B
+- RE 2022-02: 1371798 B
+- nbs_index.html: 11994 B
+- nbs_index1.html: 11976 B
+- nbs_oct2026.html: 145765 B
