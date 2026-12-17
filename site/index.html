@@ -2741,7 +2741,7 @@ function phToggle(z) {
   phSave(); renderPrices();
 }
 /* Market data region: Europe (this page's own tabs) or Asia-Pacific (apac-md.js, loaded on first use) */
-const APAC_JS = 'apac-md.js?v=28';
+const APAC_JS = 'apac-md.js?v=29';
 // Market data's three toggles: Europe, Asia-Pacific and China tariffs (each its own hash: #prices, #prices-apac, #china-tariffs)
 const REGION_HASH = {eu: 'prices', apac: 'prices-apac', cn: 'china-tariffs'};
 function showRegion(region) {
@@ -3409,6 +3409,8 @@ function drawLines(box, o) {
     let d = '', pen = false;
     sr.vals.forEach((v, i) => { if (v === null || v === undefined || !isFinite(v)) { pen = false; return; } d += (pen ? 'L' : 'M') + x(o.xs[i]).toFixed(1) + ',' + y(v).toFixed(1); pen = true; });
     s += '<path d="' + d + '" fill="none" stroke="' + sr.color + '" stroke-width="' + (sr.width || 2) + '" stroke-linejoin="round" stroke-linecap="round"/>';
+    const ok = v => v !== null && v !== undefined && isFinite(v);   // a value with no neighbour has no line: draw a dot
+    sr.vals.forEach((v, i) => { if (ok(v) && !ok(sr.vals[i - 1]) && !ok(sr.vals[i + 1])) s += '<circle cx="' + x(o.xs[i]).toFixed(1) + '" cy="' + y(v).toFixed(1) + '" r="3.5" fill="' + sr.color + '"/>'; });
   }
   s += '<line class="xh" x1="0" x2="0" y1="' + padT + '" y2="' + (H - padB) + '" stroke="var(--ink-2)" visibility="hidden" pointer-events="none"/>';
   s += '<rect class="hit" x="' + padL + '" y="' + padT + '" width="' + (W - padL - padR) + '" height="' + (H - padT - padB) + '" fill="transparent"' + (o.onClick ? ' style="cursor:pointer"' : '') + '/></svg><div class="tip"></div>';

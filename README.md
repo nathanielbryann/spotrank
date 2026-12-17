@@ -484,6 +484,30 @@ On the repository page, click **Add file, then Create new file**. Type the name
 `.github/workflows/update-and-deploy.yml` (the slashes create the folders), paste the contents of
 that file from the zip, and click **Commit changes**.
 
+### LNG imports (Asia-Pacific, Fuel & CO2 tab)
+
+`scripts/fetch_lng_imports.py` (daily, in the Asia-Pacific generation step) writes `site/data/apac_lng.json`:
+monthly LNG imports from January 2016 and Japan's power companies' weekly LNG stocks. All official and free, no key:
+
+- **Japan**: Ministry of Finance, Trade Statistics of Japan, the monthly release PDF
+  (`customs.go.jp/toukei/shinbun/trade-st_e/YYYY/YYYYMM{7,6,5,4}e.pdf`: 7 confirmed, about a year later; 6 detailed;
+  5 and 4 provisional), the first LNG line (thousand tonnes, million yen). Out about two weeks after the month; the
+  10- and 20-day releases have totals only. The last three months, and any month not yet confirmed within 15 months,
+  are read again.
+- **South Korea**: Korea Customs Service, `tradedata.go.kr`, 수출입 실적 (품목별), HS 271111, monthly imports in
+  tonnes and thousand US dollars: the POST the site's own page sends (`/cts/hmpg/retrieveTrade.do`, `priodKind=MON`,
+  `hsSgnGrpCol=HS6_SGN`). No key (data.go.kr's API needs one). Korea has no pipeline gas.
+- **China**: LNG from the JODI Gas World Database (`jodi-publisher/gas/31/GAS_world_NewFormat.zip`, `IMPLNG`,
+  `KTONS`), China's customs figures about three months late; all gas imports (pipeline and LNG) from the customs
+  English site, table (6) Major Imports by Quantity and Value, "Natural gases" (10,000 tonnes), for later months. The
+  customs site lists only the latest month's tables and its Chinese site blocks automated access, so that series
+  builds up from November 2026; NBS's English energy releases stopped quoting gas imports in 2025.
+- **Japan's LNG stocks**: METI's weekly PDF 発電用LNGの在庫状況 (10,000 tonnes, end of week); it shows only recent
+  weeks, so the series builds up from October 2026.
+
+The panel follows the period picker (months it touches; the last 12 months when the period is shorter than three) and
+shows import prices (value ÷ tonnes at 52 MMBtu per tonne, CIF) against the month's JKM average.
+
 ## Checking a new source
 
 To see whether a GitHub runner can reach a source, put `urls` on the first line of `.github/apac-check.txt`, a

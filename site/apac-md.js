@@ -505,7 +505,7 @@
   // areas with no daily data: their whole mix comes by month from data/apac_gen_monthly.json (fuels, mix)
   const GEN_MONTHLY = new Set(['KR', 'IN', 'CN']);
   const monthlyMix = k => side.GENM && side.GENM.areas && side.GENM.areas[k] && side.GENM.areas[k].mix ? side.GENM.areas[k] : null;
-  const side = {gen: 'idle', GEN: null, fuel: 'idle', FUEL: null, TTF: null, genm: 'idle', GENM: null, carbon: 'idle', CARBON: null};
+  const side = {gen: 'idle', GEN: null, fuel: 'idle', FUEL: null, TTF: null, genm: 'idle', GENM: null, carbon: 'idle', CARBON: null, lng: 'idle', LNG: null};
   // generation by area: data/split/apac-gen-index.json (each area without its days) and one file per area, loaded
   // when the area is shown; without the split files, the whole data/apac_gen.json
   const genParts = {};
@@ -934,6 +934,75 @@
     }
     DL.ap_jkm = {name: 'apac-jkm-' + S.from + '-' + S.to, header: ['date', 'jkm_usd_mmbtu', 'contract', 'jkm_eur_mwh', 'ttf_eur_mwh', 'source'],
       rows: inP.map(x => [x, J[x][0], J[x][1], R2(toE(x, J[x][0])), ttfAt(x), J[x][2] === 'm' ? 'Investing.com (manual)' : 'ICE'])};
+    renderLng(body, {J, usdAt, fxAt, MWH, eur});
+  }
+
+  /* ---------- LNG imports: Japan, South Korea, China by month; Japan's power companies' weekly LNG stocks ---------- */
+  const MMBTU_PER_T = 52;   // a tonne of LNG, roughly (51-54 by origin)
+  function renderLng(body, X) {
+    if (side.lng === 'idle') loadSide('lng', 'data/apac_lng.json', j => { side.LNG = j; });
+    body.insertAdjacentHTML('beforeend', '<section class="panel" id="ap-lng"></section>');
+    const box = $('#ap-lng');
+    if (side.lng !== 'ok') { box.innerHTML = '<h2>LNG imports</h2><p class="mo-sum">' + (side.lng === 'none' ? 'The LNG import figures aren\'t available yet.' : 'Loading…') + '</p>'; return; }
+    const L = side.LNG, M = L.months || {}, MT = L.meta || {};
+    const JP = M.JP || {}, KR = M.KR || {}, CN = M.CN || {}, CG = M.CN_gas || {};
+    const all = [...new Set([].concat(Object.keys(JP), Object.keys(KR), Object.keys(CN), Object.keys(CG)))].sort();
+    if (!all.length) { box.innerHTML = '<h2>LNG imports</h2><p class="mo-sum">No figures yet.</p>'; return; }
+    const touches = k => k + '-01' <= S.to && k + '-' + String(daysInYM(k)).padStart(2, '0') >= S.from;
+    let keys = all.filter(touches), wide = false;
+    if (keys.length < 3) { keys = all.slice(-12); wide = true; }   // a short period: the last 12 months instead
+    const from = keys[0] + '-01', lastK = keys[keys.length - 1], to = lastK + '-' + String(daysInYM(lastK)).padStart(2, '0');
+    const mt = (o, k) => o[k] ? o[k][0] / 1000 : null;   // thousand tonnes -> million tonnes
+    const series = [
+      {name: 'Japan', color: 'var(--s1)', vals: keys.map(k => mt(JP, k))},
+      {name: 'South Korea', color: 'var(--s2)', vals: keys.map(k => mt(KR, k))},
+      {name: 'China (LNG)', color: 'var(--s3)', vals: keys.map(k => mt(CN, k))},
+      {name: 'China (all gas imports)', color: 'var(--s4)', vals: keys.map(k => mt(CG, k)), width: 1.5}];
+    const sh = series.filter(sr => sr.vals.some(v => v !== null));
+    // import prices: Korea's dollars and Japan's yen per tonne, in $/MMBtu (or €/MWh), against the month's JKM average
+    const mid = k => k + '-15';
+    const toUnit = (usdMmbtu, k) => { if (usdMmbtu === null) return null; if (!X.eur) return usdMmbtu; const r = X.usdAt(mid(k)); return r ? usdMmbtu / r / X.MWH : null; };
+    const krP = k => KR[k] && KR[k][0] > 0 ? KR[k][1] * 1000 / (KR[k][0] * 1000 * MMBTU_PER_T) : null;
+    const jpP = k => { if (!JP[k] || !(JP[k][0] > 0)) return null; const jpy = X.fxAt('JPY', mid(k)), usd = X.usdAt(mid(k)); return jpy && usd ? JP[k][1] * 1e6 / jpy * usd / (JP[k][0] * 1000 * MMBTU_PER_T) : null; };
+    const jkmM = k => { const v = Object.keys(X.J).filter(d => d.slice(0, 7) === k).map(d => X.J[d][0]); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
+    const pu = X.eur ? '€/MWh' : '$/MMBtu', fp = v => v === null ? '–' : (X.eur ? '€' : '$') + v.toFixed(2);
+    const latest = (o, name) => {
+      const ks = Object.keys(o).sort(), k = ks[ks.length - 1]; if (!k) return '';
+      const p = (+k.slice(0, 4) - 1) + k.slice(4), v = o[k][0] / 1000, pv = o[p] ? o[p][0] / 1000 : null;
+      return `${esc(name)} <b>${v.toFixed(2)} Mt</b> in ${esc(ymLabel(k))}` + (pv ? ` (${v >= pv ? '+' : '−'}${Math.abs((v / pv - 1) * 100).toFixed(1)}% on a year earlier)` : '');
+    };
+    const pRows = keys.slice(-6).map(k => [k, toUnit(jpP(k), k), toUnit(krP(k), k), toUnit(jkmM(k), k)]).filter(r => r[1] !== null || r[2] !== null);
+    const st = Object.keys(L.stocks || {}).sort();
+    box.innerHTML = `<div class="lb-head"><div><h2 style="margin-bottom:4px">LNG imports</h2>
+        <p class="ph-sub">Monthly LNG imports of Japan, South Korea and China, in million tonnes, ${wide ? 'over the last 12 months (the period above is shorter)' : `for the months the period above touches (${esc(ymLabel(keys[0]))} to ${esc(ymLabel(lastK))})`}.</p></div>
+        <button class="btn dl" type="button" data-dl="ap_lng">Download CSV</button></div>
+      <p class="mo-sum">Latest: ${[latest(JP, 'Japan'), latest(KR, 'South Korea'), latest(CN, 'China (LNG)'), latest(CG, 'China, all gas imports')].filter(Boolean).join('; ')}.</p>
+      <div class="chart-wrap" id="ap-lng-chart"></div><div class="ph-legend" id="ap-lng-key" style="margin-top:6px"></div>
+      ${pRows.length ? `<h3 class="ph-h3" style="margin-top:14px">Import price against JKM, ${pu}</h3>
+      <div class="tbl-scroll"><table><thead><tr><th>Month</th><th class="num">Japan, imports</th><th class="num">South Korea, imports</th><th class="num">JKM, month average</th></tr></thead><tbody>${
+        pRows.map(r => `<tr><td>${esc(ymLabel(r[0]))}</td><td class="num">${fp(r[1])}</td><td class="num">${fp(r[2])}</td><td class="num">${fp(r[3])}</td></tr>`).join('')}</tbody></table></div>` : ''}
+      ${st.length ? `<h3 class="ph-h3" style="margin-top:14px">Japan: the large power companies' LNG stocks, end of week, million tonnes</h3><div class="chart-wrap" id="ap-lng-stock"></div>` : ''}
+      <p class="map-note" style="max-width:none;margin-left:0" id="ap-lng-note"></p>`;
+    drawLines($('#ap-lng-chart'), {from, to, xs: keys.map(k => daysBetween(from, k + '-15')), labels: keys.map(ymLabel), aria: 'LNG imports by month', unit: 'Mt', zeroBase: true,
+      series: sh, fmt: v => v.toFixed(2) + ' Mt'});
+    $('#ap-lng-key').innerHTML = sh.map(sr => `<span class="lg" style="padding:4px 10px"><i style="background:${sr.color};height:3px;width:14px;border-radius:2px"></i>${esc(sr.name)}</span>`).join('');
+    if (st.length) {
+      const sFrom = st[0], sTo = st[st.length - 1];
+      drawLines($('#ap-lng-stock'), {from: sFrom, to: sTo, xs: st.map(d => daysBetween(sFrom, d)), labels: st.map(d => 'Week to ' + fmtShortDay(d)), H: 150, aria: 'Japan power companies LNG stocks', unit: 'Mt', zeroBase: false,
+        series: [{name: 'LNG stocks', color: 'var(--s1)', vals: st.map(d => L.stocks[d] / 1000)}], fmt: v => v.toFixed(2) + ' Mt'});
+    }
+    const lnk = k => MT[k] ? `<a href="${esc(MT[k].url)}" target="_blank" rel="noopener">${esc(MT[k].source)}</a>` : '';
+    const cnLast = Object.keys(CN).sort().pop(), cgKeys = Object.keys(CG).sort();
+    $('#ap-lng-note').innerHTML = `Japan: ${lnk('JP')}, the LNG line of the imports table (the latest months provisional, replaced as the detailed and confirmed releases come out). ` +
+      `South Korea: ${lnk('KR')}; Korea has no pipeline gas, so this is all its gas imports. ` +
+      `China: LNG from the ${lnk('CN')}, which reports China's customs figures about three months late (latest ${cnLast ? esc(ymLabel(cnLast)) : '–'}); ` +
+      `for later months only all gas imports (pipeline and LNG) are out, from ${lnk('CN_gas')}${cgKeys.length ? ', kept from ' + esc(ymLabel(cgKeys[0])) : ''}. ` +
+      `Import prices: value ÷ tonnes, at ${MMBTU_PER_T} MMBtu per tonne (it varies by origin, about 51 to 54); Japan's yen and both in euro at the ECB rate of the 15th; CIF, so they include shipping. ` +
+      (st.length ? `Stocks: ${lnk('stocks')}; METI's page shows only recent weeks, so the series builds up from ${esc(fmtShortDay(st[0]))}.` : '');
+    const csvKeys = all.filter(k => !wide ? touches(k) : keys.includes(k));
+    DL.ap_lng = {name: 'apac-lng-imports-' + csvKeys[0] + '-' + csvKeys[csvKeys.length - 1], header: ['month', 'japan_kt', 'japan_value_million_jpy', 'japan_status', 'korea_kt', 'korea_value_thousand_usd', 'china_lng_kt', 'china_all_gas_kt', 'japan_usd_mmbtu', 'korea_usd_mmbtu', 'jkm_usd_mmbtu'],
+      rows: csvKeys.map(k => [k, JP[k] ? JP[k][0] : '', JP[k] ? JP[k][1] : '', JP[k] ? JP[k][2] || '' : '', KR[k] ? KR[k][0] : '', KR[k] ? KR[k][1] : '', CN[k] ? CN[k][0] : '', CG[k] ? CG[k][0] : '',
+        jpP(k) === null ? '' : R2(jpP(k)), krP(k) === null ? '' : R2(krP(k)), jkmM(k) === null ? '' : R2(jkmM(k))])};
   }
 
   /* ---------- entry ---------- */
