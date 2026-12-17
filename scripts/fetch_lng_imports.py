@@ -262,15 +262,12 @@ def fetch_cn_nbs(first=FIRST):
             except Exception:  # noqa
                 continue
             x = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", body.replace("&nbsp;", " ")))
-            for para in re.split(r"(?=From January to|In January and February|From January)", x):
-                if para.startswith("From January"):
-                    continue
-                g = re.search(r"(?:import of natural gas|natural gas import(?:ed|s)?)[^.]{0,40}?(\d+(?:\.\d+)?)\s*(million|10,000|thousand)\s*tons", para, re.I) or \
-                    re.search(r"(\d+(?:\.\d+)?)\s*(million|10,000|thousand)\s*tons of natural gas (?:were|was) imported", para, re.I)
-                if g:
-                    v = float(g.group(1)) * {"million": 1000, "10,000": 10, "thousand": 1}[g.group(2).lower()]
+            # the month's sentence comes first, the January-to-date one after it
+            g = re.search(r"import of natural gas was (\d+(?:\.\d+)?) (million|10,000|thousand) tons", x, re.I)
+            if g:
+                v = float(g.group(1)) * {"million": 1000, "10,000": 10, "thousand": 1}[g.group(2).lower()]
+                if v < 25000:   # a month, not January to date
                     out[k] = [round(v, 1)]
-                    break
             time.sleep(0.4)
         dates = re.findall(r'href="\./(20\d{2})(\d{2})/t', t)
         if dates and min(f"{a}-{b}" for a, b in dates) < first:
@@ -316,7 +313,7 @@ def main():
     ds.setdefault("months", {})
     ds.setdefault("stocks", {})
     for k, fn in (("JP", lambda: fetch_jp(ds["months"].get("JP", {}), a.full)), ("KR", lambda: fetch_kr(ds["months"].get("KR", {}), a.full)),
-                  ("CN", fetch_cn_jodi), ("CN_gas", lambda: fetch_cn_nbs(FIRST if a.full or not ds["months"].get("CN_gas") else shift(last_month(), -3))),
+                  ("CN", fetch_cn_jodi), ("CN_gas", lambda: fetch_cn_nbs(shift(last_month(), -15 if a.full or not ds["months"].get("CN_gas") else -3))),
                   ("CN_gas", fetch_cn_customs)):
         try:
             got = fn()
