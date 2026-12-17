@@ -3050,10 +3050,43 @@ def gensix():
     except Exception as e:  # noqa
         log(f"- nbs: {type(e).__name__} {str(e)[:120]}")
 
+
+def genseven():
+    """CEA homepage links to reports (renewables, executive summary); NBS English press-release list paging."""
+    def g(url, ref=None):
+        req = urllib.request.Request(url, headers={"User-Agent": UA, "Referer": ref or url})
+        with urllib.request.urlopen(req, timeout=90) as r:
+            return r.status, r.headers.get("content-type", ""), r.read()
+    section("CEA homepage links")
+    st_, ct, b = g("https://cea.nic.in/")
+    t = b.decode("utf-8", "replace")
+    open("diagnostics/apac/gen/cea_home.html", "w").write(t)
+    links = sorted(set(re.findall(r'href="([^"]+)"', t)))
+    keep = [l for l in links if re.search(r"(?i)report|renew|generation|summary|resd|opm|monthly", l)]
+    log(f"- {len(links)} links; report-ish: {keep[:60]}")
+    for l in keep:
+        if re.search(r"(?i)renew|re-gen|resd", l):
+            u = l if l.startswith("http") else "https://cea.nic.in" + (l if l.startswith("/") else "/" + l)
+            try:
+                st_, ct, b = g(u, ref="https://cea.nic.in/")
+                tt = b.decode("utf-8", "replace")
+                pdfs = sorted(set(re.findall(r'(?:https?://cea\.nic\.in)?/[^"\' ]+\.pdf|api/dashboardReports/[^"\' ]+', tt)))
+                log(f"  {u}: HTTP {st_} {len(b)} B; pdfs {pdfs[:8]}; api {sorted(set(re.findall(r'api/[A-Za-z]+/[A-Za-z/-]+', tt)))[:10]}")
+            except Exception as e:  # noqa
+                log(f"  {u}: {type(e).__name__} {str(e)[:80]}")
+    section("NBS English list paging")
+    for u in ("https://www.stats.gov.cn/english/PressRelease/index_1.html", "https://www.stats.gov.cn/english/PressRelease/index_10.html"):
+        try:
+            st_, ct, b = g(u)
+            t = b.decode("utf-8", "replace")
+            log(f"- {u}: HTTP {st_}; industrial: {re.findall(r'href=\"([^\"]+)\"[^>]*>\s*([^<]*Industrial Production Operation[^<]*)<', t)[:3]}")
+        except Exception as e:  # noqa
+            log(f"- {u}: {type(e).__name__} {str(e)[:80]}")
+
 def main():
     log(f"# APAC source check {datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC")
     which = sys.argv[1] if len(sys.argv) > 1 else "gen"
-    fns = {"gen": (jkm, gen_nem, gen_wem, gen_nz, gen_sg), "prices": (jepx, nem, wem, nz, sg, ecb), "nemscada": (nem_scada,), "wafac": (wa_fac,), "wadpv": (wa_dpv,), "china": (cn_discover, cn_sites), "chinatwo": (cn_explore,), "chinathree": (cn_stategrid,), "jkmmodes": (jkm_modes,), "jpgen": (jp_gen,), "jpgentwo": (jp_gen2,), "jpgenthree": (jp_gen3,), "jpgenfour": (jp_gen4,), "jpgenfive": (jp_gen5,), "jpdebug": (jp_debug,), "jpkansai": (jp_kansai,), "newc": (newc,), "longhist": (longhist,), "longhisttwo": (longhist2,), "fixmonthly": (fixmonthly,), "metidebug": (metidebug,), "india": (india,), "indiatwo": (indiatwo,), "iex": (iex,), "iextest": (iextest,), "iexdebug": (iexdebug,), "gzpec": (gzpec,), "dcc": (dcc,), "mevr": (mevr,), "mevrhtml": (mevrhtml,), "nengapp": (nengapp,), "nengsearch": (nengapp2,), "mysteel": (mysteel,), "mysteelday": (mysteel2,), "krsmp": (krsmp,), "krsmptwo": (krsmp2,), "krhist": (krhist,), "krhisttwo": (krhist2,), "krhistthree": (krhist3,), "krjeju": (krhist4,), "smpmyph": (smpmyph,), "phmydepth": (smpmyphtwo,), "phreports": (phmore,), "phrepbrowser": (phrep,), "dpcrdepth": (dpcr,), "dpcrlist": (dpcr2,), "dpcrfile": (dpcr3,), "genprobe": (genprobe,), "gensecond": (genprobe2,), "genthird": (genprobe3,), "genfour": (genfour,), "ceaapi": (ceaapi,), "gensix": (gensix,), "energydc": (energydc,), "toutwo": (tou2,), "edcmap": (edcmap,), "edcusage": (edcusage,), "edcmore": (edcmore,)}[which]
+    fns = {"gen": (jkm, gen_nem, gen_wem, gen_nz, gen_sg), "prices": (jepx, nem, wem, nz, sg, ecb), "nemscada": (nem_scada,), "wafac": (wa_fac,), "wadpv": (wa_dpv,), "china": (cn_discover, cn_sites), "chinatwo": (cn_explore,), "chinathree": (cn_stategrid,), "jkmmodes": (jkm_modes,), "jpgen": (jp_gen,), "jpgentwo": (jp_gen2,), "jpgenthree": (jp_gen3,), "jpgenfour": (jp_gen4,), "jpgenfive": (jp_gen5,), "jpdebug": (jp_debug,), "jpkansai": (jp_kansai,), "newc": (newc,), "longhist": (longhist,), "longhisttwo": (longhist2,), "fixmonthly": (fixmonthly,), "metidebug": (metidebug,), "india": (india,), "indiatwo": (indiatwo,), "iex": (iex,), "iextest": (iextest,), "iexdebug": (iexdebug,), "gzpec": (gzpec,), "dcc": (dcc,), "mevr": (mevr,), "mevrhtml": (mevrhtml,), "nengapp": (nengapp,), "nengsearch": (nengapp2,), "mysteel": (mysteel,), "mysteelday": (mysteel2,), "krsmp": (krsmp,), "krsmptwo": (krsmp2,), "krhist": (krhist,), "krhisttwo": (krhist2,), "krhistthree": (krhist3,), "krjeju": (krhist4,), "smpmyph": (smpmyph,), "phmydepth": (smpmyphtwo,), "phreports": (phmore,), "phrepbrowser": (phrep,), "dpcrdepth": (dpcr,), "dpcrlist": (dpcr2,), "dpcrfile": (dpcr3,), "genprobe": (genprobe,), "gensecond": (genprobe2,), "genthird": (genprobe3,), "genfour": (genfour,), "ceaapi": (ceaapi,), "gensix": (gensix,), "genseven": (genseven,), "energydc": (energydc,), "toutwo": (tou2,), "edcmap": (edcmap,), "edcusage": (edcusage,), "edcmore": (edcmore,)}[which]
     for fn in fns:
         try:
             fn()
