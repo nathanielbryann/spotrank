@@ -3177,10 +3177,33 @@ def genten():
             log(f"- oldest: {type(e).__name__}")
     open("diagnostics/apac/gen/nbs_list.txt", "w").write("\n".join(f"{a}\t{b}\t{c}" for a, b, c in found))
 
+
+def genelev():
+    """Samples that the India/China monthly parsers missed."""
+    os.makedirs("diagnostics/apac/gen", exist_ok=True)
+    sys.path.insert(0, "scripts")
+    import fetch_apac_gen_monthly as F
+    reps = F.cea_re_reports()
+    for k in ("2026-04", "2021-06", "2020-09", "2018-10", "2022-02"):
+        try:
+            b = F.http_get("https://cea.nic.in/api/dashboardReports/download-pdf/en/" + reps[k], ref=F.CEA_RE_LIST)
+            open(f"diagnostics/apac/gen/re_{k}.txt", "w").write(F.pdf_text(b))
+            log(f"- RE {k}: {len(b)} B")
+        except Exception as e:  # noqa
+            log(f"- RE {k}: {type(e).__name__} {str(e)[:100]}")
+    for u, fn in ((F.NBS_LIST + "index.html", "nbs_index.html"), (F.NBS_LIST + "index_1.html", "nbs_index1.html"),
+                  ("https://www.stats.gov.cn/english/PressRelease/202611/t20261117_1965883.html", "nbs_oct2026.html")):
+        try:
+            b = F.http_get(u, ref=F.NBS_LIST)
+            open("diagnostics/apac/gen/" + fn, "wb").write(b)
+            log(f"- {fn}: {len(b)} B")
+        except Exception as e:  # noqa
+            log(f"- {fn}: {type(e).__name__}")
+
 def main():
     log(f"# APAC source check {datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC")
     which = sys.argv[1] if len(sys.argv) > 1 else "gen"
-    fns = {"gen": (jkm, gen_nem, gen_wem, gen_nz, gen_sg), "prices": (jepx, nem, wem, nz, sg, ecb), "nemscada": (nem_scada,), "wafac": (wa_fac,), "wadpv": (wa_dpv,), "china": (cn_discover, cn_sites), "chinatwo": (cn_explore,), "chinathree": (cn_stategrid,), "jkmmodes": (jkm_modes,), "jpgen": (jp_gen,), "jpgentwo": (jp_gen2,), "jpgenthree": (jp_gen3,), "jpgenfour": (jp_gen4,), "jpgenfive": (jp_gen5,), "jpdebug": (jp_debug,), "jpkansai": (jp_kansai,), "newc": (newc,), "longhist": (longhist,), "longhisttwo": (longhist2,), "fixmonthly": (fixmonthly,), "metidebug": (metidebug,), "india": (india,), "indiatwo": (indiatwo,), "iex": (iex,), "iextest": (iextest,), "iexdebug": (iexdebug,), "gzpec": (gzpec,), "dcc": (dcc,), "mevr": (mevr,), "mevrhtml": (mevrhtml,), "nengapp": (nengapp,), "nengsearch": (nengapp2,), "mysteel": (mysteel,), "mysteelday": (mysteel2,), "krsmp": (krsmp,), "krsmptwo": (krsmp2,), "krhist": (krhist,), "krhisttwo": (krhist2,), "krhistthree": (krhist3,), "krjeju": (krhist4,), "smpmyph": (smpmyph,), "phmydepth": (smpmyphtwo,), "phreports": (phmore,), "phrepbrowser": (phrep,), "dpcrdepth": (dpcr,), "dpcrlist": (dpcr2,), "dpcrfile": (dpcr3,), "genprobe": (genprobe,), "gensecond": (genprobe2,), "genthird": (genprobe3,), "genfour": (genfour,), "ceaapi": (ceaapi,), "gensix": (gensix,), "genseven": (genseven,), "geneight": (geneight,), "genning": (genning,), "genten": (genten,), "energydc": (energydc,), "toutwo": (tou2,), "edcmap": (edcmap,), "edcusage": (edcusage,), "edcmore": (edcmore,)}[which]
+    fns = {"gen": (jkm, gen_nem, gen_wem, gen_nz, gen_sg), "prices": (jepx, nem, wem, nz, sg, ecb), "nemscada": (nem_scada,), "wafac": (wa_fac,), "wadpv": (wa_dpv,), "china": (cn_discover, cn_sites), "chinatwo": (cn_explore,), "chinathree": (cn_stategrid,), "jkmmodes": (jkm_modes,), "jpgen": (jp_gen,), "jpgentwo": (jp_gen2,), "jpgenthree": (jp_gen3,), "jpgenfour": (jp_gen4,), "jpgenfive": (jp_gen5,), "jpdebug": (jp_debug,), "jpkansai": (jp_kansai,), "newc": (newc,), "longhist": (longhist,), "longhisttwo": (longhist2,), "fixmonthly": (fixmonthly,), "metidebug": (metidebug,), "india": (india,), "indiatwo": (indiatwo,), "iex": (iex,), "iextest": (iextest,), "iexdebug": (iexdebug,), "gzpec": (gzpec,), "dcc": (dcc,), "mevr": (mevr,), "mevrhtml": (mevrhtml,), "nengapp": (nengapp,), "nengsearch": (nengapp2,), "mysteel": (mysteel,), "mysteelday": (mysteel2,), "krsmp": (krsmp,), "krsmptwo": (krsmp2,), "krhist": (krhist,), "krhisttwo": (krhist2,), "krhistthree": (krhist3,), "krjeju": (krhist4,), "smpmyph": (smpmyph,), "phmydepth": (smpmyphtwo,), "phreports": (phmore,), "phrepbrowser": (phrep,), "dpcrdepth": (dpcr,), "dpcrlist": (dpcr2,), "dpcrfile": (dpcr3,), "genprobe": (genprobe,), "gensecond": (genprobe2,), "genthird": (genprobe3,), "genfour": (genfour,), "ceaapi": (ceaapi,), "gensix": (gensix,), "genseven": (genseven,), "geneight": (geneight,), "genning": (genning,), "genten": (genten,), "genelev": (genelev,), "energydc": (energydc,), "toutwo": (tou2,), "edcmap": (edcmap,), "edcusage": (edcusage,), "edcmore": (edcmore,)}[which]
     for fn in fns:
         try:
             fn()
