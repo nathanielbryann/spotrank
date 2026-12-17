@@ -85,7 +85,10 @@ META = {
            "note": "Coal, lignite, gas, oil, nuclear and hydro are the plants of 25 MW and more that CEA monitors (captive plants are "
                    "not in it); wind, solar, biomass, bagasse, small hydro and other renewables come from CEA's monthly "
                    "renewable report. Imports from Bhutan are left out. Gas includes naphtha; oil is diesel. CEA publishes "
-                   "the renewable report about six weeks after the month, so the latest months come later."},
+                   "the renewable report about six weeks after the month, so the latest months come later. March to May 2020 have no "
+                   "daily reports: thermal, nuclear and hydro come from CEA's monthly executive summary, with thermal split "
+                   "into coal, lignite, gas and oil by the fuel shares of the daily reports around the gap (an estimate). "
+                   "November 2018's renewables come from the December 2018 report's fiscal-year table."},
     "CN": {"name": "China", "gas": "Gas",
            "source": "National Bureau of Statistics, Industrial Production Operation (monthly press release, output of major industrial products)",
            "url": "https://www.stats.gov.cn/english/PressRelease/",
@@ -601,6 +604,34 @@ def _pct_pair(v):
     return None
 
 
+def parse_cea_re_fy(text):
+    """The 2018-19 layout: a table with every month of the fiscal year so far (Apr-18 ... Oct-18 | cumulative | Oct-17 |
+    cumulative) -> {month of the fiscal year (1 = April): {source: (that month GWh, same month a year earlier GWh or
+    None)}}, or None. The year-earlier figure is there only for the report's own month."""
+    lines = text.splitlines()
+    for i, l in enumerate(lines):
+        toks = re.findall(r"\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)-\d{2}\b", l)
+        if len(toks) >= 2 and toks[0].startswith("Apr"):
+            n = len(toks) - 1
+            lab = {"Wind": "Wind", "Solar": "Solar", "Biomass": "Biomass", "Bagasse": "Bagasse", "SHP": "Small hydro",
+                   "Small": "Small hydro", "Others": "Other RE", "Total": "Total"}
+            d = {}
+            for l2 in lines[i + 1:i + 30]:
+                m = re.match(r"\s*(Wind|Solar|Biomass|Bagasse|SHP|Small|Others|Total)\b", l2)
+                v = _floats(l2)
+                if m and len(v) >= n + 2 and lab[m.group(1)] not in d:
+                    d[lab[m.group(1)]] = v
+            if not (all(k in d for k in IN_RE) and "Total" in d):
+                return None
+            out = {}
+            for j in range(n):
+                row = {k: (d[k][j], d[k][n + 1] if j == n - 1 else None) for k in IN_RE}
+                if abs(sum(x[0] for x in row.values()) - d["Total"][j]) <= max(2, 0.002 * d["Total"][j]):
+                    out[j + 1] = row
+            return out or None
+    return None
+
+
 def parse_cea_re(text):
     """The all-India figures of CEA's monthly renewable report -> {source: (this month GWh, same month a year earlier
     GWh)} for the six sources other than large hydro, or None. The report's layout changed several times:
@@ -629,22 +660,10 @@ def parse_cea_re(text):
         lh = d["LH"][0] if has_lh else 0
         if any(ok(d, t[0]) or ok(d, t[0] - lh) for t in rows[len(order):]):
             return {k: d[k] for k in IN_RE}
-    # fiscal-year table: Apr-18 ... Oct-18 | cumulative | Oct-17 | cumulative
-    for i, l in enumerate(lines):
-        toks = re.findall(r"\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)-\d{2}\b", l)
-        if len(toks) >= 2 and toks[0].startswith("Apr"):
-            n = len(toks) - 1
-            lab = {"Wind": "Wind", "Solar": "Solar", "Biomass": "Biomass", "Bagasse": "Bagasse", "SHP": "Small hydro",
-                   "Small": "Small hydro", "Others": "Other RE", "Total": "Total"}
-            d = {}
-            for l2 in lines[i + 1:i + 30]:
-                m = re.match(r"\s*(Wind|Solar|Biomass|Bagasse|SHP|Small|Others|Total)\b", l2)
-                v = _floats(l2)
-                if m and len(v) >= n + 2 and lab[m.group(1)] not in d:
-                    d[lab[m.group(1)]] = (v[n - 1], v[n + 1])
-            if all(k in d for k in IN_RE) and "Total" in d and ok(d, d["Total"][0]):
-                return {k: d[k] for k in IN_RE}
-            break
+    # fiscal-year table (2018-19)
+    fy = parse_cea_re_fy(text)
+    if fy and all(v[1] is not None for v in fy[max(fy)].values()):
+        return fy[max(fy)]
     # one page per source: total, wind, solar, biomass, bagasse, small hydro, others
     tot = [_floats(l) for l in lines if re.match(r"\s*All India Total", l)]
     tot = [v for v in tot if len(v) == 4]
@@ -696,6 +715,99 @@ def dgr_month(y, m):
     return None, None, last
 
 
+def parse_dgr17_full(text):
+    """Subreport 17 -> {row: (this month's actual GWh to date, this fiscal year's actual GWh to date)}."""
+    out = {}
+    for l in text.splitlines():
+        m = re.match(r"\s*(" + "|".join(re.escape(r) for r in sorted(DGR_ROWS, key=len, reverse=True)) + r")\s+(.*)$", l)
+        if m:
+            v = [float(x.replace(",", "")) for x in re.findall(r"-?\d[\d,]*\.\d+", m.group(2))]
+            if len(v) == 7:
+                out[m.group(1)] = (v[4], v[6])
+    return out if "COAL" in out and "HYDRO" in out else None
+
+
+def dgr_day(d):
+    u = f"https://npp.gov.in/public-reports/cea/daily/dgr/{d:%d-%m-%Y}/dgr17-{d:%Y-%m-%d}.pdf"
+    try:
+        return parse_dgr17_full(pdf_text(http_get(u, ref="https://npp.gov.in/publishedReports", tries=1)))
+    except Exception:  # noqa
+        return None
+
+
+CEA_EXEC_LIST = "https://cea.nic.in/reports/dashboardView?headingId=107&subHeadingId=1003&subSubHeadingId=10071&lang=en"
+
+
+def cea_exec_month(k):
+    """CEA's monthly Executive Summary, table 1 (Electricity Generation, BU): the month's thermal, nuclear and hydro
+    in GWh, or None."""
+    t = http_get(CEA_EXEC_LIST, ref="https://cea.nic.in/").decode("utf-8", "replace")
+    tok = None
+    for kk, row in re.findall(r'<tr class="report-item"[^>]*data-date="(\d{4}-\d{2})"[^>]*>(.*?)</tr>', t, re.S):
+        tk = re.findall(r"download-pdf/en/([0-9a-f-]{36})", row)
+        if kk == k and tk:
+            tok = tk[0]
+            break
+    if not tok:
+        return None
+    tx = pdf_text(http_get("https://cea.nic.in/api/dashboardReports/download-pdf/en/" + tok, ref=CEA_EXEC_LIST))
+    i = max(tx.find("Electricity Generation for"), 0)
+    out = {}
+    for l in tx[i:i + 3000].splitlines():
+        m = re.match(r"\s*(Thermal|Nuclear|Hydro)\s+(.*)$", l)
+        v = _floats(m.group(2)) if m else []
+        if m and len(v) >= 3 and m.group(1) not in out:
+            out[m.group(1)] = v[2] * 1000   # this month's achievement, BU -> GWh
+    return out if len(out) == 3 else None
+
+
+def in_gap_month(y, m, known):
+    """A month without the daily reports of its last days (Mar-May 2020). Thermal, nuclear and hydro come from CEA's
+    monthly executive summary; thermal is split into coal, lignite, gas and oil by the fuel shares in CEA's daily
+    reports for the gap: the fiscal-year-to-date of the first report after it, less that report's own month and the
+    months already known in between; failing that, the month to date of the last report within the month.
+    -> ({row: GWh}, description) or (None, None)"""
+    ex = cea_exec_month(ym(y, m))
+    if not ex:
+        return None, None
+    fy0 = y if m >= 4 else y - 1
+    fy_end = date(fy0 + 1, 3, 31)
+    d0 = date(y + (m == 12), m % 12 + 1, 1)
+    shares, how = None, ""
+    for i in range(0, 62):
+        d = d0 + timedelta(days=i)
+        if d > fy_end:
+            break
+        r = dgr_day(d)
+        if r:
+            agg = {f: r[f][1] - r[f][0] for f in r}
+            for (ky, km), row in known.items():
+                kd = date(ky, km, 1)
+                if date(fy0, 4, 1) <= kd < date(d.year, d.month, 1) and (ky, km) != (y, m):
+                    for f, v in row.items():
+                        agg[f] = agg.get(f, 0) - v
+            shares, how = agg, f"the fuel shares in CEA's daily report of {d:%d %b %Y} (fiscal year to date, less the months known)"
+            break
+    if shares is None:
+        for i in range(1, 31):
+            d = d0 - timedelta(days=i)
+            if d.month != m:
+                break
+            r = dgr_day(d)
+            if r:
+                shares, how = {f: r[f][0] for f in r}, f"the fuel shares in CEA's daily report of {d:%d %b %Y} (month to date)"
+                break
+    if shares is None:
+        return None, None
+    th = ["COAL", "LIGNITE", "NATURAL GAS", "NAPTHA", "DIESEL", "HIGH SPEED DIESEL", "MULTI FUEL"]
+    tot = sum(max(0.0, shares.get(f, 0.0)) for f in th)
+    if tot <= 0:
+        return None, None
+    out = {f: ex["Thermal"] * max(0.0, shares.get(f, 0.0)) / tot for f in th}
+    out["NUCLEAR"], out["HYDRO"] = ex["Nuclear"], ex["Hydro"]
+    return out, how
+
+
 def cea_re_reports():
     """{YYYY-MM: report token} of the monthly renewable reports listed on CEA's reports dashboard."""
     t = http_get(CEA_RE_LIST, ref="https://cea.nic.in/").decode("utf-8", "replace")
@@ -709,7 +821,7 @@ def cea_re_reports():
     return out
 
 
-def fetch_in(first, last, have=()):
+def fetch_in(first, last, have=(), prev_mix=None):
     """India by month: CEA's renewable report and the month-end daily report, months not stored yet."""
     reps = cea_re_reports()
     note(f"IN: {len(reps)} monthly renewable reports listed ({min(reps) if reps else '-'} to {max(reps) if reps else '-'})")
@@ -726,22 +838,45 @@ def fetch_in(first, last, have=()):
                 note(f"IN: renewable report {k} not read")
         return re_cache[k]
     mix, months, n = {}, {}, 0
+    prev_mix = prev_mix or {}
     for y_, m_ in month_iter(max(first, IN_FIRST), last):
         k = ym(y_, m_)
         if k in have:
             continue
         y, m = int(k[:4]), int(k[5:])
         nxt = ym(y + 1, m)
+        ren = None
         if k in reps and re_of(k):
             ren = {s_: v[0] for s_, v in re_of(k).items()}
         elif nxt in reps and re_of(nxt):
             ren = {s_: v[1] for s_, v in re_of(nxt).items()}
-        else:
+        else:   # a later report of the same fiscal year in the 2018-19 layout lists every month so far
+            fy0 = y if m >= 4 else y - 1
+            for y2, m2 in month_iter(k, ym(fy0 + 1, 3)):
+                k2 = ym(y2, m2)
+                if k2 == k or k2 not in reps:
+                    continue
+                try:
+                    fy = parse_cea_re_fy(pdf_text(http_get("https://cea.nic.in/api/dashboardReports/download-pdf/en/" + reps[k2], ref=CEA_RE_LIST)))
+                except Exception:  # noqa
+                    fy = None
+                idx = (m - 4) % 12 + 1
+                if fy and idx in fy:
+                    ren = {s_: v[0] for s_, v in fy[idx].items()}
+                    note(f"IN: {k} renewables from the {k2} report's fiscal-year table")
+                    break
+        if ren is None:
             continue
         conv, day, lastd = dgr_month(y, m)
         if not conv:
-            note(f"IN: {k} daily report not found")
-            continue
+            known = {(int(kk[:4]), int(kk[5:])): {"COAL": r[0] / 1000, "LIGNITE": r[1] / 1000, "NATURAL GAS": r[2] / 1000, "DIESEL": r[3] / 1000}
+                     for kk, r in list(prev_mix.items()) + list(mix.items())}
+            conv, how = in_gap_month(y, m, known)
+            if not conv:
+                note(f"IN: {k} daily report not found")
+                continue
+            day = lastd
+            note(f"IN: {k} from CEA's executive summary, thermal split by {how}")
         if day != lastd:
             note(f"IN: {k} from the report of day {day} (of {lastd})")
         g = lambda *ks: sum(conv.get(x, 0.0) for x in ks)   # noqa: E731
@@ -906,8 +1041,10 @@ def main():
             try:
                 if area == "KR":
                     got, mixes = fetch_kr(a.frm or "2002-01", ym(today.year, today.month))
+                elif area == "IN":
+                    got, mixes = fetch_in(a.frm or IN_FIRST, last_full, have, ds["areas"].get("IN", {}).get("mix", {}))
                 else:
-                    got, mixes = {"IN": fetch_in, "CN": fetch_cn}[area](a.frm or {"IN": IN_FIRST, "CN": ym(today.year - 1, today.month)}[area], last_full, have)
+                    got, mixes = fetch_cn(a.frm or ym(today.year - 1, today.month), last_full, have)
             except Exception as e:  # noqa
                 note(f"{area} failed: {type(e).__name__}: {str(e)[:150]}")
                 continue

@@ -383,6 +383,12 @@ spikes, Records, Generation and Fuel. €/MWh by default, with a local-currency 
   "same month last year" column of the next year's. A month is stored only once both are in (the renewable report
   comes about six weeks after the month); the last few months are read again each day, as CEA revises them. Imports
   from Bhutan are left out. The PDFs are read with `pdftotext` (poppler-utils, installed by the workflows).
+  Gaps: the daily reports of 20 March to 31 May 2020 are not online, so March, April and May 2020 take thermal,
+  nuclear and hydro from CEA's monthly Executive Summary (table 1, `subSubHeadingId=10071`) and split thermal into
+  coal, lignite, gas and oil by the fuel shares of the daily reports around the gap (the fiscal-year-to-date of the
+  first report after it, less the months known; else the last report's month to date): an estimate, said so in the
+  note. November 2018's renewable report doesn't parse; its figures come from a later report's fiscal-year table
+  (2018-19 layout, every month so far).
 - **China (monthly)**: the National Bureau of Statistics' English press release "Industrial Production Operation in
   <month>" (`stats.gov.cn/english/PressRelease/`), table Output of Major Industrial Products: thermal, hydro,
   nuclear, wind and solar power of industrial enterprises above the designated size (100 million kWh); Other = the
