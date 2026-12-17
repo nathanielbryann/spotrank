@@ -304,6 +304,12 @@ IEMOP's load-weighted average price (LWAP) for Luzon, Visayas, Mindanao and the 
 
 ### Asia-Pacific market data
 
+**Loading.** The page doesn't fetch the full `apac_prices.json` (2.3 MB) and `apac_gen.json` (1.3 MB): the deploy run
+splits them (`scripts/split_apac_data.py`, into `site/data/split/`, not committed) into one prices file per year plus
+a small meta file, and one generation file per area plus an index. The page loads the last two years of prices, draws,
+then loads the older years in the background (the period line says so meanwhile); the Generation tab loads only the
+areas it shows. Without the split files (a local copy of the repo, say) it falls back to the full files.
+
 The Market data tab has a **Europe | Asia-Pacific** switch (direct link: `#prices-apac`). The Asia-Pacific view
 (`site/apac-md.js`, loaded only when opened) has its own period picker and tabs: Prices, Spreads, Negative prices &
 spikes, Records, Generation and Fuel. €/MWh by default, with a local-currency switch.

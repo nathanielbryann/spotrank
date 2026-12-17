@@ -186,7 +186,7 @@
     const fi = $('#ap-from'), ti = $('#ap-to');
     fi.min = ti.min = d.first; fi.max = ti.max = d.last; fi.value = S.from; ti.value = S.to;
     const days = daysBetween(S.from, S.to) + 1;
-    $('#ap-period').innerHTML = 'Period: <b>' + esc(fmtShortDay(S.from)) + ' – ' + esc(fmtShortDay(S.to)) + '</b> · ' + days + ' day' + (days === 1 ? '' : 's');
+    $('#ap-period').innerHTML = 'Period: <b>' + esc(fmtShortDay(S.from)) + ' – ' + esc(fmtShortDay(S.to)) + '</b> · ' + days + ' day' + (days === 1 ? '' : 's') + (AP.partial ? ' · <span class="muted">loading the years before ' + esc(D().first.slice(0, 4)) + '…</span>' : '');
     document.querySelectorAll('[data-ap-tab]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.apTab === S.tab)));
     overview();
     const body = $('#ap-body');
@@ -506,6 +506,28 @@
   const GEN_MONTHLY = new Set(['KR', 'IN', 'CN']);
   const monthlyMix = k => side.GENM && side.GENM.areas && side.GENM.areas[k] && side.GENM.areas[k].mix ? side.GENM.areas[k] : null;
   const side = {gen: 'idle', GEN: null, fuel: 'idle', FUEL: null, TTF: null, genm: 'idle', GENM: null, carbon: 'idle', CARBON: null};
+  // generation by area: data/split/apac-gen-index.json (each area without its days) and one file per area, loaded
+  // when the area is shown; without the split files, the whole data/apac_gen.json
+  const genParts = {};
+  function loadGen() {
+    if (side.gen !== 'idle') return;
+    side.gen = 'loading';
+    const getJ = u => fetch(u, {cache: 'no-cache'}).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
+    getJ('data/split/apac-gen-index.json').then(j => { side.GEN = j; side.genSplit = true; side.gen = 'ok'; render(); })
+      .catch(() => getJ('data/apac_gen.json').then(j => { side.GEN = j; side.gen = 'ok'; render(); }).catch(() => { side.gen = 'none'; render(); }));
+  }
+  const genKeys = k => k === 'JP' ? [...new Set(JP_REGS.concat(['JP-HKD']))] : k === 'NEM' ? ['NEM-QLD', 'NEM-NSW', 'NEM-VIC', 'NEM-SA', 'NEM-TAS'] : [k];
+  function genReady(k) {   // true once the days of the areas behind k are in; else starts loading them
+    if (!side.genSplit) return true;
+    const A = side.GEN.areas, need = genKeys(k).filter(x => A[x] && !A[x].days);
+    if (!need.length) return true;
+    const todo = need.filter(x => !genParts[x]);
+    todo.forEach(x => { genParts[x] = fetch('data/split/apac-gen-' + x + '.json', {cache: 'no-cache'}).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(j => { A[x].days = j.days || {}; }).catch(() => { A[x].days = {}; }); });
+    if (todo.length) Promise.all(need.map(x => genParts[x])).then(() => render());
+    return false;
+  }
+  const genN = a => a ? (a.days ? Object.keys(a.days).length : a.n || 0) : 0;
   function loadSide(kind, url, after) {
     if (side[kind] !== 'idle') return;
     side[kind] = 'loading';
@@ -540,14 +562,15 @@
     return {meta: Object.assign({}, regs[0], {name: 'NEM'}), fuels, days};
   }
   function renderGen(body) {
-    if (side.gen === 'idle') loadSide('gen', 'data/apac_gen.json', j => { side.GEN = j; });
+    if (side.gen === 'idle') loadGen();
     if (side.gen !== 'ok') { body.innerHTML = '<section class="panel"><h2>Generation</h2><p class="mo-sum">' + (side.gen === 'none' ? 'The generation data isn\'t available yet.' : 'Loading…') + '</p></section>'; return; }
     if (side.genm === 'idle') loadSide('genm', 'data/apac_gen_monthly.json', j => { side.GENM = j; });
-    const avail = GEN_AREAS.filter(([k]) => GEN_MONTHLY.has(k) ? monthlyMix(k) : k === 'NEM' ? side.GEN.areas['NEM-NSW'] : k === 'JP' ? side.GEN.areas['JP-TKY'] : side.GEN.areas[k] && Object.keys(side.GEN.areas[k].days).length);
+    const avail = GEN_AREAS.filter(([k]) => GEN_MONTHLY.has(k) ? monthlyMix(k) : k === 'NEM' ? side.GEN.areas['NEM-NSW'] : k === 'JP' ? side.GEN.areas['JP-TKY'] : genN(side.GEN.areas[k]));
     if (!avail.some(([k]) => k === S.gArea)) S.gArea = avail.length ? avail[0][0] : 'NEM';
     const sel = `<label class="mo-pick">Area <select id="ap-gen-area">${avail.map(([k, l]) => `<option value="${k}"${k === S.gArea ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`;
     const seg = `<div class="seg seg-sm" role="group" aria-label="Show"><button type="button" data-ap-gen-unit="share" aria-pressed="${S.genUnit === 'share'}">Share</button><button type="button" data-ap-gen-unit="gwh" aria-pressed="${S.genUnit === 'gwh'}">GWh</button></div>`;
     if (GEN_MONTHLY.has(S.gArea)) { renderGenMonthly(body, monthlyMix(S.gArea), sel, seg); return; }
+    if (!genReady(S.gArea)) { body.innerHTML = `<section class="panel"><h2>Generation</h2>${sel}<p class="mo-sum">Loading…</p></section>`; return; }
     const G = genArea(S.gArea);
     if (!G) { body.innerHTML = `<section class="panel"><h2>Generation</h2>${sel}<p class="mo-sum">No data for this area.</p></section>`; return; }
     const ds = [...G.days.keys()].sort(), first = ds[0], last = ds[ds.length - 1];
@@ -920,9 +943,26 @@
     if (AP.state === 'loading') return;
     AP.state = 'loading';
     el.innerHTML = '<section class="panel"><p class="map-msg">Loading Asia-Pacific prices…</p></section>';
-    Promise.all([fetch('data/apac_prices.json', {cache: 'no-cache'}).then(r => r.json()), fetch('data/apac-map.json').then(r => r.json()).catch(() => null)])
-      .then(([ds, map]) => { AP.D = prepare(ds); AP.MAP = map; AP.state = 'ok'; shell(); render(); })
-      .catch(e => { AP.state = 'idle'; el.innerHTML = '<section class="panel"><p class="map-msg">The Asia-Pacific prices couldn\'t be loaded (' + esc(e.message || e) + ').</p></section>'; });
+    // the prices come split by year (data/split/, made at deploy): the last two years first, so the page can draw,
+    // then the older years in the background; without the split files, the whole file
+    const getJ = u => fetch(u, {cache: 'no-cache'}).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
+    const merge = (ds, parts) => { for (const p of parts) for (const k of ['days', 'status', 'extra', 'fx']) ds[k] = Object.assign(ds[k] || {}, p[k] || {}); return ds; };
+    const fail = e => { AP.state = 'idle'; el.innerHTML = '<section class="panel"><p class="map-msg">The Asia-Pacific prices couldn\'t be loaded (' + esc(e.message || e) + ').</p></section>'; };
+    const mapP = fetch('data/apac-map.json').then(r => r.json()).catch(() => null);
+    getJ('data/split/apac-prices-meta.json').then(meta => {
+      const ys = meta.years || [], recent = ys.slice(-2), older = ys.slice(0, -2);
+      return Promise.all([Promise.all(recent.map(y => getJ('data/split/apac-prices-' + y + '.json'))), mapP]).then(([parts, map]) => {
+        const ds = merge(Object.assign({}, meta), parts);
+        AP.D = prepare(ds); AP.MAP = map; AP.state = 'ok'; AP.partial = older.length > 0; shell(); render();
+        if (!older.length) return;
+        Promise.all(older.map(y => getJ('data/split/apac-prices-' + y + '.json'))).then(parts2 => {
+          AP.D = prepare(merge(ds, parts2)); AP.partial = false;
+          if (S.preset && S.preset !== 'custom') [S.from, S.to] = range(S.preset);
+          render();
+        }).catch(() => { AP.partial = false; render(); });
+      });
+    }).catch(() => Promise.all([getJ('data/apac_prices.json'), mapP])
+      .then(([ds, map]) => { AP.D = prepare(ds); AP.MAP = map; AP.state = 'ok'; shell(); render(); }).catch(fail));
   }
   window.APAC = {start, render: () => { if (AP.state === 'ok') render(); }, data: () => AP.D, state: S, helpers: {val, fmtV, shortOf, nameOf, unitLabel, iRange, bucketed, color}};
 })();

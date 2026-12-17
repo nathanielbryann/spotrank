@@ -231,6 +231,10 @@ jobs:
             git push
           fi
 
+      # the page loads the Asia-Pacific prices by year and the generation by area (not committed)
+      - name: Split the APAC data for the page
+        run: python scripts/split_apac_data.py
+
       - uses: actions/configure-pages@v5
 
       - uses: actions/upload-pages-artifact@v3

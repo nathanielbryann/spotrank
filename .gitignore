@@ -7,3 +7,6 @@ __pycache__/
 # fetched files of the APAC source check: a run artifact, not committed
 diagnostics/apac/*
 !diagnostics/apac/source_check.md
+
+# split copies of the APAC data for the page, made at deploy (scripts/split_apac_data.py)
+site/data/split/
