@@ -557,6 +557,7 @@ def fetch_kr(first, last):
 # ---------------------------------------------------------------- India (CEA)
 IN_FUELS = ["Coal", "Lignite", "Gas", "Oil", "Nuclear", "Hydro", "Small hydro", "Wind", "Solar", "Biomass", "Bagasse", "Other RE"]
 IN_FIRST = "2018-04"
+ONLY = set()   # --months
 CEA_RE_LIST = META["IN"]["url2"]
 IN_RE = ["Wind", "Solar", "Biomass", "Bagasse", "Small hydro", "Other RE"]
 
@@ -617,7 +618,7 @@ def parse_cea_re_fy(text):
                    "Small": "Small hydro", "Others": "Other RE", "Total": "Total"}
             d = {}
             for l2 in lines[i + 1:i + 30]:
-                m = re.match(r"\s*(Wind|Solar|Biomass|Bagasse|SHP|Small|Others|Total)\b", l2)
+                m = re.match(r"\s*(?:\d+\s+)?(Wind|Solar|Biomass|Bagasse|SHP|Small|Others|Total)\b", l2)
                 v = _floats(l2)
                 if m and len(v) >= n + 2 and lab[m.group(1)] not in d:
                     d[lab[m.group(1)]] = v
@@ -751,14 +752,16 @@ def cea_exec_month(k):
     if not tok:
         return None
     tx = pdf_text(http_get("https://cea.nic.in/api/dashboardReports/download-pdf/en/" + tok, ref=CEA_EXEC_LIST))
-    i = max(tx.find("Electricity Generation for"), 0)
-    out = {}
-    for l in tx[i:i + 3000].splitlines():
-        m = re.match(r"\s*(Thermal|Nuclear|Hydro)\s+(.*)$", l)
-        v = _floats(m.group(2)) if m else []
-        if m and len(v) >= 3 and m.group(1) not in out:
-            out[m.group(1)] = v[2] * 1000   # this month's achievement, BU -> GWh
-    return out if len(out) == 3 else None
+    for hit in re.finditer("Electricity Generation for", tx):   # the contents page names the table first
+        out = {}
+        for l in tx[hit.start():hit.start() + 3000].splitlines():
+            m = re.match(r"\s*(Thermal|Nuclear|Hydro)\s+(.*)$", l)
+            v = _floats(m.group(2)) if m else []
+            if m and len(v) >= 3 and m.group(1) not in out:
+                out[m.group(1)] = v[2] * 1000   # this month's achievement, BU -> GWh
+        if len(out) == 3:
+            return out
+    return None
 
 
 def in_gap_month(y, m, known):
@@ -841,7 +844,7 @@ def fetch_in(first, last, have=(), prev_mix=None):
     prev_mix = prev_mix or {}
     for y_, m_ in month_iter(max(first, IN_FIRST), last):
         k = ym(y_, m_)
-        if k in have:
+        if k in have or (ONLY and k not in ONLY):
             continue
         y, m = int(k[:4]), int(k[5:])
         nxt = ym(y + 1, m)
@@ -1017,6 +1020,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--areas", default="JP")
     ap.add_argument("--from", dest="frm", default=None, help="first month, YYYY-MM (default: JP the last two fiscal years; others 2016-01)")
+    ap.add_argument("--months", default=None, help="India only: just these months, comma-separated YYYY-MM (read again even if stored)")
     ap.add_argument("--merge", default=None, help="overlay the areas and months of this file onto the current one")
     a = ap.parse_args()
     ds = load()
@@ -1042,6 +1046,9 @@ def main():
                 if area == "KR":
                     got, mixes = fetch_kr(a.frm or "2002-01", ym(today.year, today.month))
                 elif area == "IN":
+                    if a.months:
+                        ONLY.update(x.strip() for x in a.months.split(","))
+                        have = set()
                     got, mixes = fetch_in(a.frm or IN_FIRST, last_full, have, ds["areas"].get("IN", {}).get("mix", {}))
                 else:
                     got, mixes = fetch_cn(a.frm or ym(today.year - 1, today.month), last_full, have)

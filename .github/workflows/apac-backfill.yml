@@ -6,6 +6,7 @@ name: APAC price history
 #   markets=JEPX,NEM,WEM,NZEM,NEMS   (optional; default all; markets=none skips prices)
 #   gen=2022-01-01         generation history too (optional), for gen_areas=NZ,SG,NEM (default all)
 #   monthly=JP,NZ,NEM,WA,KR,IN,CN   monthly generation further back (optional), from monthly_from=2016-01
+#   monthly_months=2020-03,2020-04   India only: just these months (optional)
 on:
   push:
     branches: [main, apac]
@@ -45,10 +46,11 @@ jobs:
           if [ -n "$GEN" ]; then python scripts/fetch_apac_gen.py --from "$GEN" --areas "${GEN_AREAS:-NZ,SG,NEM}"; fi
           MONTHLY="$(sed -n 's/^monthly=//p' .github/apac-backfill.txt | head -1)"
           MONTHLY_FROM="$(sed -n 's/^monthly_from=//p' .github/apac-backfill.txt | head -1)"
+          MONTHLY_MONTHS="$(sed -n 's/^monthly_months=//p' .github/apac-backfill.txt | head -1 | tr -dc '0-9,-')"
           if [ -n "$MONTHLY" ]; then
             echo '{"areas": {}}' > /tmp/genm_empty.json
             cp site/data/apac_gen_monthly.json /tmp/genm_before.json 2>/dev/null || cp /tmp/genm_empty.json site/data/apac_gen_monthly.json
-            python scripts/fetch_apac_gen_monthly.py --areas "$MONTHLY" --from "${MONTHLY_FROM:-2016-01}"
+            python scripts/fetch_apac_gen_monthly.py --areas "$MONTHLY" --from "${MONTHLY_FROM:-2016-01}" ${MONTHLY_MONTHS:+--months "$MONTHLY_MONTHS"}
             cp site/data/apac_gen_monthly.json /tmp/apac_genm_new.json
           fi
       - name: Commit
