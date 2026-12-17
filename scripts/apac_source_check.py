@@ -13,6 +13,12 @@ size and a look at the content (title and text for HTML, the first lines for CSV
 page, the file list of a zip). The files themselves go to diagnostics/apac/files/, which the workflow uploads as a
 run artifact ("apac-source-check", kept 14 days: gh run download <run id> -n apac-source-check) and does not commit.
 
+Or, to try out code that needs the network (a parser against the live files, say):
+
+    script
+    # 1200
+    scripts/some_check.py --any args       <- run from the repository root; its output goes into the report
+
 The probes written for each source while building the pages (JEPX, AEMO, EMC, IEX, KPX, Single Buyer, IEMOP, CEA,
 NBS, energydc ...) are in the git history of this file, up to December 2026.
 """
@@ -147,8 +153,18 @@ def main():
     mode, rest = (lines[0] if lines else ""), [l for l in lines[1:] if l and not l.startswith("#")]
     if mode == "urls":
         urls(rest)
+    elif mode == "script" and rest:
+        import shlex
+        import subprocess
+        args = shlex.split(rest[0])
+        log(f"$ python {' '.join(args)}")
+        r = subprocess.run([sys.executable] + args, capture_output=True, text=True, timeout=1500, cwd=os.path.join(HERE, ".."))
+        log("```")
+        log((r.stdout + ("\n" + r.stderr if r.stderr else ""))[-60000:])
+        log("```")
+        log(f"exit code {r.returncode}")
     else:
-        log(f"Unknown mode {mode!r}: the first line of .github/apac-check.txt should be 'urls' (see the top of this script).")
+        log(f"Unknown mode {mode!r}: the first line of .github/apac-check.txt should be 'urls' or 'script' (see the top of this script).")
     os.makedirs(OUT, exist_ok=True)
     with open(os.path.join(OUT, "source_check.md"), "w", encoding="utf-8") as f:
         f.write("\n".join(REPORT) + "\n")
