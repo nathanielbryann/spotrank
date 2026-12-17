@@ -598,8 +598,7 @@ table.fc-clues small { color: var(--muted); font-family: var(--f-body); font-siz
         <summary class="btn">Daily issues</summary>
         <div class="dd-menu">
           <a href="daily/"><b>European Spot Price Daily</b><span>Day-ahead prices across Europe, a new issue every morning</span></a>
-          <a href="apac/"><b>Asia-Pacific Spot Price Daily</b><span>Japan, Australia, New Zealand and Singapore, the day before</span></a>
-          <a href="#china-tariffs"><b>China tariffs</b><span>Business time-of-use tariffs in every Chinese region, updated daily</span></a>
+          <a href="apac/"><b>Asia-Pacific Spot Price Daily</b><span>Spot prices from India to New Zealand, the day before</span></a>
         </div>
       </details>
       <button class="btn" id="btn-help" type="button">How to play</button>
@@ -745,9 +744,10 @@ table.fc-clues small { color: var(--muted); font-family: var(--f-body); font-siz
 
   <div class="view" id="prices-view" hidden>
     <div class="md-region seg" role="group" aria-label="Market data region">
-      <button type="button" data-region="eu">Europe</button><button type="button" data-region="apac">Asia-Pacific</button>
+      <button type="button" data-region="eu">Europe</button><button type="button" data-region="apac">Asia-Pacific</button><button type="button" data-region="cn">China tariffs</button>
     </div>
     <div id="apac-md" hidden></div>
+    <div id="cn-view" hidden><div id="cn-root"></div></div>
     <section class="panel md-bar" id="eu-md-bar" aria-labelledby="md-title">
       <div class="ph-head">
         <div>
@@ -931,7 +931,6 @@ table.fc-clues small { color: var(--muted); font-family: var(--f-body); font-siz
     </div>
   </div>
 
-  <div class="view" id="cn-view" hidden><div id="cn-root"></div></div>
 
   <div class="view" id="board-view" hidden>
     <section class="panel" aria-labelledby="me-title">
@@ -2738,12 +2737,17 @@ function phToggle(z) {
 }
 /* Market data region: Europe (this page's own tabs) or Asia-Pacific (apac-md.js, loaded on first use) */
 const APAC_JS = 'apac-md.js?v=24';
-function showRegion(apac) {
-  lsSet('md-region', apac ? 'apac' : 'eu');
-  document.querySelectorAll('[data-region]').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.region === 'apac') === apac)));
+// Market data's three toggles: Europe, Asia-Pacific and China tariffs (each its own hash: #prices, #prices-apac, #china-tariffs)
+const REGION_HASH = {eu: 'prices', apac: 'prices-apac', cn: 'china-tariffs'};
+function showRegion(region) {
+  const apac = region === 'apac', cn = region === 'cn';
+  lsSet('md-region', region);
+  document.querySelectorAll('[data-region]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.region === region)));
   $('#apac-md').hidden = !apac;
-  // everything else on the Market data page is Europe's: hidden for Asia-Pacific (Europe's tabs are set by renderPrices)
-  document.querySelectorAll('#prices-view > :not(.md-region):not(#apac-md):not(.md-tab)').forEach(el => { el.hidden = apac; });
+  $('#cn-view').hidden = !cn;
+  // everything else on the Market data page is Europe's: hidden for Asia-Pacific and China (Europe's tabs are set by renderPrices)
+  document.querySelectorAll('#prices-view > :not(.md-region):not(#apac-md):not(#cn-view):not(.md-tab)').forEach(el => { el.hidden = apac || cn; });
+  if (cn) { document.querySelectorAll('#prices-view > .md-tab').forEach(t => { t.hidden = true; }); showChina(); return; }
   if (apac) {
     document.querySelectorAll('#prices-view > .md-tab').forEach(t => { t.hidden = true; });
     if (window.APAC) window.APAC.start($('#apac-md'));
@@ -2765,20 +2769,18 @@ function showChina() {
   document.head.appendChild(sc);
 }
 function route() {
-  const apac = location.hash === '#prices-apac';
-  const view = location.hash === '#prices' || apac ? 'prices' : location.hash === '#board' ? 'board' : location.hash === '#china-tariffs' ? 'cn' : 'game';
-  $('#cn-view').hidden = view !== 'cn';
+  const region = location.hash === '#prices-apac' ? 'apac' : location.hash === '#china-tariffs' ? 'cn' : location.hash === '#prices' ? 'eu' : null;
+  const view = region ? 'prices' : location.hash === '#board' ? 'board' : 'game';
   const dd = $('#dd-daily'); if (dd) dd.open = false;
-  const dataPanel = document.querySelector('section.panel.data'); if (dataPanel) dataPanel.hidden = apac || view === 'cn';   // that panel describes Europe's data
+  const dataPanel = document.querySelector('section.panel.data'); if (dataPanel) dataPanel.hidden = region === 'apac' || region === 'cn';   // that panel describes Europe's data
   $('#game-view').hidden = view !== 'game';
   $('#prices-view').hidden = view !== 'prices';
   $('#board-view').hidden = view !== 'board';
   $('#btn-prices').textContent = view === 'prices' ? 'Back to the game' : 'Market data';
   $('#btn-board').textContent = view === 'board' ? 'Back to the game' : 'Leaderboard';
   $('#btn-mode').hidden = view !== 'game';
-  if (view === 'prices') showRegion(apac);
+  if (view === 'prices') showRegion(region);
   else if (view === 'board') renderLeaderboard();
-  else if (view === 'cn') { showChina(); window.scrollTo({top: 0}); }
   else if (G && G.status !== 'playing') { renderAllZones(); renderCrowd(); }
 }
 
@@ -4075,8 +4077,8 @@ document.querySelectorAll('[data-gm-unit]').forEach(b => b.addEventListener('cli
 $('#pmo-date').addEventListener('change', e => { if (e.target.value) pmoSet(null, e.target.value); });
 $('#pmo-prev').addEventListener('click', () => pmoSet(null, isoLocal(addDays(parseISO(PMO.date), -1))));
 $('#pmo-next').addEventListener('click', () => pmoSet(null, isoLocal(addDays(parseISO(PMO.date), 1))));
-$('#btn-prices').addEventListener('click', () => { location.hash = location.hash === '#prices' || location.hash === '#prices-apac' ? 'game' : lsGet('md-region', 'eu') === 'apac' ? 'prices-apac' : 'prices'; });
-document.querySelectorAll('[data-region]').forEach(b => b.addEventListener('click', () => { location.hash = b.dataset.region === 'apac' ? 'prices-apac' : 'prices'; }));
+$('#btn-prices').addEventListener('click', () => { location.hash = ['#prices', '#prices-apac', '#china-tariffs'].includes(location.hash) ? 'game' : REGION_HASH[lsGet('md-region', 'eu')] || 'prices'; });
+document.querySelectorAll('[data-region]').forEach(b => b.addEventListener('click', () => { location.hash = REGION_HASH[b.dataset.region] || 'prices'; }));
 let lastSync = Date.now();
 document.addEventListener('visibilitychange', () => {   // back to this tab: pick up attempts made on another device
   if (document.hidden || !PLAYER || !DS || Date.now() - lastSync < 20000) return;

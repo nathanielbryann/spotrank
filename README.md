@@ -336,7 +336,7 @@ spikes, Records, Generation and Fuel. €/MWh by default, with a local-currency 
   (草稿, all of 2024) are flagged `draft` in `status`. The daily run re-reads the last 120 days, as drafts get confirmed
   later. MEVR's simple daily averages for 2024 and 2025 (340.3, 312.3) sit a few yuan below the exchange's
   volume-weighted yearly figures (346.8, 316.9). Not on the map yet.
-- **China tariffs** (its own page, `#china-tariffs`, in the Daily issues menu; `site/cn-tariffs.js`): industrial and commercial time-of-use tariffs for
+- **China tariffs** (Market data, third toggle after Europe and Asia-Pacific, `#china-tariffs`; `site/cn-tariffs.js`): industrial and commercial time-of-use tariffs for
   39 Chinese regions (provinces, Guangdong's five price areas, Mengxi/Mengdong, Jibei/southern Hebei, Shaanxi with and
   without Yulin, the Shenzhen-Shanwei zone), single-part and two-part, every voltage level. Source: energydc.cn
   (智电DC), which compiles each region's tariff from the provincial price notices and the grid companies' monthly
