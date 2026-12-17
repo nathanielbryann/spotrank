@@ -10,8 +10,9 @@ Sources (all official, free, no key):
   - CN: LNG: the JODI Gas World Database (jodidata.org, IMPLNG in thousand tonnes; China's own figures come from
     customs, reported to JODI; JODI marks them as not assessed). About three months later than customs.
     Total gas imports (pipeline and LNG): General Administration of Customs, English site, table (6) China's Major
-    Imports by Quantity and Value, the line "Natural gases" (10,000 tonnes), month column; for the months JODI
-    hasn't reached. The customs site lists only the recent months, so this series builds up from when it started.
+    Imports by Quantity and Value, the line "Natural gases" (10,000 tonnes), month column; and for history the NBS
+    English "Energy Production in <month>" releases, which quote the month's natural gas imports; customs wins where
+    both exist (it is read after). Shown for the months JODI hasn't reached.
   - JP stocks: METI (Agency for Natural Resources and Energy), 発電用LNGの在庫状況 (weekly, the large power
     companies' end-of-week LNG stocks, 10,000 tonnes); the PDF shows the last few months, so the series builds up.
 
@@ -235,6 +236,50 @@ def fetch_cn_customs():
     return out
 
 
+def fetch_cn_nbs(first=FIRST):
+    """Natural gas imports (pipeline and LNG), monthly, from NBS's English "Energy Production in <month>" releases:
+    the sentence on gas imports in the month's paragraph (before "From January to ...")."""
+    sys.path.insert(0, HERE)
+    lst = "https://www.stats.gov.cn/english/PressRelease/"
+    out, seen = {}, set()
+    for i in range(0, 150):
+        u = lst + ("index.html" if i == 0 else f"index_{i}.html")
+        try:
+            t = get(u, ref=lst, timeout=60, tries=3).decode("utf-8", "replace")
+        except Exception as e:  # noqa
+            note(f"CN NBS list {i}: {type(e).__name__}")
+            break
+        for h, title in re.findall(r'href="([^"]+)"[^>]*>([^<]*Energy Production[^<]*)<', t):
+            mm = re.search(r"in\s+([A-Za-z]+)\s+(\d{4})", title)
+            if not mm or mm.group(1)[:3].lower() not in MON:
+                continue
+            k = ym(int(mm.group(2)), MON[mm.group(1)[:3].lower()])
+            if k in seen or k < first:
+                continue
+            seen.add(k)
+            try:
+                body = get(h if h.startswith("http") else lst + h.lstrip("./"), ref=lst, timeout=60, tries=3).decode("utf-8", "replace")
+            except Exception:  # noqa
+                continue
+            x = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", body.replace("&nbsp;", " ")))
+            for para in re.split(r"(?=From January to|In January and February|From January)", x):
+                if para.startswith("From January"):
+                    continue
+                g = re.search(r"(?:import of natural gas|natural gas import(?:ed|s)?)[^.]{0,40}?(\d+(?:\.\d+)?)\s*(million|10,000|thousand)\s*tons", para, re.I) or \
+                    re.search(r"(\d+(?:\.\d+)?)\s*(million|10,000|thousand)\s*tons of natural gas (?:were|was) imported", para, re.I)
+                if g:
+                    v = float(g.group(1)) * {"million": 1000, "10,000": 10, "thousand": 1}[g.group(2).lower()]
+                    out[k] = [round(v, 1)]
+                    break
+            time.sleep(0.4)
+        dates = re.findall(r'href="\./(20\d{2})(\d{2})/t', t)
+        if dates and min(f"{a}-{b}" for a, b in dates) < first:
+            break
+        time.sleep(0.6)
+    note(f"CN (NBS, all gas): {len(out)} months ({min(out) if out else '-'} to {max(out) if out else '-'})")
+    return out
+
+
 # ---------------------------------------------------------------- Japan, METI weekly stocks
 def fetch_stocks():
     t = pdf_text(get(META["stocks"]["url"], ref="https://www.enecho.meti.go.jp/"))
@@ -271,7 +316,8 @@ def main():
     ds.setdefault("months", {})
     ds.setdefault("stocks", {})
     for k, fn in (("JP", lambda: fetch_jp(ds["months"].get("JP", {}), a.full)), ("KR", lambda: fetch_kr(ds["months"].get("KR", {}), a.full)),
-                  ("CN", fetch_cn_jodi), ("CN_gas", fetch_cn_customs)):
+                  ("CN", fetch_cn_jodi), ("CN_gas", lambda: fetch_cn_nbs(FIRST if a.full or not ds["months"].get("CN_gas") else shift(last_month(), -3))),
+                  ("CN_gas", fetch_cn_customs)):
         try:
             got = fn()
             ds["months"].setdefault(k, {}).update(got)
