@@ -23,9 +23,11 @@ for u in ("http://english.customs.gov.cn/Statics/7ae9a2c5-d911-41d7-bf39-42f77f0
         if re.search(r"(?i)gas|unit|commodit|crude|coal|liquef", line):
             print("  ", line[:220])
 
-b = get("https://www.jodidata.org/_resources/files/downloads/gas-data/jodi_gas_csv_beta.zip")
+b = get("https://www.jodidata.org/jodi-publisher/gas/31/GAS_world_NewFormat.zip")
 z = zipfile.ZipFile(io.BytesIO(b))
+print("files:", [(i.filename, i.file_size) for i in z.infolist()])
 lines = z.read(z.infolist()[0].filename).decode("utf-8", "replace").splitlines()
+print("header:", lines[0])
 print("\nJODI Gas: LNG imports (IMPLNG), last 4 months per country, and first month")
 for c in ("CN", "JP", "KR"):
     rows = [l.split(",") for l in lines if l.startswith(c + ",") and ",IMPLNG," in l]
