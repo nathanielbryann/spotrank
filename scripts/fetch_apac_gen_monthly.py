@@ -588,38 +588,80 @@ def _floats(line):
     return [float(x.replace(",", "")) for x in re.findall(r"-?\d[\d,]*\.\d+", line)]
 
 
+def _pct_pair(v):
+    """(this month, a year earlier) from a row holding them next to the "% of same period last year" column, which
+    tells which of the two comes first; None if the row has no such three."""
+    for i in range(len(v) - 2):
+        x, y, p = v[i], v[i + 1], v[i + 2]
+        if x > 0 and y > 0:
+            if abs(x / y * 100 - p) <= max(0.6, 0.005 * p):
+                return x, y
+            if abs(y / x * 100 - p) <= max(0.6, 0.005 * p):
+                return y, x
+    return None
+
+
 def parse_cea_re(text):
-    """The all-India table of CEA's monthly renewable report -> {source: (this month GWh, same month a year earlier GWh)}
-    for the six sources other than large hydro, or None. Two layouts: the summary table (2020 on) and the source-wise
-    page (2016-2019), each checked against its total."""
+    """The all-India figures of CEA's monthly renewable report -> {source: (this month GWh, same month a year earlier
+    GWh)} for the six sources other than large hydro, or None. The report's layout changed several times:
+      - a summary table, with or without capacity columns and large hydro, the two months in either order (2020 on);
+      - a table of every month of the fiscal year so far (2018-19);
+      - one page per source, each with an "All India Total" row (2020);
+      - a source-wise page with all six sources on one "All India Total" row (2016-2019).
+    Each is checked against its total."""
     lines = text.splitlines()
-    starts = [i for i, l in enumerate(lines) if "Summary of All India Total Renewable Energy" in l]
-    for s0 in reversed(starts):
+    ok = lambda d, t: abs(sum(d[k][0] for k in IN_RE) - t) <= max(2, 0.002 * t)   # noqa: E731
+    # summary table
+    for s0 in [i for i, l in enumerate(lines) if re.search(r"Summary of All India (Total )?Renewable Energy", l) and "…" not in l]:
         rows, has_lh = [], False
         for l in lines[s0 + 1:s0 + 90]:
             if re.search(r"Large", l):
                 has_lh = True
-            v = _floats(l)
-            if len(v) >= 5:
-                rows.append(v[-6:])
+            pr = _pct_pair(_floats(l))
+            if pr:
+                rows.append(pr)
             if len(rows) >= (9 if has_lh else 7):
                 break
         order = ["Wind", "Solar", "Biomass", "Bagasse", "Small hydro"] + (["LH"] if has_lh else []) + ["Other RE"]
         if len(rows) < len(order) + 1:
             continue
-        d = {k: (r[0], r[1]) for k, r in zip(order, rows)}
-        tots = [r[0] for r in rows[len(order):]]
-        s6 = sum(d[k][0] for k in IN_RE)
+        d = dict(zip(order, rows))
         lh = d["LH"][0] if has_lh else 0
-        if any(abs(s6 - t) <= max(2, 0.002 * t) or abs(s6 + lh - t) <= max(2, 0.002 * t) for t in tots):
+        if any(ok(d, t[0]) or ok(d, t[0] - lh) for t in rows[len(order):]):
             return {k: d[k] for k in IN_RE}
+    # fiscal-year table: Apr-18 ... Oct-18 | cumulative | Oct-17 | cumulative
+    for i, l in enumerate(lines):
+        toks = re.findall(r"\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)-\d{2}\b", l)
+        if len(toks) >= 2 and toks[0].startswith("Apr"):
+            n = len(toks) - 1
+            lab = {"Wind": "Wind", "Solar": "Solar", "Biomass": "Biomass", "Bagasse": "Bagasse", "SHP": "Small hydro",
+                   "Small": "Small hydro", "Others": "Other RE", "Total": "Total"}
+            d = {}
+            for l2 in lines[i + 1:i + 30]:
+                m = re.match(r"\s*(Wind|Solar|Biomass|Bagasse|SHP|Small|Others|Total)\b", l2)
+                v = _floats(l2)
+                if m and len(v) >= n + 2 and lab[m.group(1)] not in d:
+                    d[lab[m.group(1)]] = (v[n - 1], v[n + 1])
+            if all(k in d for k in IN_RE) and "Total" in d and ok(d, d["Total"][0]):
+                return {k: d[k] for k in IN_RE}
+            break
+    # one page per source: total, wind, solar, biomass, bagasse, small hydro, others
+    tot = [_floats(l) for l in lines if re.match(r"\s*All India Total", l)]
+    tot = [v for v in tot if len(v) == 4]
+    if len(tot) >= 7:
+        cur_first = tot[2][0] >= tot[2][1]   # solar grows year on year
+        pick = (lambda v: (v[0], v[1])) if cur_first else (lambda v: (v[1], v[0]))   # noqa: E731
+        d = {k: pick(v) for k, v in zip(IN_RE, tot[1:7])}
+        if ok(d, pick(tot[0])[0]):
+            return d
+    # source-wise page: all six sources on one row
     for l in lines:
         if "All India Total" in l:
             v = _floats(l)
             if len(v) >= 14:
                 v = v[-14:]
                 d = {k: (v[2 * i], v[2 * i + 1]) for i, k in enumerate(IN_RE)}
-                if abs(sum(x[0] for x in d.values()) - v[12]) <= 2:
+                if ok(d, v[12]):
                     return d
     return None
 
@@ -730,7 +772,7 @@ def nbs_releases(first, max_pages=150):
         except Exception as e:  # noqa
             note(f"CN: list page {i} failed: {type(e).__name__}")
             break
-        dates = re.findall(r"/t(20\d{2})(\d{2})\d{2}_", t)
+        dates = re.findall(r'href="\./(20\d{2})(\d{2})/t', t)   # the releases' own links, not the page's menu
         for h, title in re.findall(r'href="([^"]+)"[^>]*>([^<]*Industrial Production[^<]*)<', t):
             tl = re.sub(r"\s+", " ", title).lower()
             y = re.findall(r"(20\d{2})", tl)
@@ -757,12 +799,12 @@ def nbs_releases(first, max_pages=150):
 def parse_nbs(html):
     """Electricity rows of a release -> {fuel: GWh-equivalent in 100 million kWh} for the month (first column)."""
     t = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", html.replace("&nbsp;", " ")))
-    pat = {"total": r"Electricity generation[^()]*\(100 million kilowatt-hours\)\s*(-?[\d.]+)",
-           "Thermal (coal and gas)": r"Thermal power\s*\(100 million kilowatt-hours\)\s*(-?[\d.]+)",
-           "Hydro": r"Hydro-?\s?power\s*\(100 million kilowatt-hours\)\s*(-?[\d.]+)",
-           "Nuclear": r"Nuclear[- ]?\s?power\s*\(100 million kilowatt-hours\)\s*(-?[\d.]+)",
-           "Wind": r"Wind[- ]?\s?power\s*\(100 million kilowatt-hours\)\s*(-?[\d.]+)",
-           "Solar": r"Solar[- ]?\s?power\s*\(100 million kilowatt-hours\)\s*(-?[\d.]+)"}
+    pat = {"total": r"Electricity generation[^()]*\(100 million (?:kilowatt-hours|kWh)\)\s*(-?[\d.]+)",
+           "Thermal (coal and gas)": r"Thermal power\s*\(100 million (?:kilowatt-hours|kWh)\)\s*(-?[\d.]+)",
+           "Hydro": r"Hydro-?\s?power\s*\(100 million (?:kilowatt-hours|kWh)\)\s*(-?[\d.]+)",
+           "Nuclear": r"Nuclear[- ]?\s?power\s*\(100 million (?:kilowatt-hours|kWh)\)\s*(-?[\d.]+)",
+           "Wind": r"Wind[- ]?\s?power\s*\(100 million (?:kilowatt-hours|kWh)\)\s*(-?[\d.]+)",
+           "Solar": r"Solar[- ]?\s?power\s*\(100 million (?:kilowatt-hours|kWh)\)\s*(-?[\d.]+)"}
     out = {}
     for k, p in pat.items():
         m = re.search(p, t, re.I)
@@ -858,7 +900,7 @@ def main():
     last_full = ym((today.replace(day=1) - timedelta(days=1)).year, (today.replace(day=1) - timedelta(days=1)).month)
     for area in [x.strip() for x in a.areas.split(",") if x.strip()]:
         if area in ("KR", "IN", "CN"):
-            have = set(ds["areas"].get(area, {}).get("mix", {}))
+            have = set() if a.frm else set(ds["areas"].get(area, {}).get("mix", {}))   # --from: read everything from there again
             if area == "IN":   # the latest months again too: CEA revises its renewable figures for a while
                 have -= {ym(*x) for x in month_iter(ym(today.year - (today.month <= 3), (today.month - 4) % 12 + 1), last_full)}
             try:

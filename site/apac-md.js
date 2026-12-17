@@ -494,15 +494,16 @@
     'Wind': 'wind', 'Wind onshore': 'wind', 'Wind offshore': 'windoff', 'Solar': 'solar', 'Solar (utility)': 'solar', 'Rooftop solar': 'rooftop',
     'Geothermal': 'geo', 'Biomass': 'bio', 'Bioenergy': 'bio', 'Wood': 'bio', 'Biogas': 'biogas', 'Other RES': 'otherres',
     'Hydro': 'hydro', 'Pumped storage': 'pumped', 'Battery': 'battery', 'Storage (net)': 'battery',
-    'Net import/export': 'import', 'Import': 'import', 'Export': 'export', 'Other': 'unspec', 'PPA (outside the market)': 'unspec'};
+    'Net import/export': 'import', 'Import': 'import', 'Export': 'export', 'Other': 'unspec', 'PPA (outside the market)': 'unspec',
+    'Thermal (coal and gas)': 'coal', 'Small hydro': 'ror', 'Bagasse': 'biogas', 'Other RE': 'otherres'};
   const fuelCol = f => getComputedStyle(document.documentElement).getPropertyValue('--t-' + (FUEL_TOK[f] || 'unspec')).trim() || '#9aa6b2';
-  const RENEW = new Set(['Hydro', 'Wind', 'Solar (utility)', 'Solar', 'Rooftop solar', 'Bioenergy', 'Biomass', 'Wood', 'Geothermal']);
+  const RENEW = new Set(['Hydro', 'Small hydro', 'Bagasse', 'Other RE', 'Wind', 'Solar (utility)', 'Solar', 'Rooftop solar', 'Bioenergy', 'Biomass', 'Wood', 'Geothermal']);
   const JP_REGS = ['JP-HKD', 'JP-THK', 'JP-TKY', 'JP-CHB', 'JP-HKR', 'JP-KNS', 'JP-CGK', 'JP-SKK', 'JP-KYS'];
   const GEN_AREAS = [['JP', 'Japan (all areas)'], ['JP-HKD', 'Hokkaido'], ['JP-THK', 'Tohoku'], ['JP-TKY', 'Tokyo'], ['JP-CHB', 'Chubu'],
     ['JP-HKR', 'Hokuriku'], ['JP-KNS', 'Kansai'], ['JP-CGK', 'Chugoku'], ['JP-SKK', 'Shikoku'], ['JP-KYS', 'Kyushu'], ['NEM', 'NEM (all five regions)'], ['NEM-QLD', 'Queensland'], ['NEM-NSW', 'New South Wales'], ['NEM-VIC', 'Victoria'],
-    ['NEM-SA', 'South Australia'], ['NEM-TAS', 'Tasmania'], ['WA', 'Western Australia'], ['NZ', 'New Zealand'], ['SG', 'Singapore'], ['KR', 'South Korea (monthly)']];
+    ['NEM-SA', 'South Australia'], ['NEM-TAS', 'Tasmania'], ['WA', 'Western Australia'], ['NZ', 'New Zealand'], ['SG', 'Singapore'], ['KR', 'South Korea (monthly)'], ['IN', 'India (monthly)'], ['CN', 'China (monthly)']];
   // areas with no daily data: their whole mix comes by month from data/apac_gen_monthly.json (fuels, mix)
-  const GEN_MONTHLY = new Set(['KR']);
+  const GEN_MONTHLY = new Set(['KR', 'IN', 'CN']);
   const monthlyMix = k => side.GENM && side.GENM.areas && side.GENM.areas[k] && side.GENM.areas[k].mix ? side.GENM.areas[k] : null;
   const side = {gen: 'idle', GEN: null, fuel: 'idle', FUEL: null, TTF: null, genm: 'idle', GENM: null, carbon: 'idle', CARBON: null};
   function loadSide(kind, url, after) {
@@ -589,7 +590,7 @@
     renderGasCoal($('#ap-gc-wrap'), G, ok);
   }
 
-  // an area with monthly data only (South Korea): the mix month by month over the months the period touches; if it
+  // an area with monthly data only (South Korea, India, China): the mix month by month over the months the period touches; if it
   // touches none yet (the data comes about six weeks after the month), the last twelve months
   function renderGenMonthly(body, M, sel, seg) {
     const mixK = Object.keys(M.mix).sort(), firstK = mixK[0], lastK = mixK[mixK.length - 1];
@@ -611,9 +612,9 @@
         <div class="gm-ctrl">${sel}${seg}<button class="btn dl" type="button" data-dl="ap_gen">Download CSV</button></div></div>
         <p class="mo-sum" id="ap-gen-sum"></p><div class="chart-wrap" id="ap-gen-chart"></div><div class="ph-legend" id="ap-gen-key" style="margin-top:8px"></div>
         <div class="tbl-scroll" id="ap-gen-table"></div>
-        <p class="map-note" style="max-width:none;margin-left:0">${esc(M.note || '')} Data from ${esc(ymLabel(firstK))} to ${esc(ymLabel(lastK))}. Source: <a href="${esc(M.url)}" target="_blank" rel="noopener">${esc(M.source || '')}</a>.</p></section><div id="ap-gc-wrap"></div>`;
+        <p class="map-note" style="max-width:none;margin-left:0">${esc(M.note || '')} Data from ${esc(ymLabel(firstK))} to ${esc(ymLabel(lastK))}. Source${M.url2 ? 's' : ''}: <a href="${esc(M.url)}" target="_blank" rel="noopener">${esc(M.source || '')}</a>${M.url2 ? `; <a href="${esc(M.url2)}" target="_blank" rel="noopener">${esc(M.source2 || '')}</a>` : ''}.</p></section><div id="ap-gc-wrap"></div>`;
     $('#ap-gen-sum').innerHTML = (fallback ? `<span class="ph-sub" style="display:inline">The monthly data runs to ${esc(ymLabel(lastK))}, before the period above, so this shows the last twelve months.</span> ` : '') +
-      `${ks.length} month${ks.length === 1 ? '' : 's'} (${esc(ymLabel(ks[0]))}${ks.length > 1 ? ' to ' + esc(ymLabel(ks[ks.length - 1])) : ''}), <b>${(sum / 1000).toLocaleString('en', {maximumFractionDigits: 0})} GWh</b> in total. Largest source: <b>${esc(F[top])}</b> (${(tot[top] / sum * 100).toFixed(1)}%). Renewables (hydro, wind, solar, biomass): <b>${(ren / sum * 100).toFixed(1)}%</b>.` +
+      `${ks.length} month${ks.length === 1 ? '' : 's'} (${esc(ymLabel(ks[0]))}${ks.length > 1 ? ' to ' + esc(ymLabel(ks[ks.length - 1])) : ''}), <b>${(sum / 1000).toLocaleString('en', {maximumFractionDigits: 0})} GWh</b> in total. Largest source: <b>${esc(F[top])}</b> (${(tot[top] / sum * 100).toFixed(1)}%). Renewables (hydro, wind, solar, bioenergy): <b>${(ren / sum * 100).toFixed(1)}%</b>.` +
       ppaNote() +
       (!fallback && (S.from < firstK + '-01' || S.to.slice(0, 7) > lastK) ? ` <span class="ph-sub" style="display:inline">The data covers ${esc(ymLabel(ks[0]))} – ${esc(ymLabel(ks[ks.length - 1]))} of the period; whole months are shown.</span>` : '');
     const from = ks[0] + '-01', to = ks[ks.length - 1] + '-' + String(daysInYM(ks[ks.length - 1])).padStart(2, '0');
@@ -643,6 +644,7 @@
       o.t += v.reduce((a, x, j) => a + (curt.has(G.fuels[j]) ? 0 : (x || 0)), 0); o.n++; dm.set(k, o);
     }
     const M = side.GENM && side.GENM.areas ? side.GENM.areas[S.gArea] : null, mm = M ? M.months : {};
+    if (M && M.gc_note) { box.innerHTML = `<section class="panel"><h2 style="margin-bottom:4px">Gas vs coal · ${esc(M.name)}</h2><p class="mo-sum">${esc(M.gc_note)}</p></section>`; return; }
     const mKeys = Object.keys(mm).sort(), lastM = mKeys[mKeys.length - 1];
     const fromM = mKeys.map(k => ({k, g: mm[k][0], c: mm[k][1], t: mm[k][2], n: daysInYM(k), src: 'm', noroof: mm[k][3] === 0}));
     const fromD = [...dm.keys()].sort().map(k => Object.assign({k, src: 'd'}, dm.get(k)));

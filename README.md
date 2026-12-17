@@ -368,11 +368,25 @@ spikes, Records, Generation and Fuel. €/MWh by default, with a local-currency 
   Other RES = fuel cells, waste and ocean; Other non-RES = 기타; PPA = plants outside the market (mostly small solar,
   not split by fuel), which KPX publishes about two months after the market data: the page flags months still without
   it. Not included: plants selling straight to KEPCO and captive plants. Stored as `fuels` and `mix` on area `KR` in
-  `site/data/apac_gen_monthly.json`; the daily update re-reads it (`--areas JP,KR`). India and China were checked too:
-  CEA's daily report covers only conventional plants, and its monthly renewables reports (cea.nic.in) aren't reachable
-  from GitHub; the National Bureau of Statistics' monthly release gives fuel-by-fuel growth rates, not amounts.
+  `site/data/apac_gen_monthly.json`; the daily update re-reads it (`--areas JP,KR,IN,CN`).
+- **India (monthly)**: two CEA reports joined, from April 2018. Coal, lignite, gas (with naphtha), oil (diesel),
+  nuclear and large hydro come from the daily generation report's subreport 17 (Category Wise- Fuel Wise Generation,
+  `npp.gov.in/public-reports/cea/daily/dgr/DD-MM-YYYY/dgr17-YYYY-MM-DD.pdf`) of the month's last day, column "During
+  the current month, Actual (MU)": plants of 25 MW and more that CEA monitors, captive plants not included. Wind,
+  solar, biomass, bagasse, small hydro and other renewables come from CEA's Monthly Renewable Energy Generation report
+  (the reports dashboard, `subSubHeadingId=10068`; PDF via `/api/dashboardReports/download-pdf/en/<token>`), its
+  all-India table (the summary table from 2020, the source-wise page before); a month without its own report takes the
+  "same month last year" column of the next year's. A month is stored only once both are in (the renewable report
+  comes about six weeks after the month); the last few months are read again each day, as CEA revises them. Imports
+  from Bhutan are left out. The PDFs are read with `pdftotext` (poppler-utils, installed by the workflows).
+- **China (monthly)**: the National Bureau of Statistics' English press release "Industrial Production Operation in
+  <month>" (`stats.gov.cn/english/PressRelease/`), table Output of Major Industrial Products: thermal, hydro,
+  nuclear, wind and solar power of industrial enterprises above the designated size (100 million kWh); Other = the
+  total minus those. Thermal isn't split into coal and gas, so China's Gas vs coal panel only says so; distributed
+  solar is mostly missing. January and February are one release, split by days. The daily update reads the last
+  year of releases; history comes from a backfill run (`monthly=IN,CN`, `monthly_from=2018-01`).
 - **Gas vs coal** (below the generation mix, for areas with both: Japan and its areas, the NEM and its regions, WA,
-  New Zealand, South Korea): gas and coal by month as a share of all generation (or GWh per day), for the months the period picker
+  New Zealand, South Korea, India): gas and coal by month as a share of all generation (or GWh per day), for the months the period picker
   touches (a month counts if any of its days is in the period; the year-earlier comparison still looks at all the
   history). When the monthly figures end before the period starts, the panel says so. `scripts/fetch_apac_gen_monthly.py` writes `site/data/apac_gen_monthly.json`
   (`months: {YYYY-MM: [gas, coal, all] MWh}` per area); the page uses it for its months and the daily file for the
