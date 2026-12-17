@@ -627,7 +627,7 @@
     renderGasCoal($('#ap-gc-wrap'), {meta: M, fuels: [], days: new Map()}, () => true);
   }
 
-  /* ---------- Gas vs coal: gas and coal by month over all the history there is (the period picker doesn't apply) ---------- */
+  /* ---------- Gas vs coal: gas and coal by month, for the months the period above touches ---------- */
   const GAS_F = new Set(['LNG', 'Gas']), COAL_F = new Set(['Coal', 'Black coal', 'Brown coal']);
   const MON3 = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const daysInYM = k => new Date(+k.slice(0, 4), +k.slice(5, 7), 0).getDate();
@@ -650,7 +650,16 @@
     // what each area's plants supplied, so the two are drawn side by side where they overlap rather than joined
     // Japan: METI only (its basis differs from the grid companies' data, so the two are not joined)
     const jpM = S.gArea === 'JP' && fromM.length > 0, sep = false;
-    const months = jpM ? fromM : fromM.concat(fromD.filter(o => !lastM || o.k > lastM));
+    const allMonths = jpM ? fromM : fromM.concat(fromD.filter(o => !lastM || o.k > lastM));
+    // the months the period touches (a month counts if any of its days is in the period); the year-earlier comparison
+    // still looks across all the months there are
+    const inPer = o => o.k + '-01' <= S.to && o.k + '-' + String(daysInYM(o.k)).padStart(2, '0') >= S.from;
+    const months = allMonths.filter(inPer);
+    if (allMonths.length && !months.length) {
+      const a0 = allMonths[0].k, a1 = allMonths[allMonths.length - 1].k;
+      box.innerHTML = `<section class="panel"><h2 style="margin-bottom:4px">Gas vs coal · ${esc(G.meta.name)}</h2><p class="mo-sum">${a1 < S.from.slice(0, 7) ? `The monthly figures run to ${esc(ymLabel(a1))}, before this period starts. Pick a longer period, such as Last 12 months, to see them.` : `No monthly figures in this period: they run from ${esc(ymLabel(a0))} to ${esc(ymLabel(a1))}.`}</p></section>`;
+      return;
+    }
     const gT = months.concat(sep ? fromD : []).reduce((a, o) => a + o.g, 0), cT = months.concat(sep ? fromD : []).reduce((a, o) => a + o.c, 0);
     if (!months.length || gT <= 0 || cT <= 0) { box.innerHTML = ''; return; }
     const gn = M ? M.gas : gK.length === 1 ? G.fuels[gK[0]] : 'Gas', gl = gn === 'LNG' ? 'LNG' : 'gas', gwh = S.genUnit === 'gwh';
@@ -659,7 +668,7 @@
     const from = keys[0] + '-01', lastK = keys[keys.length - 1], to = lastK + '-' + String(daysInYM(lastK)).padStart(2, '0');
     const firstD = months.find(o => o.src === 'd');
     box.innerHTML = `<section class="panel"><div class="lb-head"><div><h2 style="margin-bottom:4px">Gas vs coal · ${esc(G.meta.name)}</h2>
-        <p class="ph-sub">${esc(gn)} and coal by month, ${gwh ? 'in GWh per day' : 'as a share of all generation'}, over all the history there is (${esc(ymLabel(keys[0]))} to ${esc(ymLabel(lastK))}); the period above doesn't apply here.</p></div>
+        <p class="ph-sub">${esc(gn)} and coal by month, ${gwh ? 'in GWh per day' : 'as a share of all generation'}, for the period above (${esc(ymLabel(keys[0]))} to ${esc(ymLabel(lastK))}${keys.length < 3 ? '; pick a longer period to see the trend' : ''}). History available: ${esc(ymLabel(allMonths[0].k))} to ${esc(ymLabel(allMonths[allMonths.length - 1].k))}.</p></div>
         <button class="btn dl" type="button" data-dl="ap_gc">Download CSV</button></div>
         <p class="mo-sum" id="ap-gc-sum"></p>
         <div class="chart-wrap" id="ap-gc-a"></div><div class="ph-legend" id="ap-gc-key" style="margin-top:6px"></div>
@@ -680,7 +689,7 @@
     const sh = (o, f) => o[f] / o.t * 100;
     const latest = (list, label) => {
       const full = list.filter(o => o.n >= daysInYM(o.k) - 1), L = full[full.length - 1]; if (!L) return '';
-      const pk = (+L.k.slice(0, 4) - 1) + L.k.slice(4), P = list.find(o => o.k === pk);
+      const pk = (+L.k.slice(0, 4) - 1) + L.k.slice(4), P = allMonths.concat(fromD).find(o => o.k === pk);
       return `${esc(ymLabel(L.k))}${label}: ${esc(gl)} <b>${sh(L, 'g').toFixed(1)}%</b> of generation, coal <b>${sh(L, 'c').toFixed(1)}%</b>` + (P ? ` (a year earlier: ${sh(P, 'g').toFixed(1)}% and ${sh(P, 'c').toFixed(1)}%).` : '.');
     };
     const full = months.filter(o => o.n >= daysInYM(o.k) - 1);

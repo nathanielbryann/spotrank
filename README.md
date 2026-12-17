@@ -372,8 +372,9 @@ spikes, Records, Generation and Fuel. €/MWh by default, with a local-currency 
   CEA's daily report covers only conventional plants, and its monthly renewables reports (cea.nic.in) aren't reachable
   from GitHub; the National Bureau of Statistics' monthly release gives fuel-by-fuel growth rates, not amounts.
 - **Gas vs coal** (below the generation mix, for areas with both: Japan and its areas, the NEM and its regions, WA,
-  New Zealand, South Korea): gas and coal by month as a share of all generation (or GWh per day), over all the history there is
-  (the period picker doesn't apply). `scripts/fetch_apac_gen_monthly.py` writes `site/data/apac_gen_monthly.json`
+  New Zealand, South Korea): gas and coal by month as a share of all generation (or GWh per day), for the months the period picker
+  touches (a month counts if any of its days is in the period; the year-earlier comparison still looks at all the
+  history). When the monthly figures end before the period starts, the panel says so. `scripts/fetch_apac_gen_monthly.py` writes `site/data/apac_gen_monthly.json`
   (`months: {YYYY-MM: [gas, coal, all] MWh}` per area); the page uses it for its months and the daily file for the
   months after it.
   - Japan: METI's 電力調査統計 2-(1) 発電実績 (one Excel file per fiscal year, monthly sheets, the 合計 row or the
