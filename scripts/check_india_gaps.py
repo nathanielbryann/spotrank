@@ -10,7 +10,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fetch_apac_gen_monthly as F  # noqa: E402
 
 reps = F.cea_re_reports()
-for k in ("2018-11", "2018-12", "2019-01", "2019-02", "2019-03", "2019-11"):
+for k in ("2018-11",):
     print(k, "listed" if k in reps else "NOT LISTED")
     if k not in reps:
         continue
@@ -20,12 +20,11 @@ for k in ("2018-11", "2018-12", "2019-01", "2019-02", "2019-03", "2019-11"):
         print("  fy:", {i: {s: v[0] for s, v in r.items()} for i, r in (F.parse_cea_re_fy(t) or {}).items()})
         if k in ("2018-11", "2018-12"):
             import re
-            for i, l in enumerate(t.splitlines()):
-                if re.search(r"Apr-1\d|All India|Wind|Total", l):
-                    print("   ", i, l[:200])
+            for i, l in enumerate(t.splitlines()[:22]):
+                print("   ", i, repr(l[:230]))
     except Exception:
         traceback.print_exc()
-for k in ("2020-03", "2020-04", "2020-05"):
+for k in ():
     try:
         print(k, "exec:", F.cea_exec_month(k))
     except Exception:
@@ -36,5 +35,5 @@ for k in ("2020-03", "2020-04", "2020-05"):
     except Exception:
         traceback.print_exc()
 from datetime import date
-for d in (date(2020, 6, 1), date(2020, 3, 19), date(2020, 3, 15)):
+for d in ():
     print(d, F.dgr_day(d))
