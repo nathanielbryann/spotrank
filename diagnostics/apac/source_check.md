@@ -1,41 +1,21 @@
-# APAC source check 2026-12-17 21:17 UTC
+# APAC source check 2026-12-17 21:19 UTC
 $ python scripts/checks/lng_sources.py
 ```
-GACC monthly bulletin links:
-   • Coverage of Major Imports &amp;
-                                    Exports | /Statistics/Statistics?ColumnId=6
-   • Interactive Tables | http://stats.customs.gov.cn/indexEn
-   Coverage of Major Imports & Exports | /statistics/Statistics?ColumnId=6
-   Interactive Tables | http://stats.customs.gov.cn/indexEn
-
-== • Coverage of Major Imports &amp;
-                                    Exports http://english.customs.gov.cn/Statistics/Statistics?ColumnId=6
-  natural gas: none
-  liquefied: none
-
-== Coverage of Major Imports & Exports http://english.customs.gov.cn/statistics/Statistics?ColumnId=6
-  natural gas: none
-  liquefied: none
-
-Japan Nov 2026 provisional, LNG lines:
-   LNG                         TMT         4,951        4.7             675,089   5.6      69.8       2.9
-   LNG                         TMT             442       14.7            48,247   3.2      46.1       1.4
-   LNG                         TMT               ‑                          ‑     ‑                   ‑
-   LNG                         TMT         1,429        41.8          190,259   3.2     132.0       2.2
-   LNG                         TMT              65     ZENZO              6,969   0.3      ZENZO       0.3
-   LNG                         TMT               ‑                            ‑     ‑                    ‑
-   LNG                         TMT         1,364         35.4           183,290   9.6      123.5       7.0
-   LNG                         TMT            363     ‑11.2           61,025   4.5   79.0           3.1
-   LNG                         TMT            365     ‑18.2           50,732 61.3      32.4      19.6
-
-Japan release links (first 25):
-   Nov.2026 ./trade-st_e/2026/2026114e.html
-   PDF;103kb ./trade-st_e/2026/2026114e.pdf
-   XML ./trade-st_e/2026/2026114e.xml
-   Nov.2026(First 20 days) ./trade-st_e/2026/2026112e.html
-   XML ./trade-st_e/2026/2026112e.xml
-   Nov.2026(First 10 days) ./trade-st_e/2026/2026111e.html
-   XML ./trade-st_e/2026/2026111e.xml
+ColumnId=1: ['Statistics - GACC'] 69 links; e.g. ['• Quarterly Release', '• Release Calendar', '• Explainatory Notes', '• Coverage of Major Imports & Exports', 'China Customs Statistics', 'Quarterly Release', 'Release Calendar', 'Explainatory Notes', 'Coverage of Major Imports & Exports', '(1) China&#39;s Total Export &amp; Import Values, Nov 2026(in CNY)', '(1) China&#39;s Total Export &amp; Import Values, Nov 2026 (in USD)', '(2) China&#39;s Total Export &amp; Import Values by Trade Mode,Nov 202']
+   -> • Coverage of Major Imports & Exports http://english.customs.gov.cn/Statistics/Statistics?ColumnId=6
+       no 'natural gas' on the page; text:  Statistics - GACC window.dataLayer = window.dataLayer || []; function gtag() { dataLayer.push(arguments); } gtag('js', new Date()); gtag('config', 'UA-98223577-4'); Home | 中文站 About GACC • Mission • Leadership • Organizational Structure • Rank Regime • Annual Reports --> Legislation • Laws &amp; Re
+   -> (5) China&#39;s Major Exports by Quantity and Value, Nov 2026 (in CNY) http://english.customs.gov.cn/Statics/ed8de609-a6fb-4555-a38a-673d46469ef9.html
+       no 'natural gas' on the page; text:  (5) China's Major Exports by Quantity and Value, Nov 2026 (in CNY) window.dataLayer = window.dataLayer || []; function gtag(){dataLayer.push(arguments);} gtag('js', new Date()); gtag('config', 'UA-98223577-4'); Home | 中文站 About GACC • Mission • The Minister • Principal Officials • Organizational Fu
+   -> (5) China&#39;s Major Exports by Quantity and Value, Nov 2026 (in USD) http://english.customs.gov.cn/Statics/98edefdd-71d1-439b-a706-bcbd581c80d3.html
+       no 'natural gas' on the page; text:  (5) China's Major Exports by Quantity and Value, Nov 2026 (in USD) window.dataLayer = window.dataLayer || []; function gtag(){dataLayer.push(arguments);} gtag('js', new Date()); gtag('config', 'UA-98223577-4'); Home | 中文站 About GACC • Mission • The Minister • Principal Officials • Organizational Fu
+ColumnId=2: ['Statistics - GACC'] 69 links; e.g. ['• Quarterly Release', '• Release Calendar', '• Explainatory Notes', '• Coverage of Major Imports & Exports', 'China Customs Statistics', 'Quarterly Release', 'Release Calendar', 'Explainatory Notes', 'Coverage of Major Imports & Exports', '（2）Imports and Exports by Country （Region） of Origin/Destination,10.20', '（3）Composition of Imports and Exports by Section and Division, 10.2026', '（4）Imports and Exports by HS Section and Division, 10.2026']
+ColumnId=3: ['Statistics - GACC'] 69 links; e.g. ['• Quarterly Release', '• Release Calendar', '• Explainatory Notes', '• Coverage of Major Imports & Exports', 'China Customs Statistics', 'Quarterly Release', 'Release Calendar', 'Explainatory Notes', 'Coverage of Major Imports & Exports']
+ColumnId=4: ['Statistics - GACC'] 66 links; e.g. ['• Quarterly Release', '• Release Calendar', '• Explainatory Notes', '• Coverage of Major Imports & Exports', 'China Customs Statistics', 'Quarterly Release', 'Release Calendar', 'Explainatory Notes', 'Coverage of Major Imports & Exports']
+ColumnId=5: ['Statistics - GACC'] 66 links; e.g. ['• Quarterly Release', '• Release Calendar', '• Explainatory Notes', '• Coverage of Major Imports & Exports', 'China Customs Statistics', 'Quarterly Release', 'Release Calendar', 'Explainatory Notes', 'Coverage of Major Imports & Exports']
+ColumnId=6: ['Statistics - GACC'] 69 links; e.g. ['• Quarterly Release', '• Release Calendar', '• Explainatory Notes', '• Coverage of Major Imports & Exports', 'China Customs Statistics', 'Quarterly Release', 'Release Calendar', 'Explainatory Notes', 'Coverage of Major Imports & Exports', 'Coverage of major imports for preliminary release(2024)', 'Coverage of major exports for preliminary release(2024)', 'Coverage of major imports(2024)']
+    Coverage of major imports for preliminary release(2024) failed InvalidURL
+ColumnId=7: ['Statistics - GACC'] 59 links; e.g. ['• Quarterly Release', '• Release Calendar', '• Explainatory Notes', '• Coverage of Major Imports & Exports', 'China Customs Statistics', 'Quarterly Release', 'Release Calendar', 'Explainatory Notes', 'Coverage of Major Imports & Exports']
+ColumnId=8: ['Statistics - GACC'] 69 links; e.g. ['• Quarterly Release', '• Release Calendar', '• Explainatory Notes', '• Coverage of Major Imports & Exports', 'China Customs Statistics', 'Quarterly Release', 'Release Calendar', 'Explainatory Notes', 'Coverage of Major Imports & Exports', 'Table 1 Index Number of Exports by HS2,Oct. 2026', 'Table 2 Index Number of Exports by SITC2,Oct. 2026', 'Table 3 Index Number of Exports by BEC,Oct. 2026']
 
 ```
 exit code 0
