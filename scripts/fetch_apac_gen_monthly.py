@@ -6,7 +6,9 @@ Asia-Pacific Generation tab.
     python scripts/fetch_apac_gen_monthly.py --merge /tmp/apac_genm_new.json
 
 Writes site/data/apac_gen_monthly.json:
-    {"areas": {key: {"name", "gas", "source", "url", "note", "months": {"YYYY-MM": [gas MWh, coal MWh, all MWh]}}}}
+    {"areas": {key: {"name", "gas", "source", "url", "note", "months": {"YYYY-MM": [gas MWh, coal MWh, all MWh]},
+                     optional "fuels": [names], "mix": {"YYYY-MM": [MWh per fuel]}}}}
+Areas with "mix" (South Korea, India) have no daily data: the Generation tab draws their whole mix by month.
 "all" is every source's generation, the denominator of the shares. Months already stored stay unless fetched again.
 
 Sources:
@@ -17,6 +19,10 @@ Sources:
   - NEM and its regions: AEMO's MMSDM monthly archive. DISPATCH_UNIT_SCADA (5-minute MW, positive values) by DUID;
     fuel from GENUNITS.CO2E_ENERGY_SOURCE through DUALLOC; region and dispatch type from DUDETAILSUMMARY (loads left
     out); rooftop solar from ROOFTOP_PV_ACTUAL (measurement, else satellite) where the month's archive has it.
+  - KR: KPX, EPSIS 전력거래량(전력시장·PPA) 연료원별 (monthly, GWh, from January 2002): the electricity traded in the market
+    by fuel, at the busbar (net of the plants' own use), plus plants on power purchase agreements outside the market
+    (PPA, mostly small solar). Coal = 유연탄 + 무연탄 + 석탄가스화 (IGCC); Other RES = 연료전지 + 해양 + 폐기물;
+    Other non-RES = 기타. Not included: plants that sell straight to KEPCO outside both, and captive plants.
   - WA: AEMO WA's facility-scada files (30-minute MWh by facility, the format before the October 2023 reform), fuel
     from fetch_apac_gen.WA_FUEL; rooftop solar from the yearly distributed-pv file where there is one.
 Areas with a daily history stop the month before it starts, so the page can join the two.
@@ -54,6 +60,13 @@ META = {
                    "Hokkaido included; the page draws them next to the grid companies' area data where the two overlap."},
     "NZ": {"name": "New Zealand", "gas": "Gas", "source": "Electricity Authority, generation output by plant (Generation_MD), CC BY 4.0",
            "url": "https://www.emi.ea.govt.nz/Wholesale/Datasets/Generation/Generation_MD", "note": ""},
+    "KR": {"name": "South Korea", "gas": "LNG",
+           "source": "KPX, EPSIS: electricity traded by fuel (전력거래량, market and PPA), monthly",
+           "url": "https://epsis.kpx.or.kr/epsisnew/selectEkmaPtdBftChart.do?menuId=040501",
+           "note": "Electricity traded in KPX's market by fuel, at the busbar, plus plants on power purchase agreements outside it "
+                   "(PPA, mostly small solar, not split by fuel). Fuel cells, waste and ocean are under Other RES, as Korea counts them "
+                   "as new and renewable energy; IGCC is under coal. Plants selling straight to KEPCO and captive plants are not in it. "
+                   "KPX publishes each month about six weeks after it ends."},
     "WA": {"name": "Western Australia", "gas": "Gas",
            "source": "AEMO WA: facility output (facility-scada, before the October 2023 reform) by fuel from a hand-made facility table",
            "url": "https://data.wa.aemo.com.au/public/public-data/datafiles/facility-scada/", "note": ""},
@@ -469,6 +482,48 @@ def fetch_wa(first, last):
     return {"WA": out}
 
 
+# ---------------------------------------------------------------- KR
+KR_FUELS = ["Nuclear", "Coal", "LNG", "Oil", "Hydro", "Pumped storage", "Wind", "Solar", "Biomass", "Other RES", "Other non-RES",
+            "PPA (outside the market)"]
+
+
+def fetch_kr(first, last):
+    """South Korea by month from EPSIS (the table behind its 전력거래량 연료원별 page: every month since 2002 in one call)."""
+    import http.cookiejar
+    page = META["KR"]["url"]
+    op = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+
+    def post(url, data=None):
+        req = urllib.request.Request(url, data=data, headers={"User-Agent": G.UA, "Referer": page, "X-Requested-With": "XMLHttpRequest"})
+        with op.open(req, timeout=180) as r:
+            return r.read().decode("utf-8", "replace")
+    post(page)
+    t = post("https://epsis.kpx.or.kr/epsisnew/selectEkmaPtdBft.ajax", urllib.parse.urlencode({"selYear": "N", "selRegion": "1"}).encode())
+    mix, months = {}, {}
+    for blk in t.split("gridData.push")[:-1]:
+        per = re.findall(r'year = "(\d{4})/(\d{2})"', blk)
+        if not per:
+            continue
+        k = f"{per[-1][0]}-{per[-1][1]}"
+        if not (first <= k <= last):
+            continue
+        c = {}
+        for name, v in re.findall(r'(c\d+) = textFormmat\("([^"]*)"', blk):
+            try:
+                c[name] = float(v) * 1000   # GWh -> MWh
+            except ValueError:
+                c[name] = 0.0
+        g = lambda *ks: sum(c.get(x, 0.0) for x in ks)   # noqa: E731
+        if g("c8") <= 0:
+            continue
+        ppa = max(0.0, g("c10") - g("c8")) if c.get("c10") else g("c9")
+        row = [g("c1"), g("c23", "c92"), g("c5"), g("c4"), g("c95"), g("c6"), g("c94"), g("c93"), g("c97"), g("c91", "c96", "c98"), g("c7"), ppa]
+        mix[k] = [round(x, 1) for x in row]
+        months[k] = [round(g("c5"), 1), round(g("c23", "c92"), 1), round(sum(row), 1)]
+    note(f"KR: {len(mix)} months ({min(mix) if mix else '-'} to {max(mix) if mix else '-'})")
+    return {"KR": months}, {"KR": (KR_FUELS, mix)}
+
+
 # ---------------------------------------------------------------- main
 def load(path=OUT):
     try:
@@ -480,12 +535,15 @@ def load(path=OUT):
 
 def save(ds):
     ds["about"] = ("Monthly gas, coal and all generation (MWh) for the Gas vs coal chart, further back than the daily "
-                   "generation data; written by scripts/fetch_apac_gen_monthly.py.")
+                   "generation data, and the whole monthly mix for areas without daily data (fuels, mix); written by "
+                   "scripts/fetch_apac_gen_monthly.py.")
     ds["updated"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     for k, a in ds["areas"].items():
         a.update({kk: vv for kk, vv in META.get(k.split("-")[0] if k not in META else k, {}).items() if kk != "name"})
         a["name"] = META.get(k, {}).get("name", a.get("name", k))
         a["months"] = dict(sorted(a.get("months", {}).items()))
+        if "mix" in a:
+            a["mix"] = dict(sorted(a["mix"].items()))
     with open(OUT, "w", encoding="utf-8") as f:
         json.dump(ds, f, ensure_ascii=False, separators=(",", ":"))
 
@@ -512,13 +570,26 @@ def main():
         for k, v in new.get("areas", {}).items():
             cur = ds["areas"].setdefault(k, {"months": {}})
             cur.setdefault("months", {}).update(v.get("months", {}))
+            if v.get("mix"):
+                cur["fuels"] = v["fuels"]
+                cur.setdefault("mix", {}).update(v["mix"])
         save(ds)
         print(f"merged {len(new.get('areas', {}))} area(s)")
         return
     today = datetime.now(timezone.utc).date()
     last_full = ym((today.replace(day=1) - timedelta(days=1)).year, (today.replace(day=1) - timedelta(days=1)).month)
     for area in [x.strip() for x in a.areas.split(",") if x.strip()]:
-        if area == "JP":
+        if area in ("KR",):
+            try:
+                got, mixes = {"KR": fetch_kr}[area](a.frm or "2002-01", ym(today.year, today.month))
+            except Exception as e:  # noqa
+                note(f"{area} failed: {type(e).__name__}: {str(e)[:150]}")
+                continue
+            for k, (fuels, mix) in mixes.items():
+                cur = ds["areas"].setdefault(k, {"months": {}})
+                cur["fuels"] = fuels
+                cur.setdefault("mix", {}).update(mix)
+        elif area == "JP":
             fy = today.year - (1 if today.month < 4 else 0)
             first = a.frm or ym(fy - 1, 4)
             try:

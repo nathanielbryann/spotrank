@@ -494,13 +494,16 @@
     'Wind': 'wind', 'Wind onshore': 'wind', 'Wind offshore': 'windoff', 'Solar': 'solar', 'Solar (utility)': 'solar', 'Rooftop solar': 'rooftop',
     'Geothermal': 'geo', 'Biomass': 'bio', 'Bioenergy': 'bio', 'Wood': 'bio', 'Biogas': 'biogas', 'Other RES': 'otherres',
     'Hydro': 'hydro', 'Pumped storage': 'pumped', 'Battery': 'battery', 'Storage (net)': 'battery',
-    'Net import/export': 'import', 'Import': 'import', 'Export': 'export', 'Other': 'unspec'};
+    'Net import/export': 'import', 'Import': 'import', 'Export': 'export', 'Other': 'unspec', 'PPA (outside the market)': 'unspec'};
   const fuelCol = f => getComputedStyle(document.documentElement).getPropertyValue('--t-' + (FUEL_TOK[f] || 'unspec')).trim() || '#9aa6b2';
   const RENEW = new Set(['Hydro', 'Wind', 'Solar (utility)', 'Solar', 'Rooftop solar', 'Bioenergy', 'Biomass', 'Wood', 'Geothermal']);
   const JP_REGS = ['JP-HKD', 'JP-THK', 'JP-TKY', 'JP-CHB', 'JP-HKR', 'JP-KNS', 'JP-CGK', 'JP-SKK', 'JP-KYS'];
   const GEN_AREAS = [['JP', 'Japan (all areas)'], ['JP-HKD', 'Hokkaido'], ['JP-THK', 'Tohoku'], ['JP-TKY', 'Tokyo'], ['JP-CHB', 'Chubu'],
     ['JP-HKR', 'Hokuriku'], ['JP-KNS', 'Kansai'], ['JP-CGK', 'Chugoku'], ['JP-SKK', 'Shikoku'], ['JP-KYS', 'Kyushu'], ['NEM', 'NEM (all five regions)'], ['NEM-QLD', 'Queensland'], ['NEM-NSW', 'New South Wales'], ['NEM-VIC', 'Victoria'],
-    ['NEM-SA', 'South Australia'], ['NEM-TAS', 'Tasmania'], ['WA', 'Western Australia'], ['NZ', 'New Zealand'], ['SG', 'Singapore']];
+    ['NEM-SA', 'South Australia'], ['NEM-TAS', 'Tasmania'], ['WA', 'Western Australia'], ['NZ', 'New Zealand'], ['SG', 'Singapore'], ['KR', 'South Korea (monthly)']];
+  // areas with no daily data: their whole mix comes by month from data/apac_gen_monthly.json (fuels, mix)
+  const GEN_MONTHLY = new Set(['KR']);
+  const monthlyMix = k => side.GENM && side.GENM.areas && side.GENM.areas[k] && side.GENM.areas[k].mix ? side.GENM.areas[k] : null;
   const side = {gen: 'idle', GEN: null, fuel: 'idle', FUEL: null, TTF: null, genm: 'idle', GENM: null, carbon: 'idle', CARBON: null};
   function loadSide(kind, url, after) {
     if (side[kind] !== 'idle') return;
@@ -538,11 +541,13 @@
   function renderGen(body) {
     if (side.gen === 'idle') loadSide('gen', 'data/apac_gen.json', j => { side.GEN = j; });
     if (side.gen !== 'ok') { body.innerHTML = '<section class="panel"><h2>Generation</h2><p class="mo-sum">' + (side.gen === 'none' ? 'The generation data isn\'t available yet.' : 'Loading…') + '</p></section>'; return; }
-    const avail = GEN_AREAS.filter(([k]) => k === 'NEM' ? side.GEN.areas['NEM-NSW'] : k === 'JP' ? side.GEN.areas['JP-TKY'] : side.GEN.areas[k] && Object.keys(side.GEN.areas[k].days).length);
+    if (side.genm === 'idle') loadSide('genm', 'data/apac_gen_monthly.json', j => { side.GENM = j; });
+    const avail = GEN_AREAS.filter(([k]) => GEN_MONTHLY.has(k) ? monthlyMix(k) : k === 'NEM' ? side.GEN.areas['NEM-NSW'] : k === 'JP' ? side.GEN.areas['JP-TKY'] : side.GEN.areas[k] && Object.keys(side.GEN.areas[k].days).length);
     if (!avail.some(([k]) => k === S.gArea)) S.gArea = avail.length ? avail[0][0] : 'NEM';
-    const G = genArea(S.gArea);
     const sel = `<label class="mo-pick">Area <select id="ap-gen-area">${avail.map(([k, l]) => `<option value="${k}"${k === S.gArea ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`;
     const seg = `<div class="seg seg-sm" role="group" aria-label="Show"><button type="button" data-ap-gen-unit="share" aria-pressed="${S.genUnit === 'share'}">Share</button><button type="button" data-ap-gen-unit="gwh" aria-pressed="${S.genUnit === 'gwh'}">GWh</button></div>`;
+    if (GEN_MONTHLY.has(S.gArea)) { renderGenMonthly(body, monthlyMix(S.gArea), sel, seg); return; }
+    const G = genArea(S.gArea);
     if (!G) { body.innerHTML = `<section class="panel"><h2>Generation</h2>${sel}<p class="mo-sum">No data for this area.</p></section>`; return; }
     const ds = [...G.days.keys()].sort(), first = ds[0], last = ds[ds.length - 1];
     const from = S.from < first ? first : S.from, to = S.to > last ? last : S.to;
@@ -582,6 +587,44 @@
     DL.ap_gen = {name: 'apac-generation-' + S.gArea + '-' + from + '-' + to, header: ['date'].concat(G.fuels.map(f => f.replace(/[^\w]+/g, '_').toLowerCase() + '_mwh')),
       rows: days.map(d => [d].concat(G.days.get(d).map(v => v === null ? null : Math.round(v * 10) / 10)))};
     renderGasCoal($('#ap-gc-wrap'), G, ok);
+  }
+
+  // an area with monthly data only (South Korea): the mix month by month over the months the period touches; if it
+  // touches none yet (the data comes about six weeks after the month), the last twelve months
+  function renderGenMonthly(body, M, sel, seg) {
+    const mixK = Object.keys(M.mix).sort(), firstK = mixK[0], lastK = mixK[mixK.length - 1];
+    let ks = mixK.filter(k => k + '-01' <= S.to && k + '-' + String(daysInYM(k)).padStart(2, '0') >= S.from), fallback = false;
+    if (!ks.length) { ks = mixK.slice(-12); fallback = true; }
+    const F = M.fuels, tot = F.map((f, j) => ks.reduce((a, k) => a + (M.mix[k][j] || 0), 0)), sum = tot.reduce((a, b) => a + b, 0);
+    const order = F.map((f, j) => j).filter(j => tot[j] > 0.0005 * sum), top = order.slice().sort((a, b) => tot[b] - tot[a])[0];
+    const ren = order.filter(j => RENEW.has(F[j])).reduce((a, j) => a + tot[j], 0), nDays = ks.reduce((a, k) => a + daysInYM(k), 0);
+    // KPX publishes the PPA figures (plants outside the market) about two months after the market's: months after the
+    // first PPA month with none yet are flagged, so a lower total isn't read as a fall
+    function ppaNote() {
+      const j = F.indexOf('PPA (outside the market)'); if (j < 0) return '';
+      const firstP = mixK.find(k => M.mix[k][j] > 0); if (!firstP) return '';
+      const miss = ks.filter(k => k > firstP && !(M.mix[k][j] > 0)); if (!miss.length) return '';
+      return ` <span class="ph-sub" style="display:inline">PPA plants (about 4–5% of supply) aren't published yet for ${esc(miss.map(ymLabel).join(', '))}, so ${miss.length === 1 ? 'that month reads' : 'those months read'} a little low and the market's shares a little high.</span>`;
+    }
+    body.innerHTML = `
+      <section class="panel"><div class="lb-head"><div><h2 style="margin-bottom:4px">Generation mix · ${esc(M.name)}</h2><p class="ph-sub">What each fuel produced, by month (${esc(M.name)} publishes monthly figures only).</p></div>
+        <div class="gm-ctrl">${sel}${seg}<button class="btn dl" type="button" data-dl="ap_gen">Download CSV</button></div></div>
+        <p class="mo-sum" id="ap-gen-sum"></p><div class="chart-wrap" id="ap-gen-chart"></div><div class="ph-legend" id="ap-gen-key" style="margin-top:8px"></div>
+        <div class="tbl-scroll" id="ap-gen-table"></div>
+        <p class="map-note" style="max-width:none;margin-left:0">${esc(M.note || '')} Data from ${esc(ymLabel(firstK))} to ${esc(ymLabel(lastK))}. Source: <a href="${esc(M.url)}" target="_blank" rel="noopener">${esc(M.source || '')}</a>.</p></section><div id="ap-gc-wrap"></div>`;
+    $('#ap-gen-sum').innerHTML = (fallback ? `<span class="ph-sub" style="display:inline">The monthly data runs to ${esc(ymLabel(lastK))}, before the period above, so this shows the last twelve months.</span> ` : '') +
+      `${ks.length} month${ks.length === 1 ? '' : 's'} (${esc(ymLabel(ks[0]))}${ks.length > 1 ? ' to ' + esc(ymLabel(ks[ks.length - 1])) : ''}), <b>${(sum / 1000).toLocaleString('en', {maximumFractionDigits: 0})} GWh</b> in total. Largest source: <b>${esc(F[top])}</b> (${(tot[top] / sum * 100).toFixed(1)}%). Renewables (hydro, wind, solar, biomass): <b>${(ren / sum * 100).toFixed(1)}%</b>.` +
+      ppaNote() +
+      (!fallback && (S.from < firstK + '-01' || S.to.slice(0, 7) > lastK) ? ` <span class="ph-sub" style="display:inline">The data covers ${esc(ymLabel(ks[0]))} – ${esc(ymLabel(ks[ks.length - 1]))} of the period; whole months are shown.</span>` : '');
+    const from = ks[0] + '-01', to = ks[ks.length - 1] + '-' + String(daysInYM(ks[ks.length - 1])).padStart(2, '0');
+    const rows = ks.map(k => { const v = order.map(j => M.mix[k][j] || 0); return {bk: {x: daysBetween(from, k + '-15'), label: ymLabel(k)}, v, t: v.reduce((a, b) => a + b, 0), n: daysInYM(k)}; }).filter(r => r.t > 0);
+    stacked($('#ap-gen-chart'), rows, order.map(j => ({name: F[j], color: fuelCol(F[j])})), from, to, S.genUnit);
+    $('#ap-gen-key').innerHTML = order.map(j => `<span class="lg" style="padding:4px 10px"><i style="background:${fuelCol(F[j])};height:10px;width:10px"></i>${esc(F[j])}</span>`).join('');
+    $('#ap-gen-table').innerHTML = '<table><thead><tr><th>Fuel or type</th><th class="num">GWh</th><th class="num">Share</th><th class="num">Average MW</th></tr></thead><tbody>' +
+      order.slice().sort((a, b) => tot[b] - tot[a]).map(j => `<tr><td><span style="display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:7px;background:${fuelCol(F[j])}"></span>${esc(F[j])}</td><td class="num">${(tot[j] / 1000).toLocaleString('en', {maximumFractionDigits: 1, minimumFractionDigits: 1})}</td><td class="num">${(tot[j] / sum * 100).toFixed(1)}%</td><td class="num">${Math.round(tot[j] / nDays / 24).toLocaleString('en')}</td></tr>`).join('') + '</tbody></table>';
+    DL.ap_gen = {name: 'apac-generation-' + S.gArea + '-monthly-' + ks[0] + '-' + ks[ks.length - 1], header: ['month'].concat(F.map(f => f.replace(/[^\w]+/g, '_').toLowerCase().replace(/^_|_$/g, '') + '_mwh')),
+      rows: ks.map(k => [k].concat(M.mix[k].map(v => Math.round(v))))};
+    renderGasCoal($('#ap-gc-wrap'), {meta: M, fuels: [], days: new Map()}, () => true);
   }
 
   /* ---------- Gas vs coal: gas and coal by month over all the history there is (the period picker doesn't apply) ---------- */

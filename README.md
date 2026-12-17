@@ -361,8 +361,18 @@ spikes, Records, Generation and Fuel. €/MWh by default, with a local-currency 
   choices, each counted once), the cheapest and the most expensive. The charts open with no region selected (the selection
   isn't stored). Euro at the ECB's monthly average CNY rate, `site/data/cn_fx.json`, written by `fetch_cn_tariffs.py --fx` in
   the daily update.
+- **South Korea (monthly only)** in the Generation tab's area list: KPX publishes no daily mix, so the whole mix is
+  drawn by month (the months the period touches; the last twelve when the period is newer than the data). Source:
+  EPSIS 전력거래량(전력시장·PPA) 연료원별, the table behind that page (`selectEkmaPtdBft.ajax`, `selYear=N`,
+  `selRegion=1`: every month since January 2002 in one call), GWh at the busbar. Coal = bituminous + anthracite + IGCC;
+  Other RES = fuel cells, waste and ocean; Other non-RES = 기타; PPA = plants outside the market (mostly small solar,
+  not split by fuel), which KPX publishes about two months after the market data: the page flags months still without
+  it. Not included: plants selling straight to KEPCO and captive plants. Stored as `fuels` and `mix` on area `KR` in
+  `site/data/apac_gen_monthly.json`; the daily update re-reads it (`--areas JP,KR`). India and China were checked too:
+  CEA's daily report covers only conventional plants, and its monthly renewables reports (cea.nic.in) aren't reachable
+  from GitHub; the National Bureau of Statistics' monthly release gives fuel-by-fuel growth rates, not amounts.
 - **Gas vs coal** (below the generation mix, for areas with both: Japan and its areas, the NEM and its regions, WA,
-  New Zealand): gas and coal by month as a share of all generation (or GWh per day), over all the history there is
+  New Zealand, South Korea): gas and coal by month as a share of all generation (or GWh per day), over all the history there is
   (the period picker doesn't apply). `scripts/fetch_apac_gen_monthly.py` writes `site/data/apac_gen_monthly.json`
   (`months: {YYYY-MM: [gas, coal, all] MWh}` per area); the page uses it for its months and the daily file for the
   months after it.
