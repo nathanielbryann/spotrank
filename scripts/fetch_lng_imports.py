@@ -249,7 +249,10 @@ def fetch_cn_nbs(first=FIRST):
         except Exception as e:  # noqa
             note(f"CN NBS list {i}: {type(e).__name__}")
             break
-        for h, title in re.findall(r'href="([^"]+)"[^>]*>([^<]*Energy Production[^<]*)<', t):
+        found = re.findall(r'href="([^"]+)"[^>]*>([^<]*Energy Production[^<]*)<', t)
+        if found:
+            note(f"CN NBS list {i}: {[n for _, n in found]}")
+        for h, title in found:
             mm = re.search(r"in\s+([A-Za-z]+)\s+(\d{4})", title)
             if not mm or mm.group(1)[:3].lower() not in MON:
                 continue
@@ -263,11 +266,14 @@ def fetch_cn_nbs(first=FIRST):
                 continue
             x = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", body.replace("&nbsp;", " ")))
             # the month's sentence comes first, the January-to-date one after it
-            g = re.search(r"import of natural gas was (\d+(?:\.\d+)?) (million|10,000|thousand) tons", x, re.I)
+            g = re.search(r"imports? of natural gas (?:was|were|reached|stood at|totaled)\s*(\d+(?:\.\d+)?)\s*(million|10,000|thousand)\s*(?:tons|tonnes)", x, re.I)
             if g:
                 v = float(g.group(1)) * {"million": 1000, "10,000": 10, "thousand": 1}[g.group(2).lower()]
                 if v < 25000:   # a month, not January to date
                     out[k] = [round(v, 1)]
+            else:
+                j = x.lower().find("of natural gas")
+                note(f"CN NBS {k}: no import sentence; {x[max(0, j - 120):j + 160] if j >= 0 else x[:200]}")
             time.sleep(0.4)
         dates = re.findall(r'href="\./(20\d{2})(\d{2})/t', t)
         if dates and max(f"{a}-{b}" for a, b in dates) < first:   # the whole page is older (a page can carry an older link)
