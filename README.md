@@ -508,6 +508,13 @@ monthly LNG imports from January 2016 and Japan's power companies' weekly LNG st
 The panel follows the period picker (months it touches; the last 12 months when the period is shorter than three).
 China's all-gas figures (pipeline and LNG) are kept in the data file but not shown.
 
+### Correcting a past Asia-Pacific issue
+
+Edit `site/apac/<date>/index.html` (and the headline in `issue.json` if it changed), add the date to
+`.github/apac-repdf.txt`, and push: the next daily run renders that issue's PDF again from the page
+(`build_apac_issue.py --date <date> --pdf-only`, done once, tracked by the page's hash in `issue.json`). To rebuild an
+issue from the data instead, delete its `issue.json`; the run builds yesterday's issue again when it's missing.
+
 ## Checking a new source
 
 To see whether a GitHub runner can reach a source, put `urls` on the first line of `.github/apac-check.txt`, a

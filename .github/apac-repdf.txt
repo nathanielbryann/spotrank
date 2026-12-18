@@ -1,0 +1,3 @@
+# Dates of Asia-Pacific issues whose page was corrected by hand: the daily run renders their PDF again (once).
+# 2026-12-09: "Singapore averaged ₹6,297/MWh" was India.
+2026-12-09

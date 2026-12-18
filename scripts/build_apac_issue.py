@@ -144,7 +144,14 @@ def label(z):
         return m["name"]
     if m["country"] == "NZ":
         return "New Zealand's " + ("North Island" if z == "NZ-NI" else "South Island")
-    return "Singapore"
+    own = {"SG": "Singapore", "IN": "India", "CN-GD": "Guangdong", "KR": "South Korea", "KR-JJ": "Jeju",
+           "MY": "Peninsular Malaysia", "PH-SYS": "the Philippines (system price)", "PH-LUZ": "Luzon (Philippines)",
+           "PH-VIS": "Visayas (Philippines)", "PH-MIN": "Mindanao (Philippines)"}
+    return own.get(z, m["name"])
+
+
+def cap(t):
+    return t[:1].upper() + t[1:]
 
 
 def loc(z, v, dp=None):
@@ -195,6 +202,8 @@ def finding_records(D):
     today = D_.L[D]
     days = sorted(d for d in D_.L if d < D)
     for z, v in today.items():
+        if D_.status.get(D, {}).get(D_.meta[z].get("market")) == "forecast":
+            continue   # not a record on a forecast (Malaysia's SMP until the actual is out)
         have = [d for d in days if z in D_.L[d]]
         if not have:
             continue
@@ -215,8 +224,8 @@ def finding_records(D):
     span, z, kind, v, since, first = best
     word = "highest" if kind == "high" else "lowest"
     if since is None:
-        return f"{label(z)} averaged {loc(z, v)}, its {word} daily price since our records start ({nice_day(first, True)})."
-    return f"{label(z)} averaged {loc(z, v)}, its {word} daily price since {nice_day(since, True)}."
+        return f"{cap(label(z))} averaged {loc(z, v)}, its {word} daily price since our records start ({nice_day(first, True)})."
+    return f"{cap(label(z))} averaged {loc(z, v)}, its {word} daily price since {nice_day(since, True)}."
 
 
 def finding_japan(D, E):
@@ -587,7 +596,7 @@ def build(D, out_dir, pdf, skip_done=False):
     for pick, word in ((min, "cheapest"), (max, "most expensive")):
         z, n = streak(D, pick)
         if n >= 3:
-            streaks.append(f"{label(z)} is the region's {word} zone for the {ordinal(n)} day running.")
+            streaks.append(f"{cap(label(z))} is the region's {word} zone for the {ordinal(n)} day running.")
     key = [findings[0]] + [x for x in (rec, big, jp, nem[0] if nem else None, sg) if x]
     key = list(dict.fromkeys(key))[:5]
     rest = [x for x in [jp, *nem, nz, wa, sg, ind, kr, my, ph, *streaks, big, rec] if x and x not in key]
@@ -908,6 +917,40 @@ fitLabels(); addEventListener('resize', fitLabels); addEventListener('beforeprin
     return True
 
 
+def pdf_only(D, out_dir):
+    """The PDF of an issue from its page as it stands; issue.json keeps the page's hash so it's done once."""
+    import hashlib
+    target = os.path.join(out_dir, D)
+    page, meta_path = os.path.join(target, "index.html"), os.path.join(target, "issue.json")
+    if not os.path.exists(page):
+        print(f"{D}: no issue"); return
+    doc = open(page, encoding="utf-8").read()
+    h = hashlib.sha1(doc.encode("utf-8")).hexdigest()[:12]
+    meta = json.load(open(meta_path, encoding="utf-8")) if os.path.exists(meta_path) else {}
+    if meta.get("pdf_of") == h:
+        print(f"{D}: PDF already matches the page"); return
+    chrome = next((c for c in ("google-chrome", "google-chrome-stable", "chromium", "chromium-browser") if shutil.which(c)), None)
+    if not chrome:
+        raise SystemExit("No Chrome found for the PDF.")
+    out = os.path.join(target, meta.get("pdf") or f"asia-pacific-spot-price-daily-{D}.pdf")
+    for mh in (50, 46, 42, 38):
+        with tempfile.TemporaryDirectory() as tmp:
+            copy = os.path.join(tmp, "issue.html")
+            with open(copy, "w", encoding="utf-8") as f:
+                f.write(doc.replace("</head>", f"<style>@media print {{ .apm {{ height: {mh}mm !important; }} .apm-inset .apm {{ height: auto !important; }} }}</style>\n</head>", 1))
+            subprocess.run([chrome, "--headless=new", "--no-sandbox", "--disable-gpu", f"--user-data-dir={tmp}/profile", "--no-pdf-header-footer",
+                            "--virtual-time-budget=8000", "--window-size=900,1200", f"--print-to-pdf={out}", "file://" + copy],
+                           check=True, capture_output=True, timeout=180)
+        with open(out, "rb") as f:
+            pages = len(re.findall(rb"/Type\s*/Page(?![s\w])", f.read()))
+        if pages <= 6:
+            break
+    meta["pdf_of"] = h
+    with open(meta_path, "w", encoding="utf-8") as f:
+        json.dump(meta, f, ensure_ascii=False, indent=1)
+    print(f"{D}: wrote {out} ({pages} pages)")
+
+
 def write_archive(out_dir):
     """The archive page: every issue, newest first, with its first finding and links to the page and the PDF."""
     issues = []
@@ -1010,7 +1053,11 @@ def main():
     ap.add_argument("--out", default=os.path.join(SITE, "apac"))
     ap.add_argument("--pdf", action="store_true")
     ap.add_argument("--skip-if-done", action="store_true", help="leave an issue already built with as many zones alone")
+    ap.add_argument("--pdf-only", action="store_true", help="render the PDF again from the issue's index.html as it stands "
+                    "(after a correction to the page), only if the page changed since the PDF was made")
     a = ap.parse_args()
+    if a.pdf_only:
+        return pdf_only(a.date, a.out)
     build(a.date, a.out, a.pdf, a.skip_if_done)
     write_archive(a.out)
 
