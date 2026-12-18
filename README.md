@@ -505,8 +505,8 @@ monthly LNG imports from January 2016 and Japan's power companies' weekly LNG st
 - **Japan's LNG stocks**: METI's weekly PDF 発電用LNGの在庫状況 (10,000 tonnes, end of week); it shows only recent
   weeks, so the series builds up from October 2026.
 
-The panel follows the period picker (months it touches; the last 12 months when the period is shorter than three) and
-shows import prices (value ÷ tonnes at 52 MMBtu per tonne, CIF) against the month's JKM average.
+The panel follows the period picker (months it touches; the last 12 months when the period is shorter than three).
+China's all-gas figures (pipeline and LNG) are kept in the data file but not shown.
 
 ## Checking a new source
 
