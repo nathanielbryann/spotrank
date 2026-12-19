@@ -1,0 +1,13 @@
+{
+ "date": "2026-12-19",
+ "zones": 38,
+ "countries": 24,
+ "pdf": "european-spot-price-daily-2026-12-19.pdf",
+ "images": [
+  "map-today.png",
+  "map-month.png",
+  "map-year.png"
+ ],
+ "headline": "Cheapest: Norway NO4 at €25/MWh. Most expensive: Albania at €245/MWh, a spread of €220 across Europe (30-day average €294).",
+ "built": "2026-12-19T09:48+02:00"
+}
