@@ -2778,7 +2778,7 @@ function showChina() {
   sc.onerror = () => { $('#cn-root').innerHTML = '<section class="panel"><p class="map-msg">The China tariffs couldn\'t be loaded.</p></section>'; };
   document.head.appendChild(sc);
 }
-const JP_JS = 'jp-tariffs.js?v=1';
+const JP_JS = 'jp-tariffs.js?v=3';
 function showJapan() {
   if (window.JPT) { window.JPT.start($('#jp-root')); return; }
   if (document.querySelector('script[data-jpt]')) return;
