@@ -4,7 +4,7 @@
 (function () {
   'use strict';
   const RAMP9 = ['#1a9850', '#66bd63', '#a6d96a', '#d9ef8b', '#ffffbf', '#fee08b', '#fdae61', '#f46d43', '#d73027'];
-  const S = Object.assign({unit: 'eur', month: null, volt: 'hv', hours: null, days: 'all', tax: 'ex', ren: 'on', sub: 'on', adjView: 'avg'}, lsGet('jpt', {}), {sel: []});
+  const S = Object.assign({unit: 'eur', month: null, volt: 'hv', hours: null, days: 'all', tax: 'ex', ren: 'on', sub: 'on'}, lsGet('jpt', {}), {sel: []});
   const save = () => { const {sel, ...keep} = S; lsSet('jpt', keep); };   // like China, the chart selection isn't remembered
   const ST = {tar: 'idle', TAR: null, map: 'idle', MAP: null, msg: ''};
   let ROOT = null;
@@ -113,8 +113,7 @@
       <section class="panel"><div class="t-grid"><div><h3 class="ph-h3">What makes up the price, ${esc(ymLabel(ym))}, ${esc(U)}</h3><div id="jp-parts"></div><div class="ph-legend" id="jp-parts-key" style="margin-top:4px"></div></div>
           <div><h3 class="ph-h3">All-in price by month, ${esc(U)}</h3><div class="chart-wrap" id="jp-hist"></div><div class="ph-legend" id="jp-hist-key" style="margin-top:4px"></div></div></div></section>
       <section class="panel"><div class="lb-head"><div><h2 style="margin:0">Adjustments month by month</h2>
-          <p class="hint" style="margin:4px 0 0" id="jp-adj-sub"></p></div>
-          ${seg('adjView', [['avg', 'Market adj. for your hours'], ['band', 'Market adj. by time band']])}</div>
+          <p class="hint" style="margin:4px 0 0" id="jp-adj-sub"></p></div></div>
         <div class="t-grid"><div><h3 class="ph-h3">Fuel cost adjustment, ${esc(U)}</h3><div class="chart-wrap" id="jp-fuel"></div></div>
           <div><h3 class="ph-h3" id="jp-mkt-h"></h3><div class="chart-wrap" id="jp-mkt"></div></div></div>
         <div class="ph-legend" id="jp-adj-key" style="margin-top:4px"></div></section>
@@ -194,21 +193,11 @@
       const fm = v => eur ? '€' + v.toFixed(1) : v.toFixed(2), opt = {from, to, xs, labels: months.map(ymLabel), unit: U, zeroBase: true, H: 230, fmt: fm};
       drawLines($('#jp-fuel', ROOT), Object.assign({}, opt, {aria: 'Fuel cost adjustment by month', series: who.map(o => ({name: nm(o), color: col(o),
         vals: months.map(m => toU(m, o.a ? (calc(m, o.a) || {parts: {}}).parts.fuel : avgOf(m, c => c.parts.fuel)))}))}));
-      const BCOL = ['#c39be8', '#9b59b6', '#7d3cb0', '#8a94a6'];   // purples for the day's bands, grey for night: apart from the area colours
-      if (S.adjView === 'band') {
-        const o = who[0], mkOf = (m, i) => { if (o.a) { const M = (TD.months[m].areas || {})[o.a]; return M ? M[S.volt][1][i] * t : null; } const vs = areas.map(a => TD.months[m].areas[a]).filter(Boolean).map(M => M[S.volt][1][i] * t); return vs.length ? vs.reduce((x, y) => x + y, 0) / vs.length : null; };
-        $('#jp-mkt-h', ROOT).textContent = 'Market price adjustment by time band, ' + nm(o) + ', ' + U;
-        drawLines($('#jp-mkt', ROOT), Object.assign({}, opt, {aria: 'Market price adjustment by time band', series: BANDS.map(([, l], i) => ({name: l, color: BCOL[i], vals: months.map(m => toU(m, mkOf(m, i)))}))}));
-        $('#jp-adj-key', ROOT).innerHTML = '<span class="hint">Fuel: </span>' + who.map(o => `<span class="lg" style="padding:4px 10px"><i style="background:${col(o)};height:3px;width:14px;border-radius:2px"></i>${o.a ? lab(o.a) : esc(nm(o))}</span>`).join('') +
-          ' <span class="hint">Time bands: </span>' + BANDS.map(([, l], i) => `<span class="lg" style="padding:4px 10px"><i style="background:${BCOL[i]};height:3px;width:14px;border-radius:2px"></i>${esc(l)}</span>`).join('') +
-          (sel.length > 1 ? ` <span class="hint">The time bands are for ${esc(nm(who[0]))}, the first area you picked.</span>` : '');
-      } else {
-        $('#jp-mkt-h', ROOT).textContent = 'Market price adjustment for your hours, ' + U;
-        drawLines($('#jp-mkt', ROOT), Object.assign({}, opt, {aria: 'Market price adjustment by month', series: who.map(o => ({name: nm(o), color: col(o),
-          vals: months.map(m => toU(m, o.a ? (calc(m, o.a) || {parts: {}}).parts.market : avgOf(m, c => c.parts.market)))}))}));
-        $('#jp-adj-key', ROOT).innerHTML = who.map(o => `<span class="lg" style="padding:4px 10px"><i style="background:${col(o)};height:3px;width:14px;border-radius:2px"></i>${o.a ? lab(o.a) : esc(nm(o))}</span>`).join('');
-      }
-      $('#jp-adj-sub', ROOT).innerHTML = `${sel.length ? 'The areas you picked.' : 'The average of the nine areas; pick areas in the table or on the map to see them one by one.'} Fuel cost adjustment before the government support; it follows import prices of oil, LNG and coal and is nearly the same in every area. The market price adjustment follows the area's JEPX spot price${S.adjView === 'band' ? ', shown per time band as TEPCO publishes it' : ', weighted by the hours you run in each time band'}. ${S.volt === 'hv' ? 'High voltage' : 'Extra-high voltage'}, ${S.tax === 'ex' ? 'without' : 'with'} the 10% tax${months.some(m => TD.months[m].provisional) ? '; the last month is provisional' : ''}.`;
+      $('#jp-mkt-h', ROOT).textContent = 'Market price adjustment for your hours, ' + U;
+      drawLines($('#jp-mkt', ROOT), Object.assign({}, opt, {aria: 'Market price adjustment by month', series: who.map(o => ({name: nm(o), color: col(o),
+        vals: months.map(m => toU(m, o.a ? (calc(m, o.a) || {parts: {}}).parts.market : avgOf(m, c => c.parts.market)))}))}));
+      $('#jp-adj-key', ROOT).innerHTML = who.map(o => `<span class="lg" style="padding:4px 10px"><i style="background:${col(o)};height:3px;width:14px;border-radius:2px"></i>${o.a ? lab(o.a) : esc(nm(o))}</span>`).join('');
+      $('#jp-adj-sub', ROOT).innerHTML = `${sel.length ? 'The areas you picked.' : 'The average of the nine areas; pick areas in the table or on the map to see them one by one.'} Fuel cost adjustment before the government support; it follows import prices of oil, LNG and coal and is nearly the same in every area. The market price adjustment follows the area's JEPX spot price, weighted by the hours you run in each time band. ${S.volt === 'hv' ? 'High voltage' : 'Extra-high voltage'}, ${S.tax === 'ex' ? 'without' : 'with'} the 10% tax${months.some(m => TD.months[m].provisional) ? '; the last month is provisional' : ''}.`;
     }
     // table
     $('#jp-table', ROOT).innerHTML = `<thead><tr><th class="num">#</th><th>Area</th><th class="num">All-in</th><th class="num">Energy charge</th><th class="num">Fuel adj.</th><th class="num">Market adj.</th><th class="num">Basic charge</th><th class="num">Renewable</th><th class="num">Support</th><th class="num">Basic JPY/kW·mo</th><th class="num">Market adj. by band, JPY/kWh</th></tr></thead><tbody>` +

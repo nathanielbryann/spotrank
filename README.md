@@ -380,8 +380,8 @@ spikes, Records, Generation and Fuel. €/MWh by default, with a local-currency 
   holidays and a few set days are night all day), the renewable surcharge and, at high voltage only, the government's
   price support. All published with the 10% consumption tax. The tab works like China's: a constant 1 kW load in the
   chosen hours and days; basic charge at a power factor of 100% (85% of the listed charge per kW).
-  "Adjustments month by month" charts the fuel cost adjustment (before support) and the market price adjustment, for
-  your hours or per time band, for the areas picked (the nine areas' average when none is).
+  "Adjustments month by month" charts the fuel cost adjustment (before support) and the market price adjustment for
+  your hours, for the areas picked (the nine areas' average when none is).
   **Updating:** tepco.co.jp answers 403 to GitHub's servers, so nothing fetches it automatically. The data lives in
   `scripts/jp_tariffs_src.json` (`rates`, `months[YYYY-MM].areas[area].hv|ehv` = [fuel adjustment before support,
   [morning, daytime, evening, night market adjustment]], `subsidy`, `renewable`, `holidays`), filled by hand from a
