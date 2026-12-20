@@ -371,6 +371,25 @@ spikes, Records, Generation and Fuel. €/MWh by default, with a local-currency 
   choices, each counted once), the cheapest and the most expensive. The charts open with no region selected (the selection
   isn't stored). Euro at the ECB's monthly average CNY rate, `site/data/cn_fx.json`, written by `fetch_cn_tariffs.py --fx` in
   the daily update.
+- **Japan tariffs** (Market data, fourth toggle, `#japan-tariffs`; `site/jp-tariffs.js`): TEPCO Energy Partner's
+  standard menu for high-voltage (6 kV) and extra-high-voltage customers, the Basic plan (ベーシックプラン), in the nine
+  areas TEPCO EP serves (all but Okinawa). One supplier's published menu, chosen because it covers every area under the
+  same rules; it is not each area's former monopoly (those can be added area by area). Per month and area: energy
+  charge and basic charge (rate table, changed on 1 April and 1 November 2026), fuel cost adjustment, market price
+  adjustment in four time bands (morning 08-13, daytime 13-16, evening 16-22 on Mon-Sat, night otherwise; Sundays,
+  holidays and a few set days are night all day), the renewable surcharge and, at high voltage only, the government's
+  price support. All published with the 10% consumption tax. The tab works like China's: a constant 1 kW load in the
+  chosen hours and days; basic charge at a power factor of 100% (85% of the listed charge per kW).
+  **Updating:** tepco.co.jp answers 403 to GitHub's servers, so nothing fetches it automatically. The data lives in
+  `scripts/jp_tariffs_src.json` (`rates`, `months[YYYY-MM].areas[area].hv|ehv` = [fuel adjustment before support,
+  [morning, daytime, evening, night market adjustment]], `subsidy`, `renewable`, `holidays`), filled by hand from a
+  browser: areas outside Kanto from `https://www.tepco.co.jp/ep/corporate/adjust2/pdf/YYYYMMtanka.pdf` (Basic plan rows,
+  "計量期間等の始期が毎月1日の場合"), Kanto from the images on `.../adjust2/backnumber/YYMM.html`. A month is marked
+  `provisional` while only the figures for metering periods not starting on the 1st are out (the calendar-month ones
+  come at the end of the month for fuel and in the first days of the next for the market adjustment). Add the next
+  rate table to `rates` when TEPCO revises it (usually April), and the renewable surcharge each May.
+  `scripts/build_jp_tariffs.py` adds the ECB's JPY per EUR by month and writes `site/data/jp_tariffs.json`; the deploy
+  runs it.
 - **South Korea (monthly only)** in the Generation tab's area list: KPX publishes no daily mix, so the whole mix is
   drawn by month (the months the period touches; the last twelve when the period is newer than the data). Source:
   EPSIS 전력거래량(전력시장·PPA) 연료원별, the table behind that page (`selectEkmaPtdBft.ajax`, `selYear=N`,

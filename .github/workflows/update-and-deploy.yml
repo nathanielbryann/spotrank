@@ -236,6 +236,9 @@ jobs:
           fi
 
       # the page loads the Asia-Pacific prices by year and the generation by area (not committed)
+      - name: Build the Japan tariffs data
+        run: python scripts/build_jp_tariffs.py || true
+
       - name: Split the APAC data for the page
         run: python scripts/split_apac_data.py
 

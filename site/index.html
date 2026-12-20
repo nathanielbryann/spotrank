@@ -385,6 +385,8 @@ table.lb tr.mine td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
 /* Europe | Asia-Pacific switch; the Asia-Pacific views are in apac-md.js */
 .md-region { justify-self: start; }
 .md-region button { font-size: 14.5px; padding: 7px 18px; }
+@media (max-width: 520px) { .md-region { flex-wrap: wrap; border-radius: 16px; } .md-region button { font-size: 13.5px; padding: 6px 12px; } .t-ctrl .seg { flex-wrap: wrap; border-radius: 14px; } }
+.jp-map { max-height: 640px; }
 #apac-md { display: grid; gap: 20px; }
 #apac-md[hidden] { display: none; }
 #ap-body { display: grid; gap: 20px; }
@@ -463,7 +465,7 @@ table.click tbody tr { cursor: pointer; }
 .pmenu input[type="date"] { font: inherit; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink); }
 
 /* Views */
-.view { display: grid; gap: 20px; }
+.view { display: grid; gap: 20px; grid-template-columns: minmax(0, 1fr); }   /* minmax: a wide child scrolls inside, never widens the page */
 .view[hidden] { display: none; }
 
 /* Skill profile */
@@ -749,10 +751,11 @@ table.fc-clues small { color: var(--muted); font-family: var(--f-body); font-siz
 
   <div class="view" id="prices-view" hidden>
     <div class="md-region seg" role="group" aria-label="Market data region">
-      <button type="button" data-region="eu">Europe</button><button type="button" data-region="apac">Asia-Pacific</button><button type="button" data-region="cn">China tariffs</button>
+      <button type="button" data-region="eu">Europe</button><button type="button" data-region="apac">Asia-Pacific</button><button type="button" data-region="cn">China tariffs</button><button type="button" data-region="jp">Japan tariffs</button>
     </div>
     <div id="apac-md" hidden></div>
     <div id="cn-view" hidden><div id="cn-root"></div></div>
+    <div id="jp-view" hidden><div id="jp-root"></div></div>
     <section class="panel md-bar" id="eu-md-bar" aria-labelledby="md-title">
       <div class="ph-head">
         <div>
@@ -2742,16 +2745,18 @@ function phToggle(z) {
 }
 /* Market data region: Europe (this page's own tabs) or Asia-Pacific (apac-md.js, loaded on first use) */
 const APAC_JS = 'apac-md.js?v=30';
-// Market data's three toggles: Europe, Asia-Pacific and China tariffs (each its own hash: #prices, #prices-apac, #china-tariffs)
-const REGION_HASH = {eu: 'prices', apac: 'prices-apac', cn: 'china-tariffs'};
+// Market data's toggles: Europe, Asia-Pacific, China tariffs and Japan tariffs (each its own hash: #prices, #prices-apac, #china-tariffs, #japan-tariffs)
+const REGION_HASH = {eu: 'prices', apac: 'prices-apac', cn: 'china-tariffs', jp: 'japan-tariffs'};
 function showRegion(region) {
-  const apac = region === 'apac', cn = region === 'cn';
+  const apac = region === 'apac', cn = region === 'cn', jp = region === 'jp';
   lsSet('md-region', region);
   document.querySelectorAll('[data-region]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.region === region)));
   $('#apac-md').hidden = !apac;
   $('#cn-view').hidden = !cn;
+  $('#jp-view').hidden = !jp;
   // everything else on the Market data page is Europe's: hidden for Asia-Pacific and China (Europe's tabs are set by renderPrices)
-  document.querySelectorAll('#prices-view > :not(.md-region):not(#apac-md):not(#cn-view):not(.md-tab)').forEach(el => { el.hidden = apac || cn; });
+  document.querySelectorAll('#prices-view > :not(.md-region):not(#apac-md):not(#cn-view):not(#jp-view):not(.md-tab)').forEach(el => { el.hidden = apac || cn || jp; });
+  if (jp) { document.querySelectorAll('#prices-view > .md-tab').forEach(t => { t.hidden = true; }); showJapan(); return; }
   if (cn) { document.querySelectorAll('#prices-view > .md-tab').forEach(t => { t.hidden = true; }); showChina(); return; }
   if (apac) {
     document.querySelectorAll('#prices-view > .md-tab').forEach(t => { t.hidden = true; });
@@ -2773,11 +2778,20 @@ function showChina() {
   sc.onerror = () => { $('#cn-root').innerHTML = '<section class="panel"><p class="map-msg">The China tariffs couldn\'t be loaded.</p></section>'; };
   document.head.appendChild(sc);
 }
+const JP_JS = 'jp-tariffs.js?v=1';
+function showJapan() {
+  if (window.JPT) { window.JPT.start($('#jp-root')); return; }
+  if (document.querySelector('script[data-jpt]')) return;
+  const sc = document.createElement('script'); sc.src = JP_JS; sc.dataset.jpt = '1';
+  sc.onload = () => { if (location.hash === '#japan-tariffs') window.JPT.start($('#jp-root')); };
+  sc.onerror = () => { $('#jp-root').innerHTML = '<section class="panel"><p class="map-msg">The Japan tariffs couldn\'t be loaded.</p></section>'; };
+  document.head.appendChild(sc);
+}
 function route() {
-  const region = location.hash === '#prices-apac' ? 'apac' : location.hash === '#china-tariffs' ? 'cn' : location.hash === '#prices' ? 'eu' : null;
+  const region = location.hash === '#prices-apac' ? 'apac' : location.hash === '#china-tariffs' ? 'cn' : location.hash === '#japan-tariffs' ? 'jp' : location.hash === '#prices' ? 'eu' : null;
   const view = region ? 'prices' : location.hash === '#board' ? 'board' : 'game';
   const dd = $('#dd-daily'); if (dd) dd.open = false;
-  const dataPanel = document.querySelector('section.panel.data'); if (dataPanel) dataPanel.hidden = region === 'apac' || region === 'cn';   // that panel describes Europe's data
+  const dataPanel = document.querySelector('section.panel.data'); if (dataPanel) dataPanel.hidden = region === 'apac' || region === 'cn' || region === 'jp';   // that panel describes Europe's data
   $('#game-view').hidden = view !== 'game';
   $('#prices-view').hidden = view !== 'prices';
   $('#board-view').hidden = view !== 'board';
@@ -3669,7 +3683,7 @@ function startPracticeOn(date) {
   if (G && G.mode === 'daily') DAILY = G;
   G = newGame('practice', {...pz, live: false}, null);
   selected = null; $('#pmenu').hidden = true;
-  if (location.hash === '#prices' || location.hash === '#prices-apac' || location.hash === '#board' || location.hash === '#china-tariffs') location.hash = 'game';
+  if (location.hash === '#prices' || location.hash === '#prices-apac' || location.hash === '#board' || location.hash === '#china-tariffs' || location.hash === '#japan-tariffs') location.hash = 'game';
   render(); window.scrollTo({top: 0, behavior: 'smooth'});
   return true;
 }
@@ -4084,7 +4098,7 @@ document.querySelectorAll('[data-gm-unit]').forEach(b => b.addEventListener('cli
 $('#pmo-date').addEventListener('change', e => { if (e.target.value) pmoSet(null, e.target.value); });
 $('#pmo-prev').addEventListener('click', () => pmoSet(null, isoLocal(addDays(parseISO(PMO.date), -1))));
 $('#pmo-next').addEventListener('click', () => pmoSet(null, isoLocal(addDays(parseISO(PMO.date), 1))));
-$('#btn-prices').addEventListener('click', () => { location.hash = ['#prices', '#prices-apac', '#china-tariffs'].includes(location.hash) ? 'game' : REGION_HASH[lsGet('md-region', 'eu')] || 'prices'; });
+$('#btn-prices').addEventListener('click', () => { location.hash = ['#prices', '#prices-apac', '#china-tariffs', '#japan-tariffs'].includes(location.hash) ? 'game' : REGION_HASH[lsGet('md-region', 'eu')] || 'prices'; });
 document.querySelectorAll('[data-region]').forEach(b => b.addEventListener('click', () => { location.hash = REGION_HASH[b.dataset.region] || 'prices'; }));
 let lastSync = Date.now();
 document.addEventListener('visibilitychange', () => {   // back to this tab: pick up attempts made on another device
@@ -4135,7 +4149,7 @@ $('#file-in').addEventListener('change', async e => {
 $('#btn-reset-data').addEventListener('click', () => { lsDel('data'); DS = BUILTIN_DS; G = loadDaily(); render(); $('#data-msg').textContent = 'Back on the built-in data.'; });
 
 let rz = null;
-window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (location.hash === '#prices') renderPrices(); else if (location.hash === '#prices-apac') { if (window.APAC) window.APAC.render(); } else if (location.hash === '#china-tariffs') { if (window.CNT) window.CNT.render(); } else if (G && G.status !== 'playing') renderAllZones(); }, 150); });
+window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (location.hash === '#prices') renderPrices(); else if (location.hash === '#prices-apac') { if (window.APAC) window.APAC.render(); } else if (location.hash === '#china-tariffs') { if (window.CNT) window.CNT.render(); } else if (location.hash === '#japan-tariffs') { if (window.JPT) window.JPT.render(); } else if (G && G.status !== 'playing') renderAllZones(); }, 150); });
 
 /* ---------- boot ---------- */
 async function boot(snap) {
