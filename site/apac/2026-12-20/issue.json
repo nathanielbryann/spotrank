@@ -1,0 +1,14 @@
+{
+ "date": "2026-12-20",
+ "zones": 28,
+ "countries": 9,
+ "status": {
+  "NZEM": "interim",
+  "NEMS": "provisional",
+  "SBMY": "forecast",
+  "WESM": "interim"
+ },
+ "pdf": "asia-pacific-spot-price-daily-2026-12-20.pdf",
+ "headline": "Most expensive: Japan Tokyo at €168/MWh (¥29.02/kWh). Cheapest: New Zealand's South Island at €0/MWh (NZ$0/MWh).",
+ "built": "2026-12-21T09:57+02:00"
+}
