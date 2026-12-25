@@ -1,0 +1,13 @@
+{
+ "date": "2026-12-25",
+ "zones": 46,
+ "countries": 32,
+ "pdf": "european-spot-price-daily-2026-12-25.pdf",
+ "images": [
+  "map-today.png",
+  "map-month.png",
+  "map-year.png"
+ ],
+ "headline": "Cheapest: Finland at €17/MWh. Most expensive: Albania at €203/MWh, a spread of €186 across Europe (30-day average €284).",
+ "built": "2026-12-25T09:50+02:00"
+}
