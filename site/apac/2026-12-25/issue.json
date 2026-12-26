@@ -1,0 +1,14 @@
+{
+ "date": "2026-12-25",
+ "zones": 28,
+ "countries": 9,
+ "status": {
+  "NZEM": "interim",
+  "NEMS": "provisional",
+  "SBMY": "forecast",
+  "WESM": "interim"
+ },
+ "pdf": "asia-pacific-spot-price-daily-2026-12-25.pdf",
+ "headline": "Most expensive: Japan Tokyo at €164/MWh (¥28.39/kWh). Cheapest: Mindanao (Philippines) at −€23/MWh (−₱1,545/MWh).",
+ "built": "2026-12-26T09:56+02:00"
+}

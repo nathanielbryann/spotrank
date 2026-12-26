@@ -1,0 +1,13 @@
+{
+ "date": "2026-12-26",
+ "zones": 46,
+ "countries": 32,
+ "pdf": "european-spot-price-daily-2026-12-26.pdf",
+ "images": [
+  "map-today.png",
+  "map-month.png",
+  "map-year.png"
+ ],
+ "headline": "Cheapest: Sweden SE4 at €7/MWh. Most expensive: Italy North at €154/MWh, a spread of €147 across Europe (30-day average €282).",
+ "built": "2026-12-26T09:48+02:00"
+}
