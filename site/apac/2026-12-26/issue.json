@@ -1,0 +1,14 @@
+{
+ "date": "2026-12-26",
+ "zones": 28,
+ "countries": 9,
+ "status": {
+  "NZEM": "interim",
+  "NEMS": "provisional",
+  "SBMY": "forecast",
+  "WESM": "interim"
+ },
+ "pdf": "asia-pacific-spot-price-daily-2026-12-26.pdf",
+ "headline": "Most expensive: Japan Hokkaido at €137/MWh (¥23.67/kWh). Cheapest: Luzon (Philippines) at −€12/MWh (−₱821/MWh).",
+ "built": "2026-12-27T10:05+02:00"
+}
