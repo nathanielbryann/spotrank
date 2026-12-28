@@ -109,9 +109,17 @@ def record(r):
 def collect(day, only=None):
     from playwright.sync_api import sync_playwright
     import urllib.request
-    req = urllib.request.Request(BASE + "/sitemap/sitemap_query_regions.xml", headers={"User-Agent": UA})
-    sm = urllib.request.urlopen(req, timeout=60).read().decode("utf-8", "replace")
-    slugs = [u.rsplit("/", 1)[1] for u in re.findall(r"<loc>([^<]+)</loc>", sm) if "/query/" in u]
+    try:
+        req = urllib.request.Request(BASE + "/sitemap/sitemap_query_regions.xml", headers={"User-Agent": UA})
+        sm = urllib.request.urlopen(req, timeout=60).read().decode("utf-8", "replace")
+        slugs = [u.rsplit("/", 1)[1] for u in re.findall(r"<loc>([^<]+)</loc>", sm) if "/query/" in u]
+    except Exception as e:   # energydc dropped this sitemap on 25 Dec 2026: fall back to the regions already collected
+        slugs = []
+        print("region sitemap unavailable:", e)
+    if not slugs:
+        known = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "site", "data", "cn_tariffs.json")
+        slugs = list((json.load(open(known, encoding="utf-8")).get("regions") or {}).keys())
+        print(f"using the {len(slugs)} regions already in cn_tariffs.json")
     if only:
         slugs = [s for s in slugs if s in only]
     ts = int(datetime(day.year, day.month, day.day, tzinfo=CST).timestamp())
