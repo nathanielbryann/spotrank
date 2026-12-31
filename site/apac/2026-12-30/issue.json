@@ -1,0 +1,14 @@
+{
+ "date": "2026-12-30",
+ "zones": 28,
+ "countries": 9,
+ "status": {
+  "NZEM": "interim",
+  "NEMS": "provisional",
+  "SBMY": "forecast",
+  "WESM": "interim"
+ },
+ "pdf": "asia-pacific-spot-price-daily-2026-12-30.pdf",
+ "headline": "Most expensive: Japan Hokkaido at €138/MWh (¥23.70/kWh). Cheapest: New Zealand's South Island at €1/MWh (NZ$1/MWh).",
+ "built": "2026-12-31T10:00+02:00"
+}

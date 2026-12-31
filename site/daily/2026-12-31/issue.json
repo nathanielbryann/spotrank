@@ -1,0 +1,13 @@
+{
+ "date": "2026-12-31",
+ "zones": 46,
+ "countries": 32,
+ "pdf": "european-spot-price-daily-2026-12-31.pdf",
+ "images": [
+  "map-today.png",
+  "map-month.png",
+  "map-year.png"
+ ],
+ "headline": "Cheapest: Norway NO4 at €29/MWh. Most expensive: Montenegro at €174/MWh, a spread of €145 across Europe (30-day average €278).",
+ "built": "2026-12-31T09:49+02:00"
+}
