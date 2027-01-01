@@ -1,0 +1,13 @@
+{
+ "date": "2027-01-01",
+ "zones": 46,
+ "countries": 32,
+ "pdf": "european-spot-price-daily-2027-01-01.pdf",
+ "images": [
+  "map-today.png",
+  "map-month.png",
+  "map-year.png"
+ ],
+ "headline": "Cheapest: Norway NO4 at €29/MWh. Most expensive: Ireland at €194/MWh, a spread of €164 across Europe (30-day average €275).",
+ "built": "2027-01-01T09:48+02:00"
+}
