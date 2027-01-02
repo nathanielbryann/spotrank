@@ -1,0 +1,13 @@
+{
+ "date": "2027-01-02",
+ "zones": 46,
+ "countries": 32,
+ "pdf": "european-spot-price-daily-2027-01-02.pdf",
+ "images": [
+  "map-today.png",
+  "map-month.png",
+  "map-year.png"
+ ],
+ "headline": "Cheapest: Spain at €24/MWh. Most expensive: Ireland at €185/MWh, a spread of €160 across Europe (30-day average €270).",
+ "built": "2027-01-02T09:48+02:00"
+}

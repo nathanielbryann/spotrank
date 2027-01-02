@@ -1,0 +1,14 @@
+{
+ "date": "2027-01-01",
+ "zones": 25,
+ "countries": 7,
+ "status": {
+  "NZEM": "interim",
+  "NEMS": "provisional",
+  "SBMY": "forecast",
+  "WESM": "interim"
+ },
+ "pdf": "asia-pacific-spot-price-daily-2027-01-01.pdf",
+ "headline": "Most expensive: Japan Hokkaido at €145/MWh (¥25.03/kWh). Cheapest: Mindanao (Philippines) at −€35/MWh (−₱2,414/MWh).",
+ "built": "2027-01-02T09:58+02:00"
+}
